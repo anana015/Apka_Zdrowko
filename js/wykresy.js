@@ -11,6 +11,7 @@ import {
 } from './obliczenia.js';
 import { analizujZaleznosci, ZDANIE_OSTRZEGAWCZE } from './korelacje.js';
 import { OBJAWY } from './dolegliwosci.js';
+import { FLAGI } from './flagi.js';
 import { ZASTRZEZENIE } from './teksty.js';
 
 export const tytul = 'Wykresy';
@@ -210,7 +211,10 @@ export function init() {
   $('#raport-drukuj').addEventListener('click', drukujRaport);
   window.addEventListener('afterprint', () => { $('#raport').hidden = true; });
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let zegar;
+  let szerokosc = window.innerWidth;
   window.addEventListener('resize', () => {
+    if (window.innerWidth === szerokosc) return; // chowany pasek adresu zmienia tylko wysokość
+    szerokosc = window.innerWidth;
     clearTimeout(zegar);
     zegar = setTimeout(() => { if (!$('#ekran-wykresy').hidden) render(); }, 250);
   });
@@ -301,7 +305,7 @@ async function drukujRaport() {
         : h('p', { text: `Sprawdzono ${zal.liczbaTestow} możliwych zależności; żadna nie przekroczyła progu wielkości efektu.` }));
   const p = podsumowanieOkresu({ ...dane, od, do_ });
   const lekPoId = new Map(dane.leki.map((l) => [l.id, l]));
-  const objaw = (/** @type {string} */ id) => OBJAWY.find((o) => o.id === id)?.etykieta ?? null;
+  const objaw = (/** @type {string} */ id) => [...OBJAWY, ...FLAGI].find((o) => o.id === id)?.etykieta ?? null;
   const epizody = dane.epizody.filter((e) => dzienEpizodu(e) >= od && dzienEpizodu(e) <= do_).sort((a, b) => (a.started_at < b.started_at ? -1 : 1));
   const wpisy = dane.wpisy.filter((w) => w.entry_date >= od && w.entry_date <= do_).sort((a, b) => (a.entry_date < b.entry_date ? -1 : 1));
   const wyniki = dane.wyniki.filter((w) => w.taken_on >= od && w.taken_on <= do_).sort((a, b) => (a.taken_on < b.taken_on ? -1 : 1));
@@ -320,11 +324,12 @@ async function drukujRaport() {
     h('section', { class: 'wykres' }, h('h2', { text: 'Sen' }), wykresSnu(seria)),
     h('section', { class: 'wykres' }, h('h2', { text: 'Nastrój i energia (1–5)' }), wykresNastroju(seria)),
     h('section', { class: 'wykres' }, h('h2', { text: 'Epizody bólu głowy (nasilenie 0–10)' }), wykresBolu(seria)),
-    h('section', {}, h('h2', { text: 'Dolegliwości' }), epizody.length ? tabela(['Data', 'Rodzaj', 'Godziny', 'Nasilenie', 'Objawy', 'Leki', 'Ulga po 2 h'],
+    h('section', {}, h('h2', { text: 'Dolegliwości' }), epizody.length ? tabela(['Data', 'Rodzaj', 'Godziny', 'Nasilenie', 'Miejsce', 'Objawy', 'Czynniki', 'Leki', 'Ulga po 2 h'],
       epizody.map((e) => [
         formatKrotki(dzienEpizodu(e)), nazwaEpizodu(e), e.ended_at ? `${hhmm(e.started_at)}–${hhmm(e.ended_at)}` : `od ${hhmm(e.started_at)}`,
-        e.intensity != null ? `${e.intensity}/10` : null,
+        e.intensity != null ? `${e.intensity}/10` : null, e.location,
         [e.temperature != null ? `${liczbaPL(e.temperature, 1)}°C` : null, ...(e.features ?? []).map(objaw)].filter(Boolean).join(', ') || null,
+        (e.triggers ?? []).join(', ') || null,
         dane.przyjecia.filter((x) => x.episode_id === e.id).map((x) => `${lekPoId.get(x.medication_id)?.name ?? '?'} ${hhmm(x.taken_at)}`).join(', ') || null,
         e.relief ? ULGA[/** @type {'none'|'partial'|'full'} */ (e.relief)] : null,
       ])) : h('p', { text: 'Brak w tym okresie.' })),

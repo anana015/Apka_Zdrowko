@@ -18,7 +18,7 @@ test('doCSV: BOM, nagłówek, wiersze', () => {
 });
 
 test('pełny cykl: eksport → JSON → import', () => {
-  const dane = { daily_entries: [{ id: 'a', entry_date: '2026-11-01', tags: ['x'] }], lab_results: [{ id: 'b', test_name: 'TSH', value: 2.1 }] };
+  const dane = { daily_entries: [{ id: 'a', entry_date: '2026-11-01', tags: ['x'] }], lab_results: [{ id: 'b', taken_on: '2026-11-01', test_name: 'TSH', value: 2.1 }] };
   const e = zbudujEksport(dane, { tagi: ['x'] }, new Date('2026-11-23T10:00:00Z'));
   const w = sprawdzImport(JSON.parse(JSON.stringify(e)));
   assert.equal(w.ok, true);
@@ -28,11 +28,12 @@ test('pełny cykl: eksport → JSON → import', () => {
 });
 
 test('import odrzuca obcy plik i wiersze bez id', () => {
+  assert.equal(sprawdzImport({ format: 'dziennik-zdrowia', wersja: 1, dane: { daily_entries: [{ id: 'a', mood: 3 }] } }).ok, false);
   assert.equal(sprawdzImport({ foo: 1 }).ok, false);
   assert.equal(sprawdzImport({ format: 'dziennik-zdrowia', wersja: 1, dane: { daily_entries: [{ entry_date: 'x' }] } }).ok, false);
   assert.equal(sprawdzImport({ format: 'dziennik-zdrowia', wersja: 99, dane: {} }).ok, false);
 });
 
 test('kolumny eksportu pokrywają wszystkie tabele', () => {
-  assert.deepEqual(Object.keys(KOLUMNY).sort(), ['daily_entries', 'lab_results', 'medication_intakes', 'medications', 'symptom_episodes']);
+  assert.deepEqual(Object.keys(KOLUMNY).sort(), ['daily_entries', 'goals', 'habit_logs', 'habits', 'lab_results', 'medication_intakes', 'medications', 'milestones', 'projects', 'symptom_episodes']);
 });

@@ -12,7 +12,8 @@ import { h, toast } from './utils.js';
 import { usunWszystkiePliki } from './dokumenty.js';
 
 /** Kolejność wysyłki zgodna z kluczami obcymi (najpierw leki i epizody, potem przyjęcia). */
-const TABELE = /** @type {const} */ (['medications', 'symptom_episodes', 'daily_entries', 'medication_intakes', 'lab_results']);
+const TABELE = /** @type {const} */ (['medications', 'symptom_episodes', 'daily_entries', 'medication_intakes', 'lab_results',
+  'goals', 'habits', 'projects', 'milestones', 'habit_logs']);
 const ROZMIAR_STRONY = 1000; // limit wierszy na zapytanie (max_rows w Data API)
 
 /** @type {{ stan: 'nieaktywna'|'trwa'|'ok'|'blad'|'offline', czas?: string, blad?: string }} */
@@ -24,6 +25,13 @@ function ustawStan(s) { stan = s; zdarzeniaSync.dispatchEvent(new Event('stan'))
 
 let trwa = false;
 let ponownie = false;
+
+/** @param {any} e */
+function opisBledu(e) {
+  if (e?.code === '42501') return 'baza odrzuciła dostęp. Administrator musi uruchomić w Supabase migrację 0009_logowanie_samym_haslem.sql. Wpisy na tym urządzeniu są bezpieczne.';
+  if (e?.code === 'PGRST205' || e?.code === '42P01') return 'brak tabel celów i nawyków. Administrator musi uruchomić w Supabase migrację 0010_cele_i_nawyki.sql. Dane zdrowotne synchronizują się normalnie, cele i nawyki zostają na tym urządzeniu.';
+  return e?.message ?? String(e);
+}
 
 /** Wybiera tylko kolumny istniejące w bazie; updated_at ustawia serwer. @param {string} tabela @param {Record<string, any>} r */
 function doWyslania(tabela, r) {
@@ -132,13 +140,15 @@ export async function synchronizuj() {
   trwa = true;
   ustawStan({ ...stan, stan: 'trwa' });
   try {
+    // Profil jako pierwszy: gdy baza nie wpuszcza sesji (np. brak migracji 0009), zapytania o wpisy zwracają
+    // puste listy bez błędu, a pobierz() uznałoby to za usunięcie wszystkiego. Zapis profilu daje wtedy jawny błąd.
+    await synchronizujProfil();
     await wyslij();
     await pobierz();
-    await synchronizujProfil();
     ustawStan({ stan: 'ok', czas: new Date().toISOString() });
   } catch (e) {
     console.warn('Synchronizacja:', e);
-    ustawStan({ stan: 'blad', blad: /** @type {any} */ (e)?.message ?? String(e) });
+    ustawStan({ stan: 'blad', blad: opisBledu(e) });
   } finally {
     trwa = false;
     if (ponownie) { ponownie = false; setTimeout(synchronizuj, 500); }

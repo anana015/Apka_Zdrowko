@@ -14,6 +14,11 @@ export const KOLUMNY = Object.freeze({
   medications: ['id', 'name', 'kind', 'dose_text', 'schedule', 'start_date', 'end_date', 'active', 'note', 'created_at', 'updated_at'],
   medication_intakes: ['id', 'medication_id', 'taken_at', 'scheduled_time', 'dose_text', 'reason', 'episode_id', 'created_at', 'updated_at'],
   lab_results: ['id', 'taken_on', 'test_name', 'value', 'unit', 'ref_low', 'ref_high', 'lab_name', 'document_id', 'note', 'created_at', 'updated_at'],
+  goals: ['id', 'year', 'title', 'area', 'top', 'description', 'status', 'progress_mode', 'progress_manual', 'deadline', 'done_at', 'created_at', 'updated_at'],
+  milestones: ['id', 'goal_id', 'title', 'due_date', 'done_at', 'sort', 'created_at', 'updated_at'],
+  projects: ['id', 'goal_id', 'title', 'start_date', 'end_date', 'created_at', 'updated_at'],
+  habits: ['id', 'name', 'icon', 'color', 'frequency', 'target', 'unit', 'cue', 'goal_id', 'special', 'active', 'sort', 'start_date', 'created_at', 'updated_at'],
+  habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
 });
 
 /** @typedef {keyof typeof KOLUMNY} Tabela */
@@ -28,6 +33,20 @@ export function zbudujEksport(dane, meta, kiedy = new Date()) {
   for (const t of TABELE_EKSPORTU) tabele[t] = dane[t] ?? [];
   return { format: FORMAT, wersja: WERSJA_FORMATU, eksportowano: kiedy.toISOString(), dane: tabele, meta };
 }
+
+/** Pola, bez których widoki i synchronizacja nie działają. */
+const WYMAGANE = Object.freeze({
+  daily_entries: { entry_date: /^\d{4}-\d{2}-\d{2}$/ },
+  symptom_episodes: { kind: /^(headache|migraine|back|pelvic|herpes|infection|other)$/, started_at: /^\d{4}-\d{2}-\d{2}T/ },
+  medications: { name: /\S/, kind: /^(medication|supplement)$/ },
+  medication_intakes: { medication_id: /\S/, taken_at: /^\d{4}-\d{2}-\d{2}T/ },
+  lab_results: { test_name: /\S/, taken_on: /^\d{4}-\d{2}-\d{2}$/ },
+  goals: { title: /\S/, area: /^[a-z]+$/ },
+  milestones: { goal_id: /\S/, title: /\S/ },
+  projects: { title: /\S/, start_date: /^\d{4}-\d{2}-\d{2}$/, end_date: /^\d{4}-\d{2}-\d{2}$/ },
+  habits: { name: /\S/ },
+  habit_logs: { habit_id: /\S/, log_date: /^\d{4}-\d{2}-\d{2}$/ },
+});
 
 /**
  * Sprawdza plik importu. Zwraca dane albo czytelny błąd.
@@ -51,6 +70,13 @@ export function sprawdzImport(obj) {
       if (!w || typeof w !== 'object' || typeof w.id !== 'string') {
         return { ok: false, blad: `W tabeli ${t} jest wiersz bez identyfikatora.` };
       }
+    }
+    for (const [pole, wzor] of Object.entries(WYMAGANE[t])) {
+      const zly = wiersze.findIndex((w) => typeof w[pole] !== 'string' || !wzor.test(w[pole]));
+      if (zly >= 0) return { ok: false, blad: `Tabela ${t}, wiersz ${zly + 1}: brakuje pola „${pole}” albo ma zły format.` };
+    }
+    if (t === 'daily_entries' && new Set(wiersze.map((w) => w.entry_date)).size !== wiersze.length) {
+      return { ok: false, blad: 'W pliku są dwa wpisy z tego samego dnia.' };
     }
     dane[t] = wiersze;
   }

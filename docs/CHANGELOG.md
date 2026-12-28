@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.13.0 (2026-12-28) — cele roczne, nawyki, punkty XP i poziomy
+**Najpierw uruchom migrację `0010_cele_i_nawyki.sql` w SQL Editorze** (a jeśli 0.11.0 nie była jeszcze wgrana, wcześniej `0009_logowanie_samym_haslem.sql`), potem wgraj pliki. Bez migracji 0010 dane zdrowotne synchronizują się normalnie, a cele i nawyki zostają na urządzeniu z komunikatem w statusie synchronizacji.
+Zawiera wszystkie zmiany z 0.11.0. Numer 0.12.0 pominięty: jego zakres (nawyki, woda, nowe Dziś) wszedł tutaj.
+
+### Dodano
+- **Nawigacja:** Dziś · Nawyki · Rok · Zdrowie. Historia, Wykresy, Leki i Badania są w zakładce Zdrowie (pasek u góry), która pamięta ostatnio oglądany ekran.
+- **Nawyki:** codziennie, w wybrane dni albo X razy w tygodniu; cel liczbowy z jednostką (np. 20 stron); plan „kiedy i gdzie”; kolor i ikona; przypięcie do celu rocznego; wstrzymanie bez kasowania historii; gotowe propozycje.
+- **Łagodna seria:** jeden opuszczony zaplanowany dzień nie zeruje serii, dopiero dwa z rzędu. Przy nawyku: skuteczność z 30 dni, 14 ostatnich dni w kropkach i „dzień X z około 66” przez pierwsze 90 dni.
+- **Dziś:** kafelki nawyków na wybrany dzień (dotknięcie odhacza albo dodaje 1, „−1” cofa), licznik wody ze szklanką, pasek poziomu.
+- **Rok:** 3 najważniejsze cele i pozostałe według obszarów (zdrowie, praca, relacje, finanse, rozwój, dom, inne); kamienie milowe odhaczane na karcie; postęp z kamieni, z przypiętych nawyków albo ręczny; termin; stan „osiągnięty” i „odpuszczony”; oś czasu z kwartałami, miesiącami, projektami jako paskami, znacznikami terminów i dzisiejszą datą. W grudniu ekran otwiera się na następnym roku.
+- **Punkty XP i poziomy:** nawyk +10 (częściowo +3), wpis dnia o śnie lub samopoczuciu +15, kamień milowy +50, cel +200 (główny +300), serie 7/30/66/100/365 dni +25/+100/+200/+300/+1000. Poziomy: Nasionko, Kiełek, Sadzonka, Pąk, Kwiat, Krzew, Młode drzewo, Drzewo, Stary dąb, Las (próg poziomu L: 50·L·(L−1) XP). Komunikat przy awansie. **Za leki nie ma punktów**, żeby nie nagradzać leków doraźnych.
+- XP liczone z danych, bez osobnej tabeli: takie samo na każdym urządzeniu.
+- Eksport i import JSON/CSV obejmują nowe tabele.
+
+### Zmieniono
+- Lokalna baza w wersji 2 (nowe magazyny dodawane bez ruszania danych zdrowotnych). Otwarta starsza karta nie blokuje już aktualizacji.
+- Wpis nawyku ma stały identyfikator (nawyk + dzień), więc odhaczenie na dwóch urządzeniach to jeden wiersz.
+
+## 0.11.0 (2026-12-28) — logowanie bez kodu, ochrona wpisów, poprawki z audytu
+**Najpierw uruchom migrację `0009_logowanie_samym_haslem.sql` w SQL Editorze**, potem wgraj pliki. W odwrotnej kolejności synchronizacja pokaże błąd (dane na urządzeniu zostaną).
+Wersja powstała na bazie 0.9.0. Paczki 0.10.0 (pomiary temperatury, konflikty edycji) w repozytorium nie było, więc jej zmian tu nie ma. Numer migracji 0008 zostaje dla niej.
+
+### Zmieniono: logowanie
+- Logowanie e-mailem i hasłem, bez kodu z aplikacji (TOTP). Migracja 0009 usuwa wymóg `aal2` ze wszystkich tabel i z magazynu plików. RLS zostaje: każdy widzi tylko swoje dane.
+- Tekst w Ustawieniach → Prywatność mówi teraz o samym haśle.
+
+### Naprawiono: utrata danych
+- **Wpis zapisany w trakcie synchronizacji znikał** z telefonu i z kolejki. Kolejka jest teraz sprawdzana w tej samej transakcji, która zapisuje dane z serwera.
+- Gdy baza nie wpuszcza sesji, synchronizacja zatrzymuje się z czytelnym błędem, zamiast usunąć wpisy z urządzenia.
+- Niezapisany wpis dzienny przetrwa zmianę zakładki, wylogowanie, odświeżenie po synchronizacji i zamknięcie aplikacji (szkic na urządzeniu, przycisk „Odrzuć”).
+- Aplikacja otwarta przez północ pokazuje po powrocie nowy dzień i nie nadpisuje wczorajszego wpisu.
+- Zapis wpisu po scaleniu tego samego dnia z dwóch urządzeń kończył się błędem.
+- Podwójne stuknięcie nie tworzy dwóch dolegliwości, przyjęć, leków ani wyników i nie potwierdza usuwania danych (także „Usuń moje dane z serwera”).
+- Usunięcie leku w oknie dolegliwości działa dopiero po „Zapisz”.
+- Import: sprawdzane są wymagane pola i powtórzone dni; błąd zapisu jest widoczny; wraca imię z profilu.
+
+### Naprawiono: leki, objawy, raport
+- Dawka przyjęta przed zmianą godziny lub odstawieniem leku nie znika z ekranu Dziś (grupa „Przyjęte poza listą”).
+- Objaw alarmowy zaznaczony w bólu trwającym ponad 48 h pokazuje podpowiedź.
+- Raport dla lekarza zawiera objawy alarmowe, miejsce i czynniki.
+- „Zaczął się ból” jest widoczny także przy trwającym bólu pleców, brzucha itp.
+- Nowa dolegliwość z dziś ma od razu zaznaczone „Trwa nadal”; wpisanie końca je odznacza. Początek w przyszłości jest odrzucany.
+- Dotknięcie suwaka nasilenia stojącego na 5 zapisuje 5. Sen powyżej 16 h wymaga potwierdzenia.
+- Więcej zapisów słów kluczowych przy podpowiedzi z numerami wsparcia.
+
+### Naprawiono: liczby
+- Ból trwający kilka dni liczy się jako kilka dni (podsumowanie, wykres, kalendarz, raport).
+- Zależności: permutacja całymi tygodniami zamiast pojedynczych dni, więc podobieństwo sąsiednich dni nie daje już tylu fałszywych wyników. Ból bez oceny nasilenia nie jest liczony jako 0.
+- Lek stały przyjęty dodatkowo liczy się do leków doraźnych.
+
+### Naprawiono: działanie aplikacji
+- Nowa wersja instaluje się zawsze z kompletu świeżych plików, a otwarta aplikacja pokazuje „Jest nowa wersja aplikacji” z przyciskiem „Odśwież”.
+- Otwarta tabela pod wykresem nie zamyka się przy przewijaniu na telefonie; kalendarz mieści się na ekranie 320 px i nie gubi fokusu.
+- Ekran Badania nie przesuwa się już w bok na telefonie (niewidoczne pole pliku miało pełną szerokość).
+- Pola e-mail i hasło mają wygodną wysokość (48 px).
+
 ## 0.9.0 (2026-11-24) — przeziębienie i grypa, nowe znaczniki, krótszy formularz
 **Najpierw uruchom migrację `0007_infekcja.sql` w SQL Editorze** (nowy rodzaj dolegliwości i kolumna temperatury). Bez niej synchronizacja infekcji zakończy się błędem.
 

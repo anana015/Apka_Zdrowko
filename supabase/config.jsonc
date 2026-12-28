@@ -359,10 +359,10 @@
       "max_enrolled_factors": 10,
 
       // Control MFA via App Authenticator (TOTP)
-      // Dziennik zdrowia: TOTP jest bezpłatne na wszystkich planach. Wymuszenie: polityki aal2 (migracja 0003).
+      // Dziennik zdrowia: od 0.11.0 logowanie samym hasłem (migracja 0009), więc TOTP jest wyłączone.
       "totp": {
-        "enroll_enabled": true,
-        "verify_enabled": true
+        "enroll_enabled": false,
+        "verify_enabled": false
       },
 
       // Configure MFA via Phone Messaging

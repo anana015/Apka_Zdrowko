@@ -131,6 +131,20 @@ export function parsujLiczbe(v) {
 /** @param {Epizod} e */
 export const dzienEpizodu = (e) => ymd(new Date(e.started_at));
 
+/**
+ * Wszystkie dni objęte epizodem (migrena od poniedziałku do środy = 3 dni, nie 1).
+ * Epizod bez końca liczymy do dziś tylko, dopóki trwa (72 h, infekcja 30 dni, jak karta na ekranie Dziś).
+ * Starszy bez końca to zwykle zapomniane „minęło”, więc liczy się wyłącznie dzień początku.
+ * @param {Epizod} e @param {Date} [teraz]
+ */
+export function dniEpizodu(e, teraz = new Date()) {
+  const start = new Date(e.started_at);
+  const limit = (e.kind === 'infection' ? 30 * 24 : 72) * 3600000;
+  if (!e.ended_at && teraz.getTime() - start.getTime() > limit) return [ymd(start)];
+  const koniec = e.ended_at ? new Date(new Date(e.ended_at).getTime() - 1) : teraz;
+  return koniec <= start ? [ymd(start)] : zakresDni(ymd(start), ymd(koniec));
+}
+
 /** Dolegliwości, które nie są bólem (inne słowa w interfejsie: „minęło” zamiast „ból minął”). @param {Epizod} e */
 export const czyBol = (e) => e.kind !== 'infection' && e.kind !== 'herpes';
 
@@ -174,10 +188,11 @@ export function seriaDzienna({ wpisy, epizody, od, do_ }) {
   const epPoDacie = new Map();
   for (const e of epizody) {
     if (!czyBolGlowy(e)) continue;
-    const d = dzienEpizodu(e);
-    if (d < od || d > do_) continue;
-    if (!epPoDacie.has(d)) epPoDacie.set(d, []);
-    epPoDacie.get(d)?.push(e);
+    for (const d of dniEpizodu(e)) {
+      if (d < od || d > do_) continue;
+      if (!epPoDacie.has(d)) epPoDacie.set(d, []);
+      epPoDacie.get(d)?.push(e);
+    }
   }
   return zakresDni(od, do_).map((data) => {
     const w = poDacie.get(data);
@@ -207,12 +222,12 @@ export function podsumowanieOkresu({ wpisy, epizody, przyjecia, leki, od, do_ })
   const wOkresie = wpisy.filter((w) => w.entry_date >= od && w.entry_date <= do_);
   const sny = wOkresie.map(snuZWpisu).filter((x) => x != null).map(Number);
   const bole = epizody.filter((e) => czyBolGlowy(e) && dzienEpizodu(e) >= od && dzienEpizodu(e) <= do_);
-  const dniZBolem = new Set(bole.map(dzienEpizodu)).size;
+  const dniZBolem = new Set(epizody.filter(czyBolGlowy).flatMap((e) => dniEpizodu(e)).filter((d) => d >= od && d <= do_)).size;
   const nasilenia = bole.map((e) => e.intensity).filter((x) => x != null).map(Number);
   const dorazneId = new Set(leki.filter((l) => l.schedule?.type === 'as_needed').map((l) => l.id));
   const lekiDorazne = przyjecia.filter((p) => {
     const d = ymd(new Date(p.taken_at));
-    return dorazneId.has(p.medication_id) && d >= od && d <= do_;
+    return (dorazneId.has(p.medication_id) || !p.scheduled_time) && d >= od && d <= do_;
   }).length;
   const nastroje = wOkresie.map((w) => w.mood).filter((x) => x != null).map(Number);
   return {

@@ -14,8 +14,8 @@ To, co da się zapisać w kodzie, jest już w repozytorium. Ręcznie zostaje tyl
 
 | Plik | Do czego służy |
 | --- | --- |
-| `supabase/config.jsonc` | Ustawienia Auth i API jako kod: rejestracja wyłączona, hasło min. 12 znaków, TOTP włączone, Data API tylko dla schematu `public`, nowe tabele bez automatycznego dostępu |
-| `supabase/migrations/0001–0003` | Tabele, CHECK, RLS, prywatny bucket na pliki, **obowiązkowe MFA w bazie** (bez kodu TOTP nie da się odczytać żadnego wiersza), automatyczny profil |
+| `supabase/config.jsonc` | Ustawienia Auth i API jako kod: rejestracja wyłączona, hasło min. 12 znaków, TOTP wyłączone (od 0.11.0), Data API tylko dla schematu `public`, nowe tabele bez automatycznego dostępu |
+| `supabase/migrations/0001–0003` | Tabele, CHECK, RLS, prywatny bucket na pliki, automatyczny profil. Obowiązkowe MFA z migracji 0003 znosi **migracja 0009** |
 | `.github/workflows/ci.yml` | Testy, kontrola typów, walidacja konfiguracji Supabase, skan sekretów w całej historii |
 | `.github/workflows/migracje.yml` | Podgląd migracji po każdej zmianie; wdrożenie tylko ręcznie, po wpisaniu `ZASTOSUJ` |
 | `.github/workflows/kopia.yml` | Codzienna kopia bazy, szyfrowana Twoim kluczem, zanim opuści maszynę GitHub |
@@ -99,8 +99,7 @@ npx supabase db push --remote
 
 ### S4. Sprawdź w panelu
 - Authentication → ustawienia logowania: rejestracja nowych użytkowników **wyłączona**, minimalna długość hasła **12**.
-- Authentication → MFA: **TOTP włączone**.
-- Database → Tables: każda tabela ma RLS i dwie polityki (`wlasne_wiersze` i restrykcyjną `wymagane_mfa`).
+- Database → Tables: każda tabela ma RLS i politykę `wlasne_wiersze` (`profiles`: `wlasny_profil`). Po migracji 0009 nie ma już polityki `wymagane_mfa`.
 - Advisors → Security Advisor: brak błędów.
 
 ### S5. Podłącz aplikację
@@ -112,15 +111,15 @@ npm run precache
 git add . && git commit -m "Adres projektu Supabase" && git push
 ```
 
-Klucz publikowalny jest jawny z założenia: dane chroni RLS i obowiązkowe MFA. **Klucza sekretnego (`sb_secret_…`) aplikacja nie potrzebuje**: nie twórz go, a jeśli istnieje, nie kopiuj go nigdzie. Skrypt odmówi jego wpisania. Jeśli projekt pokazuje jeszcze stare klucze `anon` i `service_role`, wyłącz je, gdy aplikacja będzie działać na nowych (Supabase wycofuje je do końca 2026 r.).
+Klucz publikowalny jest jawny z założenia: dane chronią hasło i RLS. **Klucza sekretnego (`sb_secret_…`) aplikacja nie potrzebuje**: nie twórz go, a jeśli istnieje, nie kopiuj go nigdzie. Skrypt odmówi jego wpisania. Jeśli projekt pokazuje jeszcze stare klucze `anon` i `service_role`, wyłącz je, gdy aplikacja będzie działać na nowych (Supabase wycofuje je do końca 2026 r.).
 
 ### S6. Załóż konta
 Authentication → Users → **Add user → Create new user**: e-mail, silne hasło (min. 12 znaków), zaznacz **Auto Confirm**. Powtórz dla 1–2 bliskich osób.
 
 - **Nie wysyłaj zaproszeń e-mailem.** Wbudowana poczta Supabase dostarcza wiadomości tylko członkom zespołu organizacji, z limitem 2 na godzinę. Własny serwer SMTP podłączymy razem z przypomnieniami (etap 5).
 - **Nie dodawaj bliskich do zespołu organizacji w Supabase.** Członek zespołu ma dostęp do panelu, a w nim do danych wszystkich użytkowników.
-- Hasło przekaż osobiście. Każda osoba włączy TOTP przy pierwszym logowaniu (ekran logowania to następny krok). Bez TOTP baza nie zwróci żadnych danych.
-- Jeśli ktoś zgubi telefon z aplikacją TOTP: Authentication → Users → użytkownik → usuń jego czynnik MFA, a przy następnym logowaniu doda nowy. Supabase nie ma kodów zapasowych, ale można dodać drugi czynnik TOTP na innym urządzeniu.
+- Hasło przekaż osobiście. Od 0.11.0 jest jedynym zabezpieczeniem konta: długie, niepowtarzalne, najlepiej wygenerowane w menedżerze haseł.
+- Zapomniane hasło ustawiasz od nowa w panelu: Authentication → Users → użytkownik.
 
 ### S7. Sekrety dla wdrażania migracji
 - Supabase → Account → Access Tokens → nowy token. Jeśli formularz pozwala ograniczyć token do jednego projektu, ogranicz go do `dziennik-zdrowia`.
@@ -178,7 +177,7 @@ Po teście usuń projekt testowy.
 - [ ] GitHub: 2FA, repozytorium prywatne, CI zielone (testy i sekrety)
 - [ ] GitHub: Dependabot (3 przełączniki), uprawnienia Actions ograniczone
 - [ ] Supabase: MFA na koncie, projekt we Frankfurcie, `config push` i 3 migracje wgrane
-- [ ] Supabase: rejestracja wyłączona, TOTP włączone, Security Advisor bez błędów
+- [ ] Supabase: rejestracja wyłączona, migracja 0009 wgrana, Security Advisor bez błędów
 - [ ] Aplikacja: adres i klucz publikowalny ustawione skryptem, klucz sekretny nigdzie nie zapisany
 - [ ] Konta utworzone ręcznie, bez zaproszeń e-mail i bez dodawania do zespołu
 - [ ] Sekrety: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_URL`; zmienne: `SUPABASE_PROJECT_ID`, `AGE_RECIPIENT`
@@ -190,7 +189,7 @@ Po teście usuń projekt testowy.
 | Specyfikacja | Rzeczywistość (listopad 2026) | Rozwiązanie |
 | --- | --- | --- |
 | Secret scanning w repozytorium (sekcja 8) | Niedostępne dla prywatnych repozytoriów na koncie osobistym | gitleaks w CI i w hooku przed commitem |
-| Obowiązkowe MFA (sekcja 8) | Supabase domyślnie wpuszcza też sesje bez drugiego składnika | Restrykcyjne polityki `aal2` na wszystkich tabelach i w Storage |
+| Obowiązkowe MFA (sekcja 8) | Kod przy każdym logowaniu okazał się uciążliwy | Rezygnacja od 0.11.0 (decyzja z 28.12.2026, migracja 0009) |
 | Wylogowanie po nieaktywności (sekcja 8) | Limity czasu sesji w Supabase są tylko w planie Pro | Wylogowanie w aplikacji (następny krok) |
 | Kopia bazy (sekcja 13) | Plan Free bez automatycznych kopii | Codzienny workflow z szyfrowaniem |
 | Klucz `anon` (sekcja 8) | Zastępowany kluczem publikowalnym `sb_publishable_…` | Aplikacja używa klucza publikowalnego |
@@ -200,6 +199,6 @@ Po teście usuń projekt testowy.
 
 ## Następne kroki
 
-1. Ekran logowania z TOTP (zapis czynnika, weryfikacja, wylogowanie po nieaktywności), biblioteka `supabase-js` lokalnie w `js/vendor/` z sumą kontrolną.
+1. Ekran logowania (hasło, wylogowanie po nieaktywności), biblioteka `supabase-js` lokalnie w `js/vendor/` z sumą kontrolną.
 2. Synchronizacja kolejki `outbox` z bazą.
 3. Wybór hostingu (Cloudflare Pages lub Netlify), potem `site_url` w `supabase/config.jsonc` i `npx supabase config push`.

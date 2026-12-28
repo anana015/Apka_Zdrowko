@@ -5,7 +5,7 @@
  * Przed zapisem: walidacja i podgląd (ryzyko błędnie wpisanej wartości).
  */
 import * as db from './db.js';
-import { $, h, toast, otworzDialog, pokazBlad, dwaDotkniecia } from './utils.js';
+import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, dwaDotkniecia } from './utils.js';
 import { ymd, formatKrotki, formatPelny, liczbaPL, parsujLiczbe, pozaZakresem, walidujWynik } from './obliczenia.js';
 import { wykresBadania } from './wykresy.js';
 import { initDokumenty, renderDokumenty, listaDokumentow, nazwaDokumentu, otworzDokument, wyslijPlik, moznaWyslac } from './dokumenty.js';
@@ -60,7 +60,7 @@ export function init() {
   $('#bad-dodaj-wiersz').addEventListener('click', () => dodajWiersz({ nazwa: '', jednostka: '' }));
   const form = /** @type {HTMLFormElement} */ ($('#form-badanie'));
   form.addEventListener('input', wyjdzZPodgladu);
-  form.addEventListener('submit', (e) => { e.preventDefault(); etapPodgladu ? zapisz() : sprawdz(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); etapPodgladu ? zapiszRaz() : sprawdz(); });
   resetUsun = dwaDotkniecia(/** @type {HTMLButtonElement} */ ($('#bad-usun')), async () => {
     if (!edytowany) return;
     await db.usun('lab_results', edytowany.id);
@@ -341,6 +341,8 @@ async function sprawdz() {
   $('#bad-zapisz').textContent = 'Zapisz';
   $('#bad-zapisz').focus();
 }
+
+const zapiszRaz = bezPowtorzen(() => zapisz());
 
 async function zapisz() {
   const przycisk = /** @type {HTMLButtonElement} */ ($('#bad-zapisz'));

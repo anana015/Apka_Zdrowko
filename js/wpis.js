@@ -5,14 +5,18 @@
  * Cel: wpis w < 30 s i ≤ 3 dotknięcia (domyślnie wartości z poprzedniego dnia).
  */
 import * as db from './db.js';
-import { $, $$, h, ikona, toast, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
+import { $, $$, h, ikona, toast, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen } from './utils.js';
 import {
   ymd, dodajDni, formatDzien, formatKrotki, zbudujCzasySnu, godzinySnu, formatGodziny, hhmm,
-  poprzedniWpis, dawkiNaDzien, dzienEpizodu, nazwaEpizodu, czasNaDate, parsujLiczbe, roznicaDni, parsujSenZeSchowka, parsujNoceZeSchowka, czyBol, liczbaPL,
+  poprzedniWpis, dawkiNaDzien, dzienEpizodu, nazwaEpizodu, czasNaDate, parsujLiczbe, roznicaDni, parsujSenZeSchowka, parsujNoceZeSchowka, czyBol, czyBolGlowy, liczbaPL,
 } from './obliczenia.js';
 import { pobierzTagi, dodajTag, budujChipy, zaznaczoneChipy, dolaczChip } from './tagi.js';
 import { otworzEpizod, zacznijBol, zakonczBol, zacznijInfekcje } from './dolegliwosci.js';
 import { otworzPrzyjecie } from './leki.js';
+import { zdarzeniaAuth } from './auth.js';
+import { renderNawykiDnia } from './nawyki.js';
+import { pasekPoziomu } from './poziom.js';
+import { obliczXP } from './postepy.js';
 
 export const tytul = 'Dziś';
 
@@ -75,8 +79,64 @@ function przeliczSen() {
   }
 }
 
+// ---------- Szkic niezapisanego wpisu ----------
+// Pola zmienione przez użytkownika trafiają po chwili do IndexedDB (meta „szkic:RRRR-MM-DD”), więc przetrwają zmianę
+// zakładki, wylogowanie po bezczynności, odświeżenie po synchronizacji, północ i zamknięcie aplikacji przez system.
+const POLA_TEKSTOWE = ['wpis-zasniecie', 'wpis-pobudka', 'wpis-godziny', 'wpis-wybudzenia', 'wpis-notatka'];
+const POLA_WYBORU = ['tryb_snu', 'sleep_quality', 'mood', 'energy', 'stress'];
+/** Stan formularza tuż po wypełnieniu z bazy: szkic to różnice względem niego. @type {Record<string, any>} */
+let stanBazowy = {};
+let szkicCzeka = false;
+/** Czy ekran pokazuje bieżący dzień, a nie dzień wybrany z historii. */
+let sledziDzis = true;
+let potwierdzonyDlugiSen = false;
+/** @type {ReturnType<typeof setTimeout>|undefined} */ let zegarSzkicu;
+
+function stanFormularza() {
+  /** @type {Record<string, any>} */ const s = {};
+  for (const id of POLA_TEKSTOWE) s[id] = /** @type {HTMLInputElement} */ ($(`#${id}`)).value;
+  for (const n of POLA_WYBORU) s[n] = wartoscRadia($('#form-wpis'), n);
+  s.tagi = zaznaczoneChipy($('#wpis-tagi'), 'tagi').sort();
+  return s;
+}
+
 function oznaczZmiany() {
+  potwierdzonyDlugiSen = false;
+  szkicCzeka = true;
   $('#wpis-stan').textContent = 'Masz niezapisane zmiany';
+  clearTimeout(zegarSzkicu);
+  zegarSzkicu = setTimeout(zachowajSzkic, 400);
+}
+
+async function zachowajSzkic() {
+  clearTimeout(zegarSzkicu);
+  if (!szkicCzeka) return;
+  szkicCzeka = false;
+  const teraz = stanFormularza();
+  const zmienione = Object.fromEntries(Object.entries(teraz).filter(([k, v]) => k !== 'tagi' && v !== stanBazowy[k]));
+  const dodane = teraz.tagi.filter((/** @type {string} */ t) => !stanBazowy.tagi.includes(t));
+  const usuniete = stanBazowy.tagi.filter((/** @type {string} */ t) => !teraz.tagi.includes(t));
+  const pusty = !Object.keys(zmienione).length && !dodane.length && !usuniete.length;
+  await db.ustawMetaCicho(`szkic:${data}`, pusty ? null : { zmienione, dodane, usuniete });
+}
+
+/** @param {{ zmienione: Record<string, any>, dodane: string[], usuniete: string[] }} szkic */
+function wstawSzkic({ zmienione, dodane, usuniete }) {
+  for (const [k, v] of Object.entries(zmienione)) {
+    if (POLA_TEKSTOWE.includes(k)) /** @type {HTMLInputElement} */ ($(`#${k}`)).value = v;
+    else ustawRadio($('#form-wpis'), k, v);
+  }
+  for (const t of dodane) dolaczChip($('#wpis-tagi'), 'tagi', t);
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ ($('#wpis-tagi').querySelectorAll('input'))) if (usuniete.includes(el.value)) el.checked = false;
+  if (zmienione['wpis-notatka']) pokazZwiniete('#wpis-notatka-pokaz', '#wpis-notatka-pole', true);
+}
+
+/** Po powrocie do aplikacji: jeśli minęła północ, zachowaj szkic starego dnia i pokaż nowy. */
+export async function sprawdzZmianeDnia() {
+  if (!sledziDzis || data === ymd()) return;
+  const stary = data;
+  await render(new URLSearchParams());
+  if (await db.meta(`szkic:${stary}`, null)) toast(`Zaczął się nowy dzień. Niezapisany wpis (${formatKrotki(stary)}) czeka pod strzałką w lewo.`);
 }
 
 export function init() {
@@ -86,6 +146,8 @@ export function init() {
   $('#wpis-zasniecie').addEventListener('input', przeliczSen);
   $('#wpis-pobudka').addEventListener('input', przeliczSen);
   form.addEventListener('input', oznaczZmiany);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') zachowajSzkic(); });
+  zdarzeniaAuth.addEventListener('wylogowano', zachowajSzkic);
 
   for (const b of $$('[data-licznik]')) {
     b.addEventListener('click', () => {
@@ -110,7 +172,7 @@ export function init() {
   $('#wpis-notatka-pokaz').addEventListener('click', () => { pokazZwiniete('#wpis-notatka-pokaz', '#wpis-notatka-pole', true); $('#wpis-notatka').focus(); });
   nowyTag.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); dodaj(); } });
 
-  form.addEventListener('submit', (e) => { e.preventDefault(); zapiszWpis(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); zapiszWpisRaz(); });
 
   $('#dzis-poprzedni').addEventListener('click', () => { location.hash = `#dzis?data=${dodajDni(data, -1)}`; });
   $('#dzis-nastepny').addEventListener('click', () => {
@@ -124,9 +186,11 @@ export function init() {
 
 /** @param {URLSearchParams} parametry */
 export async function render(parametry) {
+  await zachowajSzkic(); // zanim zmieni się data i formularz
   const dzis = ymd();
   const zParam = parametry.get('data');
   data = zParam && /^\d{4}-\d{2}-\d{2}$/.test(zParam) && zParam <= dzis ? zParam : dzis;
+  sledziDzis = data === dzis;
 
   const roznica = roznicaDni(data, dzis);
   $('#dzis-tytul').textContent = roznica === 0 ? 'Dziś' : roznica === 1 ? 'Wczoraj' : wielkaLitera(formatDzien(data));
@@ -138,6 +202,7 @@ export async function render(parametry) {
 }
 
 async function wypelnijFormularz() {
+  await zachowajSzkic();
   const form = /** @type {HTMLFormElement} */ ($('#form-wpis'));
   form.reset();
   biezacyWpis = await db.wpisZDnia(data);
@@ -170,12 +235,27 @@ async function wypelnijFormularz() {
   /** @type {HTMLTextAreaElement} */ ($('#wpis-notatka')).value = zrodlo?.note ?? '';
   pokazZwiniete('#wpis-notatka-pokaz', '#wpis-notatka-pole', Boolean(zrodlo?.note));
   budujChipy($('#wpis-tagi'), 'tagi', await pobierzTagi(), zrodlo?.tags ?? []);
+  stanBazowy = stanFormularza();
+  potwierdzonyDlugiSen = false;
+  const szkic = await db.meta(`szkic:${data}`, null);
+  if (szkic) {
+    wstawSzkic(szkic);
+    synchronizujSkale();
+    pokazTrybSnu();
+    podpowiedz.replaceChildren('Przywrócono niezapisane zmiany. ',
+      h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Odrzuć', on: { click: async () => { await db.ustawMetaCicho(`szkic:${data}`, null); await wypelnijFormularz(); } } }));
+    podpowiedz.hidden = false;
+    $('#wpis-stan').textContent = 'Masz niezapisane zmiany';
+    return;
+  }
   pokazTrybSnu();
 
   $('#wpis-stan').textContent = biezacyWpis
     ? `Zapisano lokalnie ${ymd(new Date(biezacyWpis.updated_at)) === ymd() ? `o ${hhmm(biezacyWpis.updated_at)}` : formatKrotki(ymd(new Date(biezacyWpis.updated_at)))}`
     : 'Jeszcze nie zapisano';
 }
+
+const zapiszWpisRaz = bezPowtorzen(() => zapiszWpis());
 
 async function zapiszWpis() {
   const form = /** @type {HTMLFormElement} */ ($('#form-wpis'));
@@ -208,10 +288,15 @@ async function zapiszWpis() {
     pole.removeAttribute('aria-invalid');
     if (sleep_hours != null) sleep_hours = Math.round(sleep_hours * 10) / 10;
   }
+  if (sleep_hours != null && sleep_hours > 16 && !potwierdzonyDlugiSen) {
+    potwierdzonyDlugiSen = true;
+    stan.textContent = `Wychodzi ${formatGodziny(sleep_hours)} snu. Sprawdź godziny albo zapisz jeszcze raz, jeśli się zgadza.`;
+    return;
+  }
   const wybudzenia = parsujLiczbe(/** @type {HTMLInputElement} */ ($('#wpis-wybudzenia')).value);
 
-  // Ten sam dzień mógł zostać zapisany w innej karcie — używamy istniejącego id (unikalna data).
-  const istniejacy = biezacyWpis ?? (await db.wpisZDnia(data));
+  // Zawsze świeżo z bazy: synchronizacja mogła podmienić wpis (także jego id), a data jest unikalna.
+  const istniejacy = await db.wpisZDnia(data);
   const rekord = {
     ...(istniejacy ?? {}),
     entry_date: data,
@@ -230,12 +315,15 @@ async function zapiszWpis() {
     stan.textContent = `Nie udało się zapisać: ${/** @type {Error} */ (e).message}`;
     return;
   }
+  szkicCzeka = false;
+  clearTimeout(zegarSzkicu);
+  await db.ustawMetaCicho(`szkic:${data}`, null);
+  stanBazowy = stanFormularza();
   $('#wpis-zrodlo').hidden = true;
   stan.textContent = `Zapisano lokalnie o ${hhmm(biezacyWpis.updated_at)}`;
   toast('Wpis zapisany');
 }
 
-/** Odświeża listy (bez czyszczenia formularza, w którym ktoś może pisać). */
 /** Przełącza zwinięte pole: przycisk „+ …” albo samo pole. @param {string} przycisk @param {string} pole @param {boolean} widoczne */
 function pokazZwiniete(przycisk, pole, widoczne) {
   $(pole).hidden = !widoczne;
@@ -243,8 +331,12 @@ function pokazZwiniete(przycisk, pole, widoczne) {
   $(przycisk).setAttribute('aria-expanded', String(widoczne));
 }
 
+/** Odświeża listy (bez czyszczenia formularza, w którym ktoś może pisać). */
 export async function odswiez() {
   const dane = await db.wczytajWszystko();
+  const postepy = await db.wczytajPostepy();
+  pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
+  await renderNawykiDnia($('#dzis-nawyki'), data);
   renderBol(dane);
   renderLeki(dane);
   renderEpizody(dane);
@@ -272,7 +364,7 @@ function renderBol({ epizody }) {
         h('button', { type: 'button', class: 'btn btn-drugorzedny', text: e.kind === 'infection' ? 'Objawy, temperatura' : 'Uzupełnij szczegóły', on: { click: () => otworzEpizod(e.id) } }),
       ));
   });
-  const bolTrwa = trwajace.some((e) => czyBol(e) && new Date(e.started_at).getTime() >= teraz - 72 * 3600000);
+  const bolTrwa = trwajace.some(czyBolGlowy); // przycisk zapisuje ból głowy, więc trwający ból pleców go nie ukrywa
   const infekcjaTrwa = trwajace.some((e) => e.kind === 'infection');
   strefa.replaceChildren(
     ...karty,
@@ -289,7 +381,9 @@ function renderLeki({ leki, przyjecia, epizody }) {
   const fokus = /** @type {HTMLElement|null} */ (document.activeElement)?.dataset?.klucz;
   const dawki = dawkiNaDzien(leki, data);
   const przyjeciaDnia = przyjecia.filter((p) => ymd(new Date(p.taken_at)) === data);
-  const dorazne = przyjeciaDnia.filter((p) => !p.scheduled_time).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1));
+  // Także dawki, których godziny nie ma już w harmonogramie (zmieniona godzina, lek odstawiony): inaczej znikają z ekranu.
+  const wHarmonogramie = new Set(dawki.map((d) => `${d.lek.id}@${d.godzina}`));
+  const dorazne = przyjeciaDnia.filter((p) => !p.scheduled_time || !wHarmonogramie.has(`${p.medication_id}@${p.scheduled_time}`)).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1));
   const lekPoId = new Map(leki.map((l) => [l.id, l]));
 
   const odhaczone = dawki.filter(({ lek, godzina }) => przyjeciaDnia.some((p) => p.medication_id === lek.id && p.scheduled_time === godzina)).length;
@@ -334,11 +428,11 @@ function renderLeki({ leki, przyjecia, epizody }) {
     return h('li', {},
       h('div', { class: 'lista__tresc' },
         h('p', { class: 'lista__tytul', text: `${hhmm(p.taken_at)} ${lek?.name ?? 'Usunięty lek'}` }),
-        h('p', { class: 'lista__opis', text: [p.dose_text, p.reason, ep ? `przy: ${nazwaEpizodu(ep).toLowerCase()}` : null].filter(Boolean).join(', ') || 'doraźnie' })),
+        h('p', { class: 'lista__opis', text: [p.dose_text, p.scheduled_time ? `dawka z ${p.scheduled_time}` : null, p.reason, ep ? `przy: ${nazwaEpizodu(ep).toLowerCase()}` : null].filter(Boolean).join(', ') || 'doraźnie' })),
       usun);
   })) : null;
 
-  kontener.replaceChildren(...elementy, ...(listaDoraznych ? [h('h3', { class: 'drobny', text: 'Doraźnie' }), listaDoraznych] : []));
+  kontener.replaceChildren(...elementy, ...(listaDoraznych ? [h('h3', { class: 'drobny', text: 'Przyjęte poza listą' }), listaDoraznych] : []));
   if (fokus) /** @type {HTMLElement|null} */ (kontener.querySelector(`[data-klucz="${CSS.escape(fokus)}"]`))?.focus();
 }
 

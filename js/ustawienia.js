@@ -85,11 +85,11 @@ function renderKonto() {
   }, 'Tego nie da się cofnąć. Usunąć?');
   kontener.replaceChildren(
     h('p', {}, 'Zalogowano jako ', h('strong', { text: u.email ?? '' }), '.'),
-    h('p', { class: 'drobny', text: `Logowanie wymaga hasła i kodu z aplikacji z kodami. Po ${LIMIT_NIEAKTYWNOSCI_MIN} minutach bez aktywności aplikacja wyloguje Cię automatycznie.` }),
+    h('p', { class: 'drobny', text: `Logowanie wymaga hasła. Po ${LIMIT_NIEAKTYWNOSCI_MIN} minutach bez aktywności aplikacja wyloguje Cię automatycznie.` }),
     h('div', { class: 'przyciski' },
       h('button', { type: 'button', class: 'btn btn-drugorzedny', text: 'Synchronizuj teraz', on: { click: () => synchronizuj() } }),
       h('button', { type: 'button', class: 'btn btn-drugorzedny', text: 'Wyloguj', on: { click: () => wyloguj('Wylogowano.') } })),
-    h('p', { class: 'drobny', text: 'Zgubiony telefon z kodami: administrator usuwa Twój czynnik MFA w panelu Supabase (Authentication → Users), a przy następnym logowaniu dodasz nowy. Samo konto też usuwa administrator.' }),
+    h('p', { class: 'drobny', text: 'Zapomniane hasło ustawia od nowa administrator w panelu Supabase (Authentication → Users). Samo konto też usuwa administrator.' }),
     usunSerwer,
   );
 }
@@ -167,7 +167,16 @@ async function wczytajPlik(e) {
   dwaDotkniecia(przycisk, async () => {
     const nowaMeta = {};
     if (Array.isArray(meta.tagi)) Object.assign(nowaMeta, { tagi: meta.tagi });
-    await db.zastapWszystko(dane, nowaMeta);
+    if (meta.profil && typeof meta.profil === 'object') {
+      const obecny = (await db.meta('profil', {})) ?? {};
+      Object.assign(nowaMeta, { profil: { ...obecny, display_name: meta.profil.display_name ?? obecny.display_name ?? null } });
+    }
+    try {
+      await db.zastapWszystko(dane, nowaMeta);
+    } catch (e) {
+      stan.textContent = `Nie udało się wczytać kopii: ${/** @type {Error|null} */ (e)?.message ?? 'nieznany błąd'}. Dotychczasowe dane bez zmian.`;
+      return;
+    }
     stan.textContent = 'Wczytano kopię.';
     input.value = '';
   }, 'Na pewno zastąpić?');

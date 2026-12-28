@@ -2,7 +2,7 @@
 
 Prywatna aplikacja PWA do zapisywania snu, nastroju, dolegliwości, leków i wyników badań. Pokazuje wykresy i możliwe zależności w danych. Nie stawia diagnoz i nie zastępuje lekarza.
 
-**Stan: 0.9.0.** Logowanie z obowiązkowym TOTP, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Stan: 0.13.0.** Cele roczne z osią czasu, nawyki z seriami, punkty XP i poziomy. Logowanie e-mailem i hasłem, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 Hosting: GitHub Pages z publicznego repozytorium. Migracje bazy wgrywa się ręcznie w SQL Editorze Supabase (pliki `supabase/migrations/`, po kolei).
 
@@ -11,7 +11,7 @@ Hosting: GitHub Pages z publicznego repozytorium. Migracje bazy wgrywa się ręc
 ```bash
 npm install          # zależności deweloperskie: PGlite (test RLS), TypeScript (kontrola typów)
 npm run serve        # http://localhost:8080
-npm test             # 50 testów: obliczenia, korelacje, flagi, eksport, precache, RLS i MFA, skrypty
+npm test             # obliczenia, korelacje, flagi, eksport, precache, RLS, skrypty
 npm run lint         # ESLint
 npm run typecheck    # tsc --checkJs na plikach js/
 npm run precache     # po każdej zmianie plików aplikacji (CI sprawdza aktualność)
@@ -45,6 +45,10 @@ js/odczyt.js        odczyt tekstu z PDF/zdjęć (pdf.js, Tesseract.js z js/vendo
 js/odczyt-parser.js rozpoznawanie wyników w tekście            ← testowane
 js/historia.js      kalendarz
 js/wykresy.js       wykresy SVG, zależności, raport
+js/nawyki.js        nawyki, licznik wody
+js/rok.js           cele roczne, kamienie milowe, oś czasu
+js/poziom.js        pasek poziomu, awans
+js/postepy.js       serie, postęp celów, XP i poziomy         ← testowane
 js/ustawienia.js    profil, eksport/import
 js/obliczenia.js    czyste funkcje (daty, sen, agregacje)      ← testowane
 js/korelacje.js     algorytm zależności (sekcja 10)             ← testowane
@@ -53,7 +57,7 @@ js/eksport.js       JSON/CSV                                    ← testowane
 js/demo.js          generator danych syntetycznych
 fonts/              Atkinson Hyperlegible Next (OFL), lokalnie
 supabase/config.jsonc ustawienia Auth i API (CLI 3.x)
-supabase/migrations/  0001 tabele i RLS, 0002 Storage, 0003 obowiązkowe MFA, 0004–0005 rodzaje dolegliwości, 0006 zgoda, 0007 infekcja i temperatura
+supabase/migrations/  0001 tabele i RLS, 0002 Storage, 0003 obowiązkowe MFA, 0004–0005 rodzaje dolegliwości, 0006 zgoda, 0007 infekcja i temperatura, 0009 logowanie samym hasłem (znosi MFA z 0003), 0010 cele i nawyki
 .github/workflows/    ci.yml (lint, typy, precache, testy)
 tests/              node --test
 ```
@@ -63,7 +67,7 @@ tests/              node --test
 - CSP bez `unsafe-inline`, brak zewnętrznych skryptów i fontów, brak analityki.
 - Tekst użytkownika zawsze przez `textContent` (bez `innerHTML`).
 - Dane w IndexedDB nie są szyfrowane; chroni je blokada ekranu urządzenia.
-- Obowiązkowe MFA wymuszone w bazie (polityki `aal2`), RLS na każdej tabeli i w Storage.
+- RLS na każdej tabeli i w Storage: każdy widzi tylko swoje dane. Logowanie samym hasłem (od 0.11.0 bez kodu TOTP), więc hasło musi być długie i niepowtarzalne, a rejestracja nowych kont wyłączona.
 - Blokada osadzania w ramce w `js/app.js` (GitHub Pages nie obsługuje `frame-ancestors`; plik `_headers` działa tylko na Cloudflare Pages/Netlify).
 - Lista objawów alarmowych sprawdzona ze źródłami (NHS, NICE), wersja w `js/flagi.js`.
 - Nigdy nie commituj eksportów danych ani kluczy (`.gitignore`, skan sekretów GitHub).

@@ -1,0 +1,183 @@
+// @ts-check
+/**
+ * Czyste funkcje: nawyki (czy na dziś, seria, skuteczność), postęp celów, punkty XP i poziomy.
+ * XP nie jest nigdzie zapisywane — zawsze liczone z danych, więc nie ma konfliktów między urządzeniami.
+ * Celowo bez XP za leki: punkty za leki doraźne nagradzałyby branie środków przeciwbólowych.
+ */
+import { ymd } from './obliczenia.js';
+
+/** @typedef {{ id: string, name: string, icon?: string|null, color?: string, frequency?: { type: 'daily'|'days'|'weekly', days?: number[], times?: number }, target?: number, unit?: string|null, cue?: string|null, goal_id?: string|null, special?: string|null, active?: boolean, sort?: number, start_date?: string, created_at?: string }} Nawyk */
+/** @typedef {{ id: string, habit_id: string, log_date: string, value: number }} WpisNawyku */
+/** @typedef {{ id: string, year: number, title: string, area: string, top?: boolean, status?: string, progress_mode?: string, progress_manual?: number|null, deadline?: string|null, done_at?: string|null }} Cel */
+/** @typedef {{ id: string, goal_id: string, title: string, due_date?: string|null, done_at?: string|null, sort?: number }} KamienMilowy */
+
+export const OBSZARY = Object.freeze([
+  { id: 'zdrowie', nazwa: 'Zdrowie' }, { id: 'praca', nazwa: 'Praca' }, { id: 'relacje', nazwa: 'Relacje' },
+  { id: 'finanse', nazwa: 'Finanse' }, { id: 'rozwoj', nazwa: 'Rozwój' }, { id: 'dom', nazwa: 'Dom' }, { id: 'inne', nazwa: 'Inne' },
+]);
+export const KOLORY = Object.freeze(['lawenda', 'mieta', 'brzoskwinia', 'niebo', 'roz', 'piasek']);
+
+/** Punkty za poszczególne działania (opis pokazywany w aplikacji). */
+export const XP = Object.freeze({
+  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, kamien: 50, cel: 200, celGlowny: 300,
+  serie: /** @type {[number, number][]} */ ([[7, 25], [30, 100], [66, 200], [100, 300], [365, 1000]]),
+});
+
+/** Stały identyfikator wpisu nawyku: z id nawyku i daty (poprawny format UUID). @param {string} habitId @param {string} data */
+export function idWpisu(habitId, data) {
+  const hex = habitId.replace(/-/g, '').slice(0, 24) + data.replace(/-/g, '');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+/** @param {string} d @param {number} n */
+const przesun = (d, n) => { const [r, m, dz] = d.split('-').map(Number); return ymd(new Date(r, m - 1, dz + n)); };
+/** Dzień tygodnia 1 (pon) – 7 (niedz). @param {string} d */
+export const dzienTygodnia = (d) => { const [r, m, dz] = d.split('-').map(Number); return ((new Date(r, m - 1, dz).getDay() + 6) % 7) + 1; };
+/** Poniedziałek tygodnia. @param {string} d */
+export const poczatekTygodnia = (d) => przesun(d, 1 - dzienTygodnia(d));
+
+/** @param {Nawyk} n */
+const poczatek = (n) => n.start_date ?? (n.created_at ? ymd(new Date(n.created_at)) : '2000-01-01');
+const cel = (/** @type {Nawyk} */ n) => Number(n.target ?? 1);
+
+/** Wartości nawyku po dniach. @param {WpisNawyku[]} logi @param {string} habitId */
+export function wartosciNawyku(logi, habitId) {
+  /** @type {Map<string, number>} */ const m = new Map();
+  for (const l of logi) if (l.habit_id === habitId) m.set(l.log_date, Math.max(m.get(l.log_date) ?? 0, Number(l.value)));
+  return m;
+}
+
+/** Czy nawyk jest zaplanowany na dany dzień (dla „X razy w tygodniu” — każdy dzień tygodnia). @param {Nawyk} n @param {string} d */
+export function zaplanowany(n, d) {
+  if (d < poczatek(n)) return false;
+  const f = n.frequency ?? { type: 'daily' };
+  if (f.type === 'days') return (f.days ?? []).includes(dzienTygodnia(d));
+  return true;
+}
+
+/** Ile razy wykonano nawyk w tygodniu zawierającym dzień d. @param {Map<string, number>} w @param {Nawyk} n @param {string} d */
+export function wykonaniaWTygodniu(w, n, d) {
+  const pon = poczatekTygodnia(d);
+  let ile = 0;
+  for (let i = 0; i < 7; i++) if ((w.get(przesun(pon, i)) ?? 0) >= cel(n)) ile++;
+  return ile;
+}
+
+/**
+ * Łagodna seria: jeden opuszczony zaplanowany dzień nie zeruje serii, dopiero dwa z rzędu.
+ * Dzisiejszy dzień bez wykonania nie przerywa serii (dzień jeszcze trwa). Dla „X razy w tygodniu” seria liczy tygodnie.
+ * @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis
+ */
+export function seria(n, w, dzis) {
+  const f = n.frequency ?? { type: 'daily' };
+  const start = poczatek(n);
+  if (f.type === 'weekly') {
+    const razy = Math.max(1, f.times ?? 1);
+    let s = 0, pon = poczatekTygodnia(dzis);
+    if (wykonaniaWTygodniu(w, n, pon) >= razy) s++;
+    pon = przesun(pon, -7);
+    while (przesun(pon, 6) >= start) {
+      if (wykonaniaWTygodniu(w, n, pon) < razy) break;
+      s++;
+      pon = przesun(pon, -7);
+    }
+    return s;
+  }
+  let s = 0, opuszczone = 0;
+  let d = (w.get(dzis) ?? 0) >= cel(n) ? dzis : przesun(dzis, -1);
+  for (let i = 0; i < 3660 && d >= start; i++, d = przesun(d, -1)) {
+    if (!zaplanowany(n, d)) continue;
+    if ((w.get(d) ?? 0) >= cel(n)) { s++; opuszczone = 0; } else if (++opuszczone >= 2) break;
+  }
+  return s;
+}
+
+/** Odsetek wykonanych zaplanowanych dni w ostatnich `dni` dniach (dla tygodniowych: wykonania / oczekiwane). @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis @param {number} [dni] */
+export function skutecznosc(n, w, dzis, dni = 30) {
+  const f = n.frequency ?? { type: 'daily' };
+  let plan = 0, wyk = 0;
+  for (let i = 0; i < dni; i++) {
+    const d = przesun(dzis, -i);
+    if (d < poczatek(n)) break;
+    if (f.type === 'weekly') { plan += Math.max(1, f.times ?? 1) / 7; if ((w.get(d) ?? 0) >= cel(n)) wyk++; continue; }
+    if (!zaplanowany(n, d)) continue;
+    plan++;
+    if ((w.get(d) ?? 0) >= cel(n)) wyk++;
+  }
+  return plan ? Math.min(1, wyk / plan) : null;
+}
+
+/** Postęp celu 0–1 albo null, gdy nie da się policzyć. @param {Cel} c @param {KamienMilowy[]} kamienie @param {Nawyk[]} nawyki @param {WpisNawyku[]} logi @param {string} dzis */
+export function postepCelu(c, kamienie, nawyki, logi, dzis) {
+  if (c.status === 'done') return 1;
+  if (c.progress_mode === 'manual') return c.progress_manual == null ? null : c.progress_manual / 100;
+  if (c.progress_mode === 'habits') {
+    const s = nawyki.filter((n) => n.goal_id === c.id && n.active !== false)
+      .map((n) => skutecznosc(n, wartosciNawyku(logi, n.id), dzis)).filter((x) => x != null);
+    return s.length ? /** @type {number[]} */ (s).reduce((a, b) => a + b, 0) / s.length : null;
+  }
+  const k = kamienie.filter((m) => m.goal_id === c.id);
+  return k.length ? k.filter((m) => m.done_at).length / k.length : null;
+}
+
+/** Łączna liczba XP potrzebna do osiągnięcia poziomu L (L2 = 100, L3 = 300, L5 = 1000, L10 = 4500). @param {number} L */
+export const progPoziomu = (L) => 50 * L * (L - 1);
+const NAZWY = ['Nasionko', 'Kiełek', 'Sadzonka', 'Pąk', 'Kwiat', 'Krzew', 'Młode drzewo', 'Drzewo', 'Stary dąb', 'Las'];
+/** @param {number} L */
+export const nazwaPoziomu = (L) => (L <= NAZWY.length ? NAZWY[L - 1] : `Las ${L - NAZWY.length + 1}`);
+
+/** @param {number} xp */
+export function poziom(xp) {
+  const L = Math.max(1, Math.floor((1 + Math.sqrt(1 + 0.08 * Math.max(0, xp))) / 2));
+  const od = progPoziomu(L), do_ = progPoziomu(L + 1);
+  return { poziom: L, nazwa: nazwaPoziomu(L), xp, wPoziomie: xp - od, naPoziom: do_ - od, ulamek: (xp - od) / (do_ - od) };
+}
+
+/**
+ * Punkty XP z danych. Zwraca sumę, punkty z wybranego dnia i rozbicie na źródła.
+ * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[] }} dane
+ * @param {string} [dzien] dzień, dla którego liczymy „dziś +X XP”
+ */
+export function obliczXP({ wpisy, nawyki, logi, cele, kamienie }, dzien = ymd()) {
+  const r = { nawyki: 0, serie: 0, wpisy: 0, kamienie: 0, cele: 0 };
+  let wDniu = 0;
+  const poId = new Map(nawyki.map((n) => [n.id, n]));
+  for (const l of logi) {
+    const n = poId.get(l.habit_id);
+    if (!n) continue;
+    const p = Number(l.value) >= cel(n) ? XP.nawyk : XP.nawykCzesc;
+    r.nawyki += p;
+    if (l.log_date === dzien) wDniu += p;
+  }
+  // Bonusy za serie: przy każdym osiągniętym progu, przechodząc po historii dzień po dniu.
+  for (const n of nawyki) {
+    const w = wartosciNawyku(logi, n.id);
+    if (!w.size || (n.frequency?.type ?? 'daily') === 'weekly') continue;
+    const daty = [...w.keys()].sort();
+    let s = 0, opuszczone = 0, d = poczatek(n) < daty[0] ? daty[0] : poczatek(n);
+    const koniec = daty[daty.length - 1];
+    for (let i = 0; d <= koniec && i < 3660; i++, d = przesun(d, 1)) {
+      if (!zaplanowany(n, d)) continue;
+      if ((w.get(d) ?? 0) >= cel(n)) {
+        s++; opuszczone = 0;
+        const bonus = XP.serie.find(([prog]) => prog === s)?.[1] ?? 0;
+        r.serie += bonus;
+        if (d === dzien) wDniu += bonus;
+      } else if (++opuszczone >= 2) { s = 0; opuszczone = 0; }
+    }
+  }
+  for (const w of wpisy) {
+    if (w.mood == null && w.sleep_hours == null && w.energy == null && w.stress == null) continue;
+    r.wpisy += XP.wpisDnia;
+    if (w.entry_date === dzien) wDniu += XP.wpisDnia;
+  }
+  for (const k of kamienie) if (k.done_at) { r.kamienie += XP.kamien; if (ymd(new Date(k.done_at)) === dzien) wDniu += XP.kamien; }
+  for (const c of cele) {
+    if (c.status !== 'done') continue;
+    const p = c.top ? XP.celGlowny : XP.cel;
+    r.cele += p;
+    if (c.done_at && ymd(new Date(c.done_at)) === dzien) wDniu += p;
+  }
+  const suma = r.nawyki + r.serie + r.wpisy + r.kamienie + r.cele;
+  return { suma, wDniu, rozbicie: r };
+}

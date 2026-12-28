@@ -4,7 +4,7 @@
  * przyjęcia doraźne. Bez bazy leków i interakcji — dawkę wpisuje użytkownik.
  */
 import * as db from './db.js';
-import { $, h, toast, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
+import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
 import {
   ymd, dodajDni, formatDzien, formatKrotki, hhmm, opisHarmonogramu, doDatetimeLocal, zDatetimeLocal,
   czasNaDate, dzienEpizodu, nazwaEpizodu,
@@ -23,14 +23,14 @@ export function init() {
   const form = /** @type {HTMLFormElement} */ ($('#form-lek'));
   for (const r of form.querySelectorAll('input[name="lek_harmonogram"]')) r.addEventListener('change', pokazGodziny);
   $('#lek-dodaj-godzine').addEventListener('click', () => dodajGodzine(''));
-  form.addEventListener('submit', (e) => { e.preventDefault(); zapiszLek(); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); zapiszLekRaz(); });
   resetUsun = dwaDotkniecia(/** @type {HTMLButtonElement} */ ($('#lek-usun')), async () => {
     if (!edytowany?.id) return;
     await db.usun('medications', edytowany.id);
     /** @type {HTMLDialogElement} */ ($('#dialog-lek')).close();
     toast('Usunięto lek razem z jego rejestrem przyjęć.');
   }, 'Usunąć też rejestr przyjęć?');
-  $('#form-przyjecie').addEventListener('submit', (e) => { e.preventDefault(); zapiszPrzyjecie(); });
+  $('#form-przyjecie').addEventListener('submit', (e) => { e.preventDefault(); zapiszPrzyjecieRaz(); });
 }
 
 export async function render() {
@@ -144,6 +144,9 @@ export async function otworzLek(id) {
   otworzDialog(/** @type {HTMLDialogElement} */ ($('#dialog-lek')));
 }
 
+const zapiszLekRaz = bezPowtorzen(() => zapiszLek());
+const zapiszPrzyjecieRaz = bezPowtorzen(() => zapiszPrzyjecie());
+
 async function zapiszLek() {
   const form = /** @type {HTMLFormElement} */ ($('#form-lek'));
   const blad = $('#lek-blad');
@@ -201,6 +204,7 @@ async function zapiszPrzyjecie() {
   const kiedy = zDatetimeLocal(pole('#prz-czas').value);
   if (!lekId) { pokazBlad(blad, 'Wybierz lek lub suplement.'); return; }
   if (!kiedy) { pokazBlad(blad, 'Podaj, kiedy go przyjęto.'); return; }
+  if (new Date(kiedy).getTime() > Date.now() + 5 * 60000) { pokazBlad(blad, 'Godzina przyjęcia jest w przyszłości.'); return; }
   const lek = await db.pobierz('medications', lekId);
   await db.zapisz('medication_intakes', {
     medication_id: lekId,

@@ -35,7 +35,7 @@ export function plikKonfiguracji(url, klucz) {
   return `// @ts-check
 /**
  * Połączenie z Supabase. Plik generuje skrypt: npm run ustaw-supabase -- --url <adres> --klucz <sb_publishable_…>
- * Klucz publikowalny jest jawny z założenia (trafia do przeglądarki); dane chronią RLS i obowiązkowe MFA.
+ * Klucz publikowalny jest jawny z założenia (trafia do przeglądarki); dane chronią hasło i RLS.
  * Nigdy nie wpisuj tu klucza sekretnego (sb_secret_…) ani hasła do bazy.
  * Puste wartości = aplikacja działa tylko lokalnie (stan szkicu 0.1).
  */

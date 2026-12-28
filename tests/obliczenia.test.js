@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   zbudujCzasySnu, godzinySnu, formatGodziny, dodajDni, roznicaDni, zakresDni,
   pozaZakresem, walidujWynik, podsumowanieOkresu, seriaDzienna, dawkiNaDzien,
-  poprzedniWpis, parsujLiczbe, opisHarmonogramu,
+  poprzedniWpis, parsujLiczbe, opisHarmonogramu, dniEpizodu,
 } from '../js/obliczenia.js';
 
 const sen = (data, a, b) => { const c = zbudujCzasySnu(data, a, b); return godzinySnu(c.sleep_start, c.sleep_end); };
@@ -111,4 +111,12 @@ test('dawki na dzień respektują daty i aktywność', () => {
 test('poprzedniWpis wybiera najbliższy wcześniejszy dzień', () => {
   const w = poprzedniWpis([{ entry_date: '2026-11-01' }, { entry_date: '2026-11-03' }, { entry_date: '2026-11-05' }], '2026-11-05');
   assert.equal(w.entry_date, '2026-11-03');
+});
+
+test('dniEpizodu: wielodniowy ból liczy się jako kilka dni, dawno niezamknięty jako jeden', () => {
+  const e = (/** @type {any} */ x) => ({ kind: 'migraine', ...x });
+  assert.deepEqual(dniEpizodu(e({ started_at: new Date(2026, 10, 2, 20).toISOString(), ended_at: new Date(2026, 10, 4, 9).toISOString() })), ['2026-11-02', '2026-11-03', '2026-11-04']);
+  assert.deepEqual(dniEpizodu(e({ started_at: new Date(2026, 10, 2, 20).toISOString(), ended_at: new Date(2026, 10, 3, 0).toISOString() })), ['2026-11-02']);
+  assert.equal(dniEpizodu(e({ started_at: new Date(2026, 10, 2, 12).toISOString() }), new Date(2026, 10, 4, 9)).length, 3);
+  assert.deepEqual(dniEpizodu(e({ started_at: new Date(2026, 10, 2, 12).toISOString() }), new Date(2026, 11, 20)), ['2026-11-02']);
 });

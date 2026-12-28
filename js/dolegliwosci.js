@@ -4,7 +4,7 @@
  * „Zaczął się ból” zapisuje początek jednym dotknięciem; resztę uzupełnia się później.
  */
 import * as db from './db.js';
-import { $, h, toast, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia, uuid } from './utils.js';
+import { $, h, toast, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen, uuid } from './utils.js';
 import { doDatetimeLocal, zDatetimeLocal, hhmm, ymd, czasNaDate, nazwaEpizodu, formatKrotki, parsujLiczbe, liczbaPL, czyBol } from './obliczenia.js';
 import { FLAGI, sprawdzEpizod, OBSZARY_RODZAJU, NAZWY_OBSZAROW, PROG_GORACZKI } from './flagi.js';
 import { TEMAT_RODZAJU } from './wiedza.js';
@@ -38,6 +38,8 @@ export const OBJAWY = Object.freeze([
 /** @type {any|null} */ let edytowany = null;
 /** Przyjęcia leków dodane w dialogu nowego epizodu — zapisywane razem z nim. */
 /** @type {any[]} */ let oczekujace = [];
+/** Przyjęcia usunięte w dialogu — kasowane dopiero po „Zapisz”. */
+/** @type {Set<string>} */ let doUsuniecia = new Set();
 let nasilenieUstawione = false;
 let resetUsun = () => {};
 
@@ -47,18 +49,18 @@ const pole = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ ($(id
 /** Szybki start infekcji z ekranu Dziś: od razu formularz z wybranym rodzajem. */
 export const zacznijInfekcje = () => otworzEpizod(null, { rodzaj: 'infection' });
 
-export async function zacznijBol() {
+export const zacznijBol = bezPowtorzen(async () => {
   const ep = await db.zapisz('symptom_episodes', {
     kind: 'headache', custom_name: null, started_at: new Date().toISOString(), ended_at: null,
     intensity: null, location: null, features: [], triggers: [], relief: null, note: null,
   });
   toast(`Zapisano początek bólu o ${hhmm(ep.started_at)}.`, { akcja: 'Uzupełnij', poKliknieciu: () => otworzEpizod(ep.id) });
-}
+});
 
 /** @param {string} id */
 export async function zakonczBol(id) {
   const ep = await db.pobierz('symptom_episodes', id);
-  if (!ep) return;
+  if (!ep || Date.now() - new Date(ep.started_at).getTime() < 1500) return; // drugie stuknięcie „Zaczął się ból” trafia w ten przycisk
   await db.zapisz('symptom_episodes', { ...ep, ended_at: new Date().toISOString() });
   toast(czyBol(ep) ? 'Zapisano koniec bólu.' : `Zapisano koniec: ${nazwaEpizodu(ep).toLowerCase()}.`, { akcja: 'Uzupełnij', poKliknieciu: () => otworzEpizod(id) });
 }
@@ -102,9 +104,8 @@ function pokazPoleNazwy() {
 }
 
 function pokazKoniec() {
-  const trwa = pole('#ep-trwa').checked;
-  pole('#ep-koniec').disabled = trwa;
-  if (trwa) pole('#ep-koniec').value = '';
+  // Pole „Koniec” zostaje aktywne: wpisanie godziny samo odznacza „Trwa nadal”.
+  if (pole('#ep-trwa').checked) pole('#ep-koniec').value = '';
 }
 
 export function zainicjujEpizody() {
@@ -126,7 +127,8 @@ export function zainicjujEpizody() {
   for (const r of form.querySelectorAll('input[name="kind"]')) r.addEventListener('change', pokazPoleNazwy);
   pole('#ep-trwa').addEventListener('change', pokazKoniec);
   pole('#ep-koniec').addEventListener('input', () => { if (pole('#ep-koniec').value) pole('#ep-trwa').checked = false; });
-  pole('#ep-nasilenie').addEventListener('input', () => { nasilenieUstawione = true; pokazNasilenie(); });
+  // „click” obok „input”: dotknięcie suwaka stojącego na 5 też jest odpowiedzią.
+  for (const z of ['input', 'click']) pole('#ep-nasilenie').addEventListener(z, () => { nasilenieUstawione = true; pokazNasilenie(); });
 
   const dodajCzynnik = async () => {
     const t = await dodajTag(pole('#ep-nowy-czynnik').value);
@@ -164,6 +166,7 @@ export async function otworzEpizod(id, { data, rodzaj } = {}) {
   const dzis = ymd();
   edytowany = ep ?? { id: uuid(), nowy: true };
   oczekujace = [];
+  doUsuniecia = new Set();
   resetUsun();
   const form = /** @type {HTMLFormElement} */ ($('#form-epizod'));
   form.reset();
@@ -177,7 +180,7 @@ export async function otworzEpizod(id, { data, rodzaj } = {}) {
   const domyslnyStart = !data || data === dzis ? new Date() : czasNaDate(data, '12:00');
   pole('#ep-poczatek').value = doDatetimeLocal(ep?.started_at ?? domyslnyStart);
   pole('#ep-koniec').value = ep?.ended_at ? doDatetimeLocal(ep.ended_at) : '';
-  pole('#ep-trwa').checked = Boolean(ep && !ep.ended_at);
+  pole('#ep-trwa').checked = ep ? !ep.ended_at : (!data || data === dzis);
   nasilenieUstawione = ep?.intensity != null;
   pole('#ep-nasilenie').value = String(ep?.intensity ?? 5);
   pole('#ep-lokalizacja').value = ep?.location ?? '';
@@ -209,7 +212,7 @@ async function renderLekiEpizodu() {
   const lista = $('#ep-leki');
   const [przyjecia, leki] = await Promise.all([db.wszystkie('medication_intakes'), db.wszystkie('medications')]);
   const lekPoId = new Map(leki.map((l) => [l.id, l]));
-  const zapisane = edytowany?.nowy ? [] : przyjecia.filter((p) => p.episode_id === edytowany?.id);
+  const zapisane = edytowany?.nowy ? [] : przyjecia.filter((p) => p.episode_id === edytowany?.id && !doUsuniecia.has(p.id));
   const wszystkie = [...zapisane.map((p) => ({ ...p, zapisane: true })), ...oczekujace];
   if (!wszystkie.length) {
     lista.replaceChildren(h('li', { class: 'drobny', text: 'Brak powiązanych leków.' }));
@@ -221,7 +224,7 @@ async function renderLekiEpizodu() {
       type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Usuń',
       on: {
         click: async () => {
-          if (p.zapisane) await db.usun('medication_intakes', p.id);
+          if (p.zapisane) doUsuniecia.add(p.id);
           else oczekujace = oczekujace.filter((x) => x.id !== p.id);
           renderLekiEpizodu();
         },
@@ -242,8 +245,10 @@ async function zapisz() {
   if (kind === 'other' && !nazwa) { pokazBlad(blad, 'Podaj nazwę dolegliwości.'); pole('#ep-nazwa').focus(); return; }
   const start = zDatetimeLocal(pole('#ep-poczatek').value);
   if (!start) { pokazBlad(blad, 'Podaj początek dolegliwości.'); pole('#ep-poczatek').focus(); return; }
+  if (new Date(start).getTime() > Date.now() + 5 * 60000) { pokazBlad(blad, 'Początek jest w przyszłości. Sprawdź datę i godzinę.'); pole('#ep-poczatek').focus(); return; }
   const trwa = pole('#ep-trwa').checked;
   const koniec = trwa ? null : zDatetimeLocal(pole('#ep-koniec').value);
+  if (!trwa && !koniec) { pokazBlad(blad, 'Podaj koniec albo zaznacz „Trwa nadal”.'); pole('#ep-koniec').focus(); return; }
   if (koniec && koniec < start) { pokazBlad(blad, 'Koniec nie może być wcześniejszy niż początek.'); pole('#ep-koniec').focus(); return; }
   pokazBlad(blad, '');
 
@@ -268,7 +273,9 @@ async function zapisz() {
   for (const p of oczekujace) {
     await db.zapisz('medication_intakes', { ...p, episode_id: zapisany.id });
   }
+  for (const id of doUsuniecia) await db.usun('medication_intakes', id);
   oczekujace = [];
+  doUsuniecia = new Set();
   dialog().close();
   if (sprawdzEpizod(/** @type {any} */ (zapisany)).length) {
     window.scrollTo({ top: 0 });

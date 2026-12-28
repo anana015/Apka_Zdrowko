@@ -105,19 +105,42 @@ export function toast(tekst, { akcja, poKliknieciu, czas = 5000 } = {}) {
 export function dwaDotkniecia(przycisk, akcja, pytanie = 'Dotknij ponownie, aby potwierdzić') {
   const pierwotny = przycisk.textContent ?? '';
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let zegar;
-  const reset = () => { przycisk.textContent = pierwotny; delete przycisk.dataset.potwierdz; };
+  let uzbrojono = 0;
+  const etykieta = przycisk.getAttribute('aria-label');
+  const reset = () => {
+    przycisk.textContent = pierwotny;
+    delete przycisk.dataset.potwierdz;
+    if (etykieta) przycisk.setAttribute('aria-label', etykieta);
+  };
   przycisk.addEventListener('click', async () => {
     if (przycisk.dataset.potwierdz === '1') {
+      if (Date.now() - uzbrojono < 600) return; // podwójne stuknięcie to nie potwierdzenie
       clearTimeout(zegar);
       reset();
       await akcja();
       return;
     }
     przycisk.dataset.potwierdz = '1';
+    uzbrojono = Date.now();
+    if (etykieta) przycisk.setAttribute('aria-label', `${pytanie} ${etykieta}`);
     przycisk.textContent = pytanie;
     zegar = setTimeout(reset, 4000);
   });
   return reset;
+}
+
+/**
+ * Blokuje ponowne wywołanie w trakcie zapisu i chwilę po nim (podwójne stuknięcie).
+ * @template {any[]} A
+ * @param {(...a: A) => any} fn @param {number} [oslona] ms
+ */
+export function bezPowtorzen(fn, oslona = 600) {
+  let zajete = false;
+  return async (/** @type {A} */ ...a) => {
+    if (zajete) return undefined;
+    zajete = true;
+    try { return await fn(...a); } finally { setTimeout(() => { zajete = false; }, oslona); }
+  };
 }
 
 /**

@@ -4,14 +4,21 @@
  * „Zapisano lokalnie” (zmiany czekają) albo „Zsynchronizowano” (serwer ma wszystko).
  */
 import * as db from './db.js';
-import { $, h } from './utils.js';
+import { $, h, toast } from './utils.js';
 import { skonfigurowano } from './auth.js';
 import { zdarzeniaSync, stanSynchronizacji, synchronizuj } from './synchronizacja.js';
 import { hhmm } from './obliczenia.js';
 
 export function zainicjujOffline() {
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service Worker niedostępny:', e.message));
+    const bylaWersja = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (bylaWersja) toast('Jest nowa wersja aplikacji.', { akcja: 'Odśwież', poKliknieciu: () => location.reload(), czas: 30000 });
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      // Aplikacja z ekranu początkowego rzadko się przeładowuje, więc o nową wersję pytamy przy każdym powrocie.
+      .then((r) => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); }))
+      .catch((e) => console.warn('Service Worker niedostępny:', e.message));
   }
   window.addEventListener('online', odswiezStatus);
   window.addEventListener('offline', odswiezStatus);

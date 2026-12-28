@@ -3,7 +3,7 @@
 import * as db from './db.js';
 import { $, h, ikona } from './utils.js';
 import {
-  ymd, formatDzien, formatMiesiac, formatGodziny, snuZWpisu, dzienEpizodu, nazwaEpizodu, hhmm, liczbaPL,
+  ymd, formatDzien, formatMiesiac, formatGodziny, snuZWpisu, dniEpizodu, nazwaEpizodu, hhmm, liczbaPL,
 } from './obliczenia.js';
 import { otworzEpizod } from './dolegliwosci.js';
 
@@ -47,8 +47,7 @@ export async function render() {
   const bolePoDacie = new Map();
   // Wszystkie rodzaje dolegliwości (nie tylko ból głowy), żeby w kalendarzu było widać np. ból pleców.
   for (const e of dane.epizody) {
-    const d = dzienEpizodu(e);
-    bolePoDacie.set(d, (bolePoDacie.get(d) ?? 0) + 1);
+    for (const d of dniEpizodu(e)) bolePoDacie.set(d, (bolePoDacie.get(d) ?? 0) + 1);
   }
 
   const przesuniecie = (new Date(rok, miesiac, 1).getDay() + 6) % 7;
@@ -75,7 +74,9 @@ export async function render() {
     }, h('span', { 'aria-hidden': 'true', text: String(dzien) }),
     bole ? h('span', { class: 'kalendarz__bol', 'aria-hidden': 'true' }, ikona('bol')) : null));
   }
+  const mialFokus = $('#kalendarz').contains(document.activeElement);
   $('#kalendarz').replaceChildren(...komorki);
+  if (mialFokus) /** @type {HTMLElement|null} */ ($('#kalendarz').querySelector('[aria-pressed="true"]'))?.focus();
   renderDzien(dane);
 }
 
@@ -83,7 +84,7 @@ export async function render() {
 function renderDzien({ wpisy, epizody, przyjecia, leki }) {
   const kontener = $('#kal-dzien');
   const w = wpisy.find((x) => x.entry_date === wybrany);
-  const eps = epizody.filter((e) => dzienEpizodu(e) === wybrany).sort((a, b) => (a.started_at < b.started_at ? -1 : 1));
+  const eps = epizody.filter((e) => dniEpizodu(e).includes(wybrany)).sort((a, b) => (a.started_at < b.started_at ? -1 : 1));
   const prz = przyjecia.filter((p) => ymd(new Date(p.taken_at)) === wybrany).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1));
   const lekPoId = new Map(leki.map((l) => [l.id, l]));
   const wiersz = (/** @type {string} */ etykieta, /** @type {any} */ wartosc) => (wartosc == null || wartosc === '' ? null : [h('dt', { text: etykieta }), h('dd', { text: String(wartosc) })]);

@@ -49,6 +49,21 @@ function tasuj(tab, rng) {
   return tab;
 }
 
+/**
+ * Permutacja blokowa: przestawia całe tygodnie (z losowym przesunięciem), więc zachowuje podobieństwo sąsiednich dni.
+ * Zwykłe tasowanie zakłada niezależne dni i zaniża p. Wejście musi być w kolejności dat.
+ * @template T @param {T[]} tab @param {() => number} rng @param {number} [dl]
+ */
+export function tasujBloki(tab, rng, dl = 7) {
+  const n = tab.length, start = Math.floor(rng() * n);
+  /** @type {number[]} */ const bloki = [];
+  for (let i = 0; i < n; i += dl) bloki.push(i);
+  tasuj(bloki, rng);
+  /** @type {T[]} */ const wynik = [];
+  for (const b of bloki) for (let i = b; i < Math.min(b + dl, n); i++) wynik.push(tab[(start + i) % n]);
+  return wynik;
+}
+
 /** Rangi ze średnią dla remisów (1-based). @param {number[]} v */
 export function rangi(v) {
   const idx = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]);
@@ -124,10 +139,9 @@ export function testSpearmana(x, y, o, rng) {
   const vx = cx.reduce((a, b) => a + b * b, 0);
   const vy = ry.reduce((a, b) => a + (b - my) ** 2, 0);
   const mianownik = Math.sqrt(vx * vy);
-  const perm = ry.slice();
   let ekstremalne = 0;
   for (let k = 0; k < o.permutacje; k++) {
-    tasuj(perm, rng);
+    const perm = tasujBloki(ry, rng);
     let cov = 0;
     for (let i = 0; i < n; i++) cov += cx[i] * (perm[i] - my);
     if (Math.abs(cov / mianownik) >= Math.abs(rho) - 1e-12) ekstremalne++;
@@ -149,9 +163,11 @@ export function testSpearmana(x, y, o, rng) {
 
 /**
  * Różnica odsetków (A − B) z p permutacyjnym i 95% CI bootstrap.
- * @param {boolean[]} a @param {boolean[]} b @param {{ permutacje: number, bootstrap: number }} o @param {() => number} rng
+ * @param {boolean[]} grupaA czynnik w kolejnych dniach @param {boolean[]} wynik ból w tych samych dniach
+ * @param {{ permutacje: number, bootstrap: number }} o @param {() => number} rng
  */
-export function testRoznicyOdsetkow(a, b, o, rng) {
+export function testRoznicyOdsetkow(grupaA, wynik, o, rng) {
+  const a = wynik.filter((_, i) => grupaA[i]), b = wynik.filter((_, i) => !grupaA[i]);
   const odsetek = (/** @type {boolean[]} */ t) => t.filter(Boolean).length / t.length;
   const pa = odsetek(a), pb = odsetek(b);
   const roznica = pa - pb;
@@ -159,11 +175,10 @@ export function testRoznicyOdsetkow(a, b, o, rng) {
   const sumaWsz = wszystkie.filter(Boolean).length;
   const na = a.length, nb = b.length;
   let ekstremalne = 0;
-  const pula = wszystkie.slice();
   for (let k = 0; k < o.permutacje; k++) {
-    tasuj(pula, rng);
+    const pula = tasujBloki(wynik, rng);
     let sa = 0;
-    for (let i = 0; i < na; i++) if (pula[i]) sa++;
+    for (let i = 0; i < pula.length; i++) if (grupaA[i] && pula[i]) sa++;
     const d = sa / na - (sumaWsz - sa) / nb;
     if (Math.abs(d) >= Math.abs(roznica) - 1e-12) ekstremalne++;
   }
@@ -193,11 +208,13 @@ export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], 
   const rng = mulberry32(P.ziarno);
 
   const bole = epizody.filter(czyBolGlowy);
-  /** @type {Map<string, number>} */
+  /** Najwyższe nasilenie dnia; null = ból był, ale bez oceny (nie wolno go traktować jak 0). */
+  /** @type {Map<string, number|null>} */
   const bolPoDacie = new Map();
   for (const e of bole) {
     const d = dzienEpizodu(e);
-    bolPoDacie.set(d, Math.max(bolPoDacie.get(d) ?? 0, e.intensity ?? 0));
+    const dotad = bolPoDacie.get(d) ?? null;
+    bolPoDacie.set(d, e.intensity == null ? dotad : Math.max(dotad ?? 0, e.intensity));
   }
 
   const dni = [...wpisy]
@@ -211,7 +228,7 @@ export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], 
       nastroj: w.mood ?? null,
       tagi: w.tags ?? [],
       bol: bolPoDacie.has(w.entry_date),
-      bolMax: bolPoDacie.get(w.entry_date) ?? 0,
+      bolMax: bolPoDacie.has(w.entry_date) ? bolPoDacie.get(w.entry_date) ?? null : 0,
     }));
   const poDacie = new Map(dni.map((d) => [d.data, d]));
   const okres = dni.length ? { od: dni[0].data, do: dni[dni.length - 1].data } : null;
@@ -257,16 +274,19 @@ export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], 
     for (const pd of podzialy) {
       /** @type {boolean[]} */ const A = [];
       /** @type {boolean[]} */ const B = [];
+      /** @type {boolean[]} */ const grupa = [];
+      /** @type {boolean[]} */ const wynikDnia = [];
       /** @type {string[]} */ const datyA = [];
       /** @type {string[]} */ const datyB = [];
       for (const [d, w] of lista) {
         const c = pd.czynnik(/** @type {Dzien} */ (d));
         if (c == null) continue;
+        grupa.push(c); wynikDnia.push(/** @type {Dzien} */ (w).bol);
         (c ? A : B).push(/** @type {Dzien} */ (w).bol);
         (c ? datyA : datyB).push(/** @type {Dzien} */ (d).data);
       }
       if (A.length < P.minGrupa || B.length < P.minGrupa) continue;
-      const t = testRoznicyOdsetkow(A, B, P, rng);
+      const t = testRoznicyOdsetkow(grupa, wynikDnia, P, rng);
       testy.push({ id: `${pd.id}|bol|${lag}`, typ: 'roznica', lag, ...t, A, B, datyA, datyB, budujZdanie: pd.zdanie });
     }
   }
@@ -313,14 +333,16 @@ export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], 
     /** @type {string[]} */ const datyA = [], datyB = [];
     /** @type {number[]} */ const xs = [], ys = [];
     /** @type {string[]} */ const daty = [];
+    /** @type {boolean[]} */ const grupa = [];
     for (const d of dni) {
       const e = ekspozycja(d.data);
+      grupa.push(e);
       (e ? A : B).push(d.bol);
       (e ? datyA : datyB).push(d.data);
       if (d.nastroj != null) { xs.push(e ? 1 : 0); ys.push(d.nastroj); daty.push(d.data); }
     }
     if (A.length >= P.minGrupa && B.length >= P.minGrupa) {
-      const t = testRoznicyOdsetkow(A, B, P, rng);
+      const t = testRoznicyOdsetkow(grupa, dni.map((d) => d.bol), P, rng);
       testy.push({
         id: `lek:${lek.id}|bol`, typ: 'roznica', lag: 0, ...t, A, B, datyA, datyB, uwaga,
         budujZdanie: (/** @type {string} */ pa, /** @type {string} */ pb) => `W okresach, gdy w ciągu poprzednich ${OKNO} dni przyjmowano „${lek.name}”, ból głowy wystąpił w ${pa} dni, a w pozostałe dni w ${pb}`,

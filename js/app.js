@@ -15,12 +15,25 @@ import * as leki from './leki.js';
 import * as badania from './badania.js';
 import * as ustawienia from './ustawienia.js';
 import * as wiedza from './wiedza.js';
+import * as nawyki from './nawyki.js';
+import * as rok from './rok.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
 
 /** @type {Record<string, { init?: () => void, render: (p: URLSearchParams) => Promise<void>|void, odswiez?: () => Promise<void>|void, tytul: string }>} */
-const EKRANY = { dzis, historia, wykresy, leki, badania, ustawienia, wiedza };
+const EKRANY = { dzis, nawyki, rok, historia, wykresy, leki, badania, ustawienia, wiedza };
+/** Ekrany w zakładce „Zdrowie” (pasek u góry ekranu). */
+const ZDROWIE = [['historia', 'Historia'], ['wykresy', 'Wykresy'], ['leki', 'Leki'], ['badania', 'Badania']];
+const NAZWY_ZDROWIA = [...ZDROWIE.map(([n]) => n), 'wiedza'];
+
+/** Wstawia pasek zakładek Zdrowia na górze każdego z jego ekranów. */
+function zbudujPodnawigacje() {
+  for (const [nazwa] of ZDROWIE) {
+    $(`#ekran-${nazwa}`).prepend(h('nav', { class: 'podnawigacja', 'aria-label': 'Zdrowie' },
+      ZDROWIE.map(([cel, etykieta]) => h('a', { href: `#${cel}`, text: etykieta, ...(cel === nazwa ? { 'aria-current': 'page' } : {}) }))));
+  }
+}
 
 /** @type {string|null} */
 let aktywny = null;
@@ -36,10 +49,11 @@ async function przejdz(pierwsze = false) {
   const zmianaEkranu = nazwa !== aktywny;
   for (const sekcja of $$('.ekran')) sekcja.hidden = sekcja.dataset.ekran !== nazwa;
   for (const a of $$('.nawigacja a')) {
-    if (a.dataset.cel === nazwa) a.setAttribute('aria-current', 'page');
+    if (a.dataset.cel === nazwa || (a.dataset.cel === 'zdrowie' && NAZWY_ZDROWIA.includes(nazwa))) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   aktywny = nazwa;
+  if (NAZWY_ZDROWIA.includes(nazwa) && nazwa !== 'wiedza') $('#nav-zdrowie').setAttribute('href', `#${nazwa}`); // powrót do ostatnio oglądanej zakładki
   document.title = `${EKRANY[nazwa].tytul} · Dziennik zdrowia`;
   await EKRANY[nazwa].render(parametry);
   if (!pierwsze) {
@@ -177,13 +191,20 @@ async function start() {
   }
   for (const el of $$('[data-zastrzezenie]')) el.textContent = ZASTRZEZENIE;
   zastosujMotyw((await db.meta('motyw', 'system')) ?? 'system');
+  zbudujPodnawigacje();
   for (const e of Object.values(EKRANY)) e.init?.();
   zainicjujEpizody();
   window.addEventListener('hashchange', () => przejdz());
   db.zdarzenia.addEventListener('zmiana', poZmianieDanych);
   await przejdz(true);
-  await odswiezFlagi();
+  await odswiezFlagi().catch((e) => console.error('Flagi:', e)); // uszkodzony rekord nie może zatrzymać startu
   zainicjujOffline();
+  navigator.storage?.persist?.().catch(() => {}); // prośba, by przeglądarka nie usuwała danych przy braku miejsca
+  // Aplikacja z ekranu początkowego żyje dniami: po powrocie sprawdź, czy nie zaczął się nowy dzień.
+  const nowyDzien = () => { if (document.visibilityState === 'visible' && aktywny === 'dzis') dzis.sprawdzZmianeDnia(); };
+  document.addEventListener('visibilitychange', nowyDzien);
+  window.addEventListener('pageshow', nowyDzien);
+  $('.nawigacja a[data-cel="dzis"]').addEventListener('click', () => { if (location.hash === '#dzis') nowyDzien(); });
   if (skonfigurowano) {
     // Każde logowanie (także po wylogowaniu z powodu nieaktywności) uruchamia synchronizację.
     /** @type {() => void} */ let gotowe = () => {};

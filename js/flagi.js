@@ -168,7 +168,7 @@ export const FLAGI = Object.freeze([
   // ---------- Ogólne ----------
   { id: 'kryzys_samobojcze', obszar: 'ogolne', typ: 'kryzys', wEpizodzie: false,
     etykieta: 'Myśli samobójcze',
-    slowa: ['samoboj', 'zabic sie', 'odebrac sobie zycie', 'nie chce zyc', 'nie chce juz zyc', 'skonczyc ze soba', 'chce umrzec'] },
+    slowa: ['samoboj', 'zabic sie', 'sie zabic', 'nie mam sily zyc', 'nie mam juz sily zyc', 'odebrac sobie zycie', 'nie chce zyc', 'nie chce juz zyc', 'skonczyc ze soba', 'chce umrzec'] },
 ]);
 
 export const FLAGA_NASILENIE_10 = Object.freeze({
@@ -251,10 +251,13 @@ export function aktywneFlagi({ wpisy, epizody, teraz = new Date(), oknoGodzin = 
   const ids = new Set();
   const granicaTrwajacych = teraz.getTime() - 45 * DOBA; // zapomniane, niezamknięte epizody sprzed 1,5 miesiąca pomijamy
   for (const e of epizody) {
-    const t = new Date(e.started_at).getTime();
+    const start = new Date(e.started_at).getTime();
+    // Liczy się ostatnia wiadomość o epizodzie: koniec, a dla trwającego ostatnia zmiana. Objaw zaznaczony w trzeciej
+    // dobie bólu też pokazuje podpowiedź, a zapomniany, nieruszany epizod nadal wypada z okna po 48 h.
+    const t = e.ended_at ? new Date(e.ended_at).getTime() : Math.max(start, new Date(/** @type {any} */ (e).updated_at ?? e.started_at).getTime());
     const wOknie = t >= granica && t <= teraz.getTime() + 3600000;
     // Infekcja trwa dniami, więc trwająca liczy się także po 48 h (inne niezamknięte epizody to zwykle zapomniany „koniec”).
-    const trwa = e.kind === 'infection' && !e.ended_at && t >= granicaTrwajacych && t <= teraz.getTime();
+    const trwa = e.kind === 'infection' && !e.ended_at && start >= granicaTrwajacych && start <= teraz.getTime();
     if (wOknie || trwa) sprawdzEpizod(e, teraz).forEach((id) => ids.add(id));
   }
   for (const w of wpisy) {

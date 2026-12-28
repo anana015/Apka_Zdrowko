@@ -35,9 +35,9 @@ async function przygotuj() {
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
   /**
    * Wykonuje zapytanie jako użytkownik: rola authenticated + JWT z sub i poziomem uwierzytelnienia.
-   * uid = null → rola anon. aal domyślnie 'aal2' (po weryfikacji kodu TOTP).
+   * uid = null → rola anon. aal domyślnie 'aal1' (logowanie samym hasłem, od 0.11.0).
    */
-  const jako = async (uid, sql, params = [], aal = 'aal2') => {
+  const jako = async (uid, sql, params = [], aal = 'aal1') => {
     const claims = uid ? JSON.stringify({ sub: uid, role: 'authenticated', aal }) : '{}';
     await db.exec(`set role ${uid ? 'authenticated' : 'anon'}; select set_config('request.jwt.claims', '${claims}', false);`);
     try { return await db.query(sql, params); } finally { await db.exec('reset role'); }
@@ -98,24 +98,28 @@ test('updated_at zmienia się przy aktualizacji', { skip: pomin }, async () => {
   assert.ok(new Date(po.updated_at) > new Date(r.updated_at));
 });
 
-test('MFA: samo hasło (aal1) nie daje dostępu nawet do własnych danych', { skip: pomin }, async () => {
+test('Logowanie samym hasłem: własne dane dostępne, cudze nadal nie; stare sesje z kodem też działają', { skip: pomin }, async () => {
   const { jako } = await przygotuj();
   await jako(A, `insert into daily_entries (entry_date, mood) values ('2026-11-20', 4)`);
-  assert.equal((await jako(A, 'select * from daily_entries', [], 'aal1')).rows.length, 0);
-  await assert.rejects(jako(A, `insert into daily_entries (entry_date) values ('2026-11-21')`, [], 'aal1'), /row-level security/);
+  assert.equal((await jako(A, 'select * from daily_entries', [], 'aal1')).rows.length, 1);
   assert.equal((await jako(A, 'select * from daily_entries', [], 'aal2')).rows.length, 1);
+  for (const t of ['daily_entries', 'symptom_episodes', 'medications', 'documents', 'medication_intakes', 'lab_results']) {
+    assert.equal((await jako(B, `select * from ${t}`)).rows.length, 0, t);
+  }
+  assert.deepEqual((await jako(B, 'select id from profiles')).rows, [{ id: B }]);
 });
 
-test('Każda tabela w public ma RLS i restrykcyjną politykę wymagającą MFA', { skip: pomin }, async () => {
+test('Każda tabela w public ma włączone RLS i politykę właściciela, a po MFA nie ma śladu', { skip: pomin }, async () => {
   const { db } = await przygotuj();
   const tabele = (await db.query(`select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'`)).rows;
   assert.ok(tabele.length >= 7);
   for (const t of tabele) {
     assert.equal(t.relrowsecurity, true, `${t.relname}: RLS wyłączone`);
-    const mfa = (await db.query(`select 1 from pg_policies where schemaname = 'public' and tablename = $1
-      and permissive = 'RESTRICTIVE' and qual like '%aal2%'`, [t.relname])).rows;
-    assert.equal(mfa.length, 1, `${t.relname}: brak restrykcyjnej polityki MFA`);
+    const p = (await db.query(`select policyname, qual, with_check from pg_policies where schemaname = 'public' and tablename = $1`, [t.relname])).rows;
+    assert.equal(p.length, 1, `${t.relname}: ${p.map((x) => x.policyname).join(', ')}`);
+    assert.match(p[0].qual, /auth\.uid\(\)/);
+    assert.match(p[0].with_check, /auth\.uid\(\)/);
   }
 });
 

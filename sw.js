@@ -12,7 +12,8 @@ const CACHE_ODCZYTU = 'odczyt-1';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(pliki))
+      // cache: 'reload' omija pamięć HTTP (GitHub Pages: 10 min), inaczej nowa wersja mogłaby się złożyć ze starych i nowych plików.
+      .then((cache) => cache.addAll(pliki.map((p) => new Request(p, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });

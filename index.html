@@ -37,6 +37,9 @@
     <symbol id="i-bol" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></symbol>
     <symbol id="i-alarm" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
     <symbol id="i-tel" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.5a12 12 0 0 0 6.2 6.2l1.5-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></symbol>
+    <symbol id="i-nawyki" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="m14.5 17 2 2 3.5-4"/></symbol>
+    <symbol id="i-rok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/></symbol>
+    <symbol id="i-zdrowie" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-druk" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></symbol>
     <symbol id="i-pobierz" viewBox="0 0 24 24"><path d="M12 3.5v11M7 10l5 5 5-5M4.5 20.5h15"/></symbol>
@@ -55,7 +58,7 @@
     </div>
   </header>
 
-  <!-- ===== LOGOWANIE (hasło + kod TOTP) ===== -->
+  <!-- ===== LOGOWANIE (e-mail + hasło) ===== -->
   <section id="logowanie" class="logowanie" aria-labelledby="log-tytul" hidden>
     <div class="logowanie__karta">
       <img src="icons/icon.svg" alt="" width="56" height="56">
@@ -71,27 +74,6 @@
           <input type="password" id="log-haslo" autocomplete="current-password" required>
         </div>
         <button type="submit" class="btn btn-glowny">Zaloguj</button>
-      </form>
-      <form id="log-form-kod" novalidate hidden>
-        <p id="log-kod-opis">Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.</p>
-        <div id="log-rejestracja" hidden>
-          <ol class="punkty">
-            <li>Otwórz aplikację do kodów (np. Hasła w iPhonie, Google Authenticator, Microsoft Authenticator).</li>
-            <li>Dodaj konto: dotknij przycisku poniżej, zeskanuj kod QR z innego urządzenia albo wpisz klucz ręcznie.</li>
-            <li>Wpisz 6-cyfrowy kod, który pokaże aplikacja.</li>
-          </ol>
-          <a class="btn btn-drugorzedny" id="log-otpauth" href="#">Dodaj do aplikacji z kodami</a>
-          <img id="log-qr" alt="Kod QR do zeskanowania w aplikacji z kodami" width="200" height="200">
-          <p class="drobny">Klucz do wpisania ręcznie: <code id="log-sekret"></code></p>
-        </div>
-        <div class="pole">
-          <label for="log-kod">Kod</label>
-          <input id="log-kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
-        </div>
-        <div class="przyciski">
-          <button type="submit" class="btn btn-glowny">Potwierdź</button>
-          <button type="button" class="btn btn-drugorzedny" id="log-anuluj">Wróć</button>
-        </div>
       </form>
       <p class="blad" id="log-blad" role="alert" hidden></p>
     </div>
@@ -116,7 +98,17 @@
         </button>
       </div>
 
+      <div id="dzis-poziom" class="pasek-poziomu"></div>
+
       <div id="dzis-bol" class="strefa-bolu"></div>
+
+      <section class="sekcja sekcja--nawyki-dnia" aria-labelledby="dzis-nawyki-tytul">
+        <div class="sekcja__naglowek">
+          <h2 id="dzis-nawyki-tytul">Nawyki <span class="licznik-dawek" id="dzis-nawyki-postep"></span></h2>
+          <a class="btn btn-drugorzedny btn-maly" href="#nawyki">Wszystkie</a>
+        </div>
+        <div id="dzis-nawyki"></div>
+      </section>
 
       <section class="sekcja sekcja--leki-dnia" aria-labelledby="dzis-leki-tytul">
         <div class="sekcja__naglowek">
@@ -229,6 +221,44 @@
     </section>
 
     <!-- ===== HISTORIA ===== -->
+    <section class="ekran" id="ekran-nawyki" data-ekran="nawyki" aria-labelledby="nawyki-tytul" hidden>
+      <div class="sekcja__naglowek">
+        <h1 id="nawyki-tytul" tabindex="-1">Nawyki</h1>
+        <button type="button" class="btn btn-glowny btn-maly" id="nawyki-dodaj">+ Nowy nawyk</button>
+      </div>
+      <div id="nawyki-poziom" class="pasek-poziomu"></div>
+      <p class="drobny">Odhaczasz je na ekranie Dziś. Jeden opuszczony dzień nie przerywa serii, dopiero dwa z rzędu.</p>
+      <div id="nawyki-lista"></div>
+    </section>
+
+    <section class="ekran" id="ekran-rok" data-ekran="rok" aria-labelledby="rok-tytul" hidden>
+      <div class="naglowek-dnia">
+        <button type="button" class="przycisk-ikona" id="rok-poprzedni" aria-label="Poprzedni rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wstecz"/></svg></button>
+        <div class="naglowek-dnia__tekst"><h1 id="rok-tytul" class="tytul-roku" tabindex="-1">Twój rok</h1></div>
+        <button type="button" class="przycisk-ikona" id="rok-nastepny" aria-label="Następny rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dalej"/></svg></button>
+      </div>
+      <div id="rok-poziom" class="pasek-poziomu"></div>
+      <section class="sekcja" aria-labelledby="rok-glowne-tytul">
+        <div class="sekcja__naglowek">
+          <h2 id="rok-glowne-tytul">3 najważniejsze cele</h2>
+          <button type="button" class="btn btn-glowny btn-maly" id="rok-dodaj-cel">+ Cel</button>
+        </div>
+        <div class="siatka-celow siatka-celow--glowne" id="rok-glowne"></div>
+      </section>
+      <section class="sekcja" aria-labelledby="rok-os-tytul">
+        <div class="sekcja__naglowek">
+          <h2 id="rok-os-tytul">Oś czasu</h2>
+          <button type="button" class="btn btn-drugorzedny btn-maly" id="rok-dodaj-projekt">+ Projekt</button>
+        </div>
+        <div id="rok-os"></div>
+      </section>
+      <section class="sekcja" aria-labelledby="rok-pozostale-tytul">
+        <h2 id="rok-pozostale-tytul">Pozostałe cele</h2>
+        <div id="rok-pozostale"></div>
+        <div id="rok-porzucone"></div>
+      </section>
+    </section>
+
     <section class="ekran" id="ekran-historia" data-ekran="historia" aria-labelledby="historia-tytul" hidden>
       <h1 id="historia-tytul" tabindex="-1">Historia</h1>
       <div class="kalendarz-naglowek">
@@ -493,7 +523,7 @@
         <h3>Gdzie są dane</h3>
         <ul class="punkty">
           <li><strong>Na tym urządzeniu</strong> (także bez internetu). Dane nie są tu szyfrowane, więc chroni je blokada ekranu telefonu.</li>
-          <li><strong>Na Twoim koncie w Supabase</strong>, w regionie Frankfurt (UE). Odczyt wymaga hasła i kodu z aplikacji uwierzytelniającej. Każdy użytkownik widzi tylko własne dane, co wymusza baza danych.</li>
+          <li><strong>Na Twoim koncie w Supabase</strong>, w regionie Frankfurt (UE). Odczyt wymaga zalogowania hasłem. Każdy użytkownik widzi tylko własne dane, co wymusza baza danych.</li>
           <li><strong>Pliki</strong> leżą w prywatnym magazynie. Otwierasz je linkiem ważnym 60 sekund.</li>
           <li>Osoba, która zarządza projektem Supabase, ma techniczny dostęp do bazy w panelu administracyjnym. Nie przegląda danych i nie przekazuje ich nikomu.</li>
         </ul>
@@ -516,10 +546,9 @@
 
   <nav class="nawigacja" aria-label="Główna">
     <a href="#dzis" data-cel="dzis"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dzis"/></svg><span>Dziś</span></a>
-    <a href="#historia" data-cel="historia"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-historia"/></svg><span>Historia</span></a>
-    <a href="#wykresy" data-cel="wykresy"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wykresy"/></svg><span>Wykresy</span></a>
-    <a href="#leki" data-cel="leki"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-leki"/></svg><span>Leki</span></a>
-    <a href="#badania" data-cel="badania"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-badania"/></svg><span>Badania</span></a>
+    <a href="#nawyki" data-cel="nawyki"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-nawyki"/></svg><span>Nawyki</span></a>
+    <a href="#rok" data-cel="rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
+    <a href="#historia" data-cel="zdrowie" id="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-zdrowie"/></svg><span>Zdrowie</span></a>
   </nav>
 
   <div class="toasty" id="toasty" aria-live="polite" aria-atomic="false"></div>

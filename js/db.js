@@ -8,9 +8,10 @@
 import { uuid } from './utils.js';
 
 const NAZWA_BAZY = 'dziennik-zdrowia';
-const WERSJA_BAZY = 1;
+const WERSJA_BAZY = 2;
 
-export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents']);
+export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents',
+  'goals', 'milestones', 'projects', 'habits', 'habit_logs']);
 /** @typedef {typeof TABELE[number]} Tabela */
 
 /** Zdarzenie „zmiana” po każdym zapisie lub usunięciu. */
@@ -22,8 +23,17 @@ let polaczenie = null;
 export function otworz() {
   polaczenie ??= new Promise((resolve, reject) => {
     const req = indexedDB.open(NAZWA_BAZY, WERSJA_BAZY);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (e) => {
       const db = req.result;
+      if (e.oldVersion < 2) {
+        // 0.13.0: cele i nawyki. Każdy magazyn tworzony osobno, więc aktualizacja z wersji 1 zachowuje dane zdrowotne.
+        db.createObjectStore('goals', { keyPath: 'id' }).createIndex('year', 'year');
+        db.createObjectStore('milestones', { keyPath: 'id' }).createIndex('goal_id', 'goal_id');
+        db.createObjectStore('projects', { keyPath: 'id' });
+        db.createObjectStore('habits', { keyPath: 'id' });
+        db.createObjectStore('habit_logs', { keyPath: 'id' }).createIndex('log_date', 'log_date');
+      }
+      if (e.oldVersion >= 1) return;
       db.createObjectStore('daily_entries', { keyPath: 'id' }).createIndex('entry_date', 'entry_date', { unique: true });
       db.createObjectStore('symptom_episodes', { keyPath: 'id' }).createIndex('started_at', 'started_at');
       db.createObjectStore('medications', { keyPath: 'id' });
@@ -36,7 +46,11 @@ export function otworz() {
       db.createObjectStore('meta', { keyPath: 'klucz' });
       db.createObjectStore('outbox', { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Nowsza wersja w innej karcie: zamykamy połączenie, żeby jej nie blokować.
+      req.result.onversionchange = () => { req.result.close(); polaczenie = null; };
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('Baza jest otwarta w innej karcie w starszej wersji. Zamknij inne karty aplikacji.'));
   });
@@ -108,30 +122,42 @@ export async function zapisz(tabela, rekord) {
   return r;
 }
 
+/** Reguły kluczy obcych ze schematu: [tabela podrzędna, kolumna, kasuj albo odepnij]. */
+const POWIAZANIA = /** @type {Record<string, [Tabela, string, 'kasuj'|'odepnij'][]>} */ ({
+  medications: [['medication_intakes', 'medication_id', 'kasuj']],
+  symptom_episodes: [['medication_intakes', 'episode_id', 'odepnij']],
+  goals: [['milestones', 'goal_id', 'kasuj'], ['habits', 'goal_id', 'odepnij'], ['projects', 'goal_id', 'odepnij']],
+  habits: [['habit_logs', 'habit_id', 'kasuj']],
+});
+
 /**
- * Usunięcie z odwzorowaniem reguł kluczy obcych ze schematu:
- * lek → kasuje jego przyjęcia (on delete cascade), epizod → odpina przyjęcia (on delete set null).
+ * Usunięcie z odwzorowaniem reguł kluczy obcych (on delete cascade / set null), jak w bazie.
  * @param {Tabela} tabela @param {string} id
  */
 export async function usun(tabela, id) {
   const teraz = new Date().toISOString();
-  const powiazane = tabela === 'medications' || tabela === 'symptom_episodes'
-    ? (await wszystkie('medication_intakes')).filter((p) => (tabela === 'medications' ? p.medication_id : p.episode_id) === id)
-    : [];
-  await transakcja([tabela, 'medication_intakes', 'outbox'], 'readwrite', (tx) => {
+  const reguly = POWIAZANIA[tabela] ?? [];
+  const powiazane = await Promise.all(reguly.map(async ([t, kol]) => (await wszystkie(t)).filter((r) => r[kol] === id)));
+  await transakcja([tabela, ...reguly.map(([t]) => t), 'outbox'], 'readwrite', (tx) => {
     tx.objectStore(tabela).delete(id);
     doKolejki(tx, tabela, id, 'delete', teraz);
-    for (const p of powiazane) {
-      if (tabela === 'medications') {
-        tx.objectStore('medication_intakes').delete(p.id);
-        doKolejki(tx, 'medication_intakes', p.id, 'delete', teraz);
-      } else {
-        tx.objectStore('medication_intakes').put({ ...p, episode_id: null, updated_at: teraz });
-        doKolejki(tx, 'medication_intakes', p.id, 'upsert', teraz);
+    reguly.forEach(([t, kol, tryb], i) => {
+      for (const r of powiazane[i]) {
+        if (tryb === 'kasuj') { tx.objectStore(t).delete(r.id); doKolejki(tx, t, r.id, 'delete', teraz); continue; }
+        tx.objectStore(t).put({ ...r, [kol]: null, updated_at: teraz });
+        doKolejki(tx, t, r.id, 'upsert', teraz);
       }
-    }
+    });
   });
   powiadom(tabela);
+}
+
+/** Dane celów i nawyków (ekrany Nawyki, Rok, Dziś). */
+export async function wczytajPostepy() {
+  const [wpisy, nawyki, logi, cele, kamienie, projekty] = await Promise.all([
+    wszystkie('daily_entries'), wszystkie('habits'), wszystkie('habit_logs'), wszystkie('goals'), wszystkie('milestones'), wszystkie('projects'),
+  ]);
+  return { wpisy, nawyki, logi, cele, kamienie, projekty };
 }
 
 /** Wszystkie dane potrzebne widokom. */
@@ -156,6 +182,14 @@ export async function ustawMeta(klucz, wartosc) {
   powiadom('meta');
 }
 
+/** Zapis pomocniczy bez zdarzenia „zmiana” (szkic formularza). null usuwa klucz. @param {string} klucz @param {any} wartosc */
+export async function ustawMetaCicho(klucz, wartosc) {
+  await transakcja(['meta'], 'readwrite', (tx) => {
+    if (wartosc == null) tx.objectStore('meta').delete(klucz);
+    else tx.objectStore('meta').put({ klucz, wartosc });
+  });
+}
+
 /** Liczba zmian czekających na synchronizację. */
 export async function liczbaOczekujacych() {
   const db = await otworz();
@@ -177,6 +211,7 @@ export async function zastapWszystko(dane, nowaMeta = {}) {
         doKolejki(tx, t, r.id, 'upsert', teraz);
       }
     }
+    tx.objectStore('meta').delete(IDBKeyRange.bound('szkic:', 'szkic:\uffff')); // niezapisane szkice dotyczyły starych danych (albo innej osoby)
     for (const [klucz, wartosc] of Object.entries(nowaMeta)) tx.objectStore('meta').put({ klucz, wartosc });
   });
   powiadom('*');
@@ -210,17 +245,26 @@ export async function wyczyscKolejke() {
 
 /**
  * Zapis rekordów pobranych z serwera — bez dopisywania do kolejki (to już są dane serwera).
+ * Kolejkę czytamy w tej samej transakcji: wpis zapisany na telefonie w czasie pobierania nie może zostać
+ * nadpisany ani usunięty jako „nieobecny na serwerze”.
  * @param {Tabela} tabela @param {Record<string, any>[]} rekordy @param {string[]} [doUsuniecia]
  */
 export async function zapiszZSerwera(tabela, rekordy, doUsuniecia = []) {
   if (!rekordy.length && !doUsuniecia.length) return;
-  await transakcja([tabela], 'readwrite', (tx) => {
+  await transakcja([tabela, 'outbox'], 'readwrite', (tx) => {
     const s = tx.objectStore(tabela);
-    for (const id of doUsuniecia) s.delete(id);
-    for (const r of rekordy) {
-      const { user_id, ...bezUzytkownika } = r;
-      s.put(bezUzytkownika);
-    }
+    const kolejka = tx.objectStore('outbox').getAllKeys();
+    kolejka.onsuccess = () => {
+      const czeka = new Set(kolejka.result.map(String));
+      for (const id of doUsuniecia) if (!czeka.has(`${tabela}:${id}`)) s.delete(id);
+      for (const r of rekordy) {
+        if (czeka.has(`${tabela}:${r.id}`)) continue;
+        const { user_id, ...bezUzytkownika } = r;
+        const zapis = s.put(bezUzytkownika);
+        // Ten sam dzień wpisano właśnie na telefonie (unikalna data): zostaje wersja lokalna, scali ją następna wysyłka.
+        zapis.onerror = (e) => { if (zapis.error?.name === 'ConstraintError') { e.preventDefault(); e.stopPropagation(); } };
+      }
+    };
   });
   powiadom(tabela);
 }
