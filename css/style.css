@@ -1,6 +1,73 @@
 /* Mój rok — style
    Paleta „od zmierzchu do świtu”: noc (indygo) dla akcji, świt (bursztyn) dla energii,
-   malina dla epizodów bólu, czerwień zarezerwowana wyłącznie dla czerwonych flag. */
+   malina dla epizodów bólu, czerwień zarezerwowana wyłącznie dla czerwonych flag.
+
+   Jak czytać ten plik (porządki 0.27.0):
+   - Kolejność ma znaczenie: przy tej samej szczegółowości wygrywa reguła niżej. Dlatego bloki z kolejnych wersji
+     zostają w kolejności dopisywania — przenoszenie ich w inne miejsce mogłoby zmienić wygląd.
+   - Zmienne (kolory, odstępy, promienie) są na początku w :root i w motywie ciemnym; nowe style korzystają z nich.
+   - Style nie mogą być w atrybucie style (CSP) — zmienne pojedynczych elementów ustawia JS przez CSSOM.
+   - W 0.27.0 usunięto martwe reguły i deklaracje, które i tak nadpisywała późniejsza reguła tego samego selektora
+     (zrzuty ekranów przed i po porównane piksel po pikselu).
+
+   Spis bloków (wyszukaj nagłówek „---------- nazwa”):
+   - Podstawy
+   - Górny pasek
+   - Układ
+   - Nawigacja
+   - Przyciski
+   - Dziś: nagłówek dnia i strefa bólu
+   - Formularze
+   - Listy
+   - Kalendarz
+   - Wykresy
+   - Badania
+   - Dialogi
+   - Baner czerwonych flag
+   - Toasty
+   - Raport do druku
+   - Logowanie
+   - Wiedza i sen ze Zdrowia
+   - 0.13.0: Zdrowie, poziom, nawyki, rok
+   - 0.14.0: lawendowe szkło, tytuły, ogród, animacje
+   - 0.15.0: dzbanek, rozbłysk, ptaszek
+   - 0.15.0: Tydzień i zadania
+   - 0.16.0: dopasowanie do ekranu
+   - 0.16.0: Półka z książkami
+   - 0.16.0: Koło życia
+   - 0.17.0: Tablica marzeń
+   - 0.17.0: podpowiedź z poprzedniego dnia
+   - 0.17.0: Czy pomogło? i rejestr
+   - 0.18.0: Biblioteka (półka)
+   - Otwarta książka
+   - 0.18.0: Ogród — pora dnia, pogoda, pory roku, podlewanie
+   - 0.18.0: Nawyki — ikony w ruchu, płomień, fala, cofnięcie
+   - 0.18.0: Scena awansu
+   - 0.18.0: Ścieżka kamieni milowych
+   - 0.18.0: Tablica korkowa
+   - 0.19.0: książki — okładki ze zdjęć, stan przy dodawaniu, tytuły na grzbietach, roślinka
+   - 0.19.1: autor na grzbiecie, link w otwartej książce
+   - 0.19.2: roślinka jako obrazek (Safari na iPhonie nie rysował wbudowanego SVG), kosz w książce
+   - 0.19.2: koło życia — notatki, korekta, małe kroki
+   - 0.20.0: inne rośliny na kolejnych półkach (obrazki SVG, działają też w Safari na iPhonie)
+   - 0.20.0: strzałka przy rozwijanych (opis, historia)
+   - 0.21.0: Co śledzę (wyłączone części znikają)
+   - 0.22.0
+   - 0.23.0: półka na komputerze i autor na grzbiecie
+   - 0.23.0: zakładki w oknie poziomu, odznaki, staw w ogrodzie
+   - 0.24.0: okno „Ile dziś?”, rośliny nawyków do kliknięcia
+   - 0.25.0: gatunki roślinki poziomu
+   - 0.25.0: animowane sceny nawyków
+   - 0.25.0: książka z kartkami (telefon)
+   - 0.25.1: okładka otwieranej książki w rozmiarze kartek
+   - 0.26.0: Rok w pikselach
+   - 0.26.0: Twój tydzień
+   - 0.26.0: wygląd pory roku
+   - 0.26.0: kartki prawej strony na komputerze
+   - 0.26.0: 16 nowych scen nawyków
+   - 0.26.0: gotowe nawyki z animacją
+   - 0.27.0: Ustawienia jak w telefonie
+   - 0.27.0: O Tobie, waga, co nowego */
 
 @font-face {
   font-family: "Atkinson Next";
@@ -162,7 +229,7 @@ h1:focus, main:focus { outline: none; }
   max-width: var(--szer); margin: 0 auto; padding: 0.375rem 1rem;
   display: flex; align-items: center; gap: 0.75rem;
 }
-.gora__nazwa { margin: 0; font-weight: 700; font-size: 1rem; flex: 1; }
+.gora__nazwa { margin: 0; font-weight: 700; flex: 1; }
 .status { position: relative; font-size: 0.875rem; color: var(--tekst-2); }
 .status summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;
@@ -223,7 +290,7 @@ main { max-width: var(--szer); margin: 0 auto; padding: 1rem 1rem 2rem; }
   border: 1.5px solid transparent; font-weight: 650; cursor: pointer; text-decoration: none;
 }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-glowny { background: var(--noc); color: var(--noc-tekst); }
+.btn-glowny { color: var(--noc-tekst); }
 .btn-drugorzedny { background: var(--powierzchnia); color: var(--tekst); border-color: var(--linia); }
 .btn-drugorzedny:hover { border-color: var(--noc); }
 .btn-niebezpieczny { background: transparent; color: var(--alarm); border-color: currentColor; }
@@ -455,7 +522,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .wykres .os { stroke: var(--linia); stroke-width: 1; }
 .wykres .os-tekst { fill: var(--tekst-2); font-size: 12px; font-family: var(--font); }
 .wykres .slupek { fill: var(--noc); }
-.wykres .slupek--pusty { fill: var(--powierzchnia-2); }
 .wykres .linia-nastroj { fill: none; stroke: var(--noc); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .wykres .linia-energia { fill: none; stroke: var(--swit-jasny); stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linejoin: round; stroke-linecap: round; }
 .wykres .punkt-nastroj { fill: var(--noc); }
@@ -639,7 +705,7 @@ body.zablokowane .gora, body.zablokowane main, body.zablokowane .nawigacja, body
 .wiedza-nie-czekaj > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--noc); font-weight: 650; }
 .wiedza-nie-czekaj ul { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; }
 .wiedza-nie-czekaj h4 { font-size: 0.9375rem; margin: 0.5rem 0 0; }
-.odznaka { font-size: 0.75rem; font-weight: 600; padding: 0.125rem 0.5rem; border-radius: 999px; border: 1px solid var(--linia); color: var(--tekst-2, inherit); }
+.odznaka { font-size: 0.75rem; font-weight: 600; border: 1px solid var(--linia); color: var(--tekst-2, inherit); }
 .grupa-alarmowa + .grupa-alarmowa { margin-top: 0.75rem; }
 .grupa-alarmowa h3 { font-size: 0.9375rem; margin: 0.5rem 0 0.25rem; }
 .sen-zdrowie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
@@ -675,7 +741,7 @@ body.zablokowane .gora, body.zablokowane main, body.zablokowane .nawigacja, body
 
 .pasek-poziomu { margin: 0.75rem 0 1rem; }
 .poziom { display: flex; gap: 0.75rem; align-items: flex-start; background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: var(--r-sredni); padding: 0.75rem 0.875rem; }
-.poziom__odznaka { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.125rem; color: var(--noc-tekst, #fff); background: var(--noc); box-shadow: 0 0 0 3px var(--noc-mgla); }
+.poziom__odznaka { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.125rem; color: var(--noc-tekst, #fff); box-shadow: 0 0 0 3px var(--noc-mgla); }
 .poziom__tresc { flex: 1; min-width: 0; }
 .poziom__nazwa { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; margin: 0 0 0.375rem; }
 .poziom__dzis { font-size: 0.875rem; font-weight: 700; color: var(--swit); }
@@ -966,7 +1032,7 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
   .btn { padding: 0 0.875rem; }
   .btn-maly { min-height: 40px; }
   .nawigacja a { font-size: 0.75rem; }
-  .status__tekst, .status summary > span:not(.status__kropka) { font-size: 0.8125rem; }
+  .status summary > span:not(.status__kropka) { font-size: 0.8125rem; }
   .podnawigacja { margin-left: -0.875rem; margin-right: -0.875rem; padding: 0 0.875rem; }
   .os__przewijanie { margin-left: -0.875rem; margin-right: -0.875rem; padding-left: 0.875rem; padding-right: 0.875rem; }
   .dialog__tresc { padding: 1rem; }
@@ -1024,9 +1090,7 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
 .cel-czytania--pusty { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .cel-czytania--pusty p { margin: 0; }
 
-.okladka { --k1: #6B4F9E; --k2: #55397F; flex: none; width: 4.5rem; height: 6.5rem; border-radius: 3px 8px 8px 3px; padding: 0.5rem 0.4rem 0.4rem 0.6rem;
-  background: linear-gradient(90deg, var(--k2) 0 7%, color-mix(in srgb, var(--k1) 85%, #fff) 7% 9%, var(--k1) 9%);
-  color: #fff; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+.okladka { flex: none; width: 4.5rem; height: 6.5rem; border-radius: 3px 8px 8px 3px; padding: 0.5rem 0.4rem 0.4rem 0.6rem; display: flex; flex-direction: column; justify-content: space-between;
   box-shadow: 2px 3px 8px rgb(40 25 80 / 0.25), inset -2px 0 0 rgb(255 255 255 / 0.15); }
 .okladka__tytul { font-family: var(--font-tytul); font-weight: 700; font-size: 0.75rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .okladka__autor { font-size: 0.5625rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1578,14 +1642,14 @@ body.bez-przewijania { overflow: hidden; }
 .ozdoba--roslina { width: 56px; height: 96px; }
 
 /* ---------- 0.19.1: autor na grzbiecie, link w otwartej książce ---------- */
-.biblioteka .grzbiet__autor { overflow: visible; text-overflow: clip; letter-spacing: 0.02em; line-height: 1; flex: none; }
+.biblioteka .grzbiet__autor { overflow: visible; text-overflow: clip; line-height: 1; flex: none; }
 .ksiega__lubimy { margin: 0 0 1rem; }
 .ksiega__lubimy summary { cursor: pointer; font-weight: 650; color: var(--k2); min-height: 40px; display: flex; align-items: center; }
 .ksiega__lubimy .szybki__wiersz { margin-top: 0.25rem; }
 .ksiega__lubimy input { background: #fff; }
 
 /* ---------- 0.19.2: roślinka jako obrazek (Safari na iPhonie nie rysował wbudowanego SVG), kosz w książce ---------- */
-.ozdoba--roslina { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cg%3E%3Cpath d='M28 62C14 54 4 40 6 22C18 30 26 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C42 54 52 40 50 22C38 30 30 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C20 46 20 22 28 6C36 22 36 46 28 62Z' fill='%236DB77E'/%3E%3Cpath d='M28 62C18 58 10 52 4 44C14 42 22 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C38 58 46 52 52 44C42 42 34 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C27 48 28 30 28 14' fill='none' stroke='%239FD6AE' stroke-width='1' opacity='.7'/%3E%3C/g%3E%3Cpath d='M11 66H45L41 94H15Z' fill='%23C8714A'/%3E%3Crect x='8' y='60' width='40' height='8' rx='2.5' fill='%23D98A5E'/%3E%3Cellipse cx='28' cy='61' rx='17' ry='2.5' fill='%234A3020'/%3E%3C/svg%3E") center bottom / contain no-repeat; transform-origin: 50% 100%; }
+.ozdoba--roslina { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cg%3E%3Cpath d='M28 62C14 54 4 40 6 22C18 30 26 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C42 54 52 40 50 22C38 30 30 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C20 46 20 22 28 6C36 22 36 46 28 62Z' fill='%236DB77E'/%3E%3Cpath d='M28 62C18 58 10 52 4 44C14 42 22 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C38 58 46 52 52 44C42 42 34 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C27 48 28 30 28 14' fill='none' stroke='%239FD6AE' stroke-width='1' opacity='.7'/%3E%3C/g%3E%3Cpath d='M11 66H45L41 94H15Z' fill='%23C8714A'/%3E%3Crect x='8' y='60' width='40' height='8' rx='2.5' fill='%23D98A5E'/%3E%3Cellipse cx='28' cy='61' rx='17' ry='2.5' fill='%234A3020'/%3E%3C/svg%3E") center bottom / contain no-repeat; }
 @media (prefers-reduced-motion: no-preference) { .biblioteka .polka > .ozdoba--roslina { animation: ksiazka-staje 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both, lisc 4.5s ease-in-out 0.6s infinite alternate; } }
 .ksiega__usun { margin-left: auto; }
 
@@ -1643,7 +1707,7 @@ details.odlozone > summary .drobny { font-weight: 500; }
 .odlozone .ksiazka-wiersz > .btn { grid-column: 2; justify-self: start; }
 
 /* ---------- 0.21.0: Co śledzę (wyłączone części znikają) ---------- */
-body.bez-dz-zdrowie [data-dzial="zdrowie"], body.bez-dz-nawyki [data-dzial="nawyki"], body.bez-dz-tydzien [data-dzial="tydzien"], body.bez-dz-cele [data-dzial="cele"], body.bez-dz-ksiazki [data-dzial="ksiazki"], body.bez-dz-kolo [data-dzial="kolo"], body.bez-dz-tablica [data-dzial="tablica"], body.bez-dz-wdziecznosc [data-dzial="wdziecznosc"], body.bez-el-sen [data-el="sen"], body.bez-el-samopoczucie [data-el="samopoczucie"], body.bez-el-leki [data-el="leki"], body.bez-el-dolegliwosci [data-el="dolegliwosci"], body.bez-el-badania [data-el="badania"], body.bez-el-znaczniki [data-el="znaczniki"],
+body.bez-dz-zdrowie [data-dzial="zdrowie"], body.bez-dz-nawyki [data-dzial="nawyki"], body.bez-dz-tydzien [data-dzial="tydzien"], body.bez-dz-cele [data-dzial="cele"], body.bez-dz-ksiazki [data-dzial="ksiazki"], body.bez-dz-kolo [data-dzial="kolo"], body.bez-dz-tablica [data-dzial="tablica"], body.bez-dz-wdziecznosc [data-dzial="wdziecznosc"], body.bez-el-sen [data-el="sen"], body.bez-el-samopoczucie [data-el="samopoczucie"], body.bez-el-leki [data-el="leki"], body.bez-el-dolegliwosci [data-el="dolegliwosci"], body.bez-el-badania [data-el="badania"], body.bez-el-znaczniki [data-el="znaczniki"], body.bez-el-waga [data-el="waga"],
 body.bez-roku #nav-rok, body.bez-wpisu #form-wpis, body.bez-planu #nav-rok { display: none !important; }
 
 /* Przycisk „?” u góry */
@@ -2164,3 +2228,49 @@ body[class*="pora--"] { background-image: var(--tlo-pora, none), var(--tlo-obraz
 @media (prefers-reduced-motion: no-preference) { .gotowy:hover .scena, .gotowy:focus-visible .scena { animation: sc-podskok 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); } }
 .kartka-mobilna .ksiega__opis p, .ksiega__opis-ciag { max-height: none; overflow: visible; }
 .ksiega__opis-ciag { white-space: pre-line; font-size: 0.9375rem; line-height: 1.55; color: #3F3655; margin-top: 0; }
+
+/* ---------- 0.27.0: Ustawienia jak w telefonie ---------- */
+.ust-menu { display: grid; gap: 1.25rem; margin-top: 0.5rem; }
+.ust-menu[hidden] { display: none; }
+.ust-grupa__tytul { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tekst-2); margin: 0 0 0.4rem 0.9rem; }
+.ust-lista { list-style: none; margin: 0; padding: 0; border-radius: var(--r-sredni, 14px); overflow: hidden; background: var(--powierzchnia); border: 1px solid var(--szklo-ramka); box-shadow: var(--szklo-cien); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ust-lista li + li { position: relative; }
+.ust-lista li + li::before { content: ''; position: absolute; top: 0; left: 3.75rem; right: 0; border-top: 1px solid var(--linia, #E2DAF0); }
+.ust-wiersz { display: grid; grid-template-columns: auto 1fr auto; gap: 0.85rem; align-items: center; min-height: 3.5rem; padding: 0.55rem 0.9rem; color: var(--tekst); text-decoration: none; }
+.ust-wiersz:hover { background: color-mix(in srgb, var(--tekst) 5%, transparent); }
+.ust-wiersz:focus-visible { outline-offset: -3px; }
+.ust-wiersz__ikona { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9px; font-size: 1.05rem; line-height: 1; }
+.ust-wiersz__tekst { display: grid; gap: 0.1rem; min-width: 0; }
+.ust-wiersz__nazwa { font-weight: 600; }
+.ust-wiersz__opis { font-size: 0.82rem; color: var(--tekst-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ust-wiersz__strzalka { font-size: 1.4rem; color: var(--tekst-2); }
+.ust-wstecz { margin: 0 0 -0.5rem; }
+.ust-wstecz__link { font-weight: 650; color: var(--noc); text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+#ekran-ustawienia [data-podstrona][hidden] { display: none; }
+@media (min-width: 1024px) { .ust-menu { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+/* ---------- 0.27.0: O Tobie, waga, co nowego ---------- */
+.dialog--osoba .chipy, .os-cele { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.os-formularz .pole { margin-bottom: 0.9rem; }
+.os-formularz fieldset { border: 0; padding: 0; margin: 0 0 0.9rem; }
+.os-formularz legend { font-weight: 650; margin-bottom: 0.25rem; }
+.os-dane { display: grid; gap: 0.35rem; margin: 0 0 0.75rem; }
+.os-wiersz { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; }
+.os-wiersz dt { color: var(--tekst-2); } .os-wiersz dd { margin: 0; font-weight: 600; }
+.os-podtytul { font-size: 1rem; margin: 1.25rem 0 0.4rem; }
+.os-zalecenia { padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+.propozycje { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: grid; gap: 0.4rem; }
+.propozycja { display: grid; grid-template-columns: auto auto 1fr; gap: 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--linia, #E2DAF0); border-radius: 12px; cursor: pointer; }
+.propozycja .scena { width: 2.4rem; height: 2.4rem; }
+.waga-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.waga-form .pole { margin: 0; flex: 1 1 8rem; }
+.waga-lista { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.25rem; }
+.waga-lista li { display: flex; justify-content: space-between; gap: 1rem; }
+.wpis-sen-zalecenie { margin: -0.25rem 0 0.5rem; }
+.co-nowego__gora { font-size: 2.5rem; text-align: center; }
+.dialog--co-nowego h2 { text-align: center; margin-top: 0.25rem; }
+.co-nowego__wersja { margin: 0.9rem 0; }
+.co-nowego__wersja h3 { font-size: 1rem; margin: 0 0 0.3rem; }
+.co-nowego__nr { font-weight: 500; color: var(--tekst-2); font-size: 0.85rem; }
+.co-nowego__wersja ul { padding-left: 1.1rem; margin: 0; display: grid; gap: 0.2rem; }
+@media (prefers-reduced-motion: no-preference) { .co-nowego__gora { animation: sc-podskok 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both; } }

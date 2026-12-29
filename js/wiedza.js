@@ -7,6 +7,7 @@
  */
 import { $, h } from './utils.js';
 import { FLAGI, NUMERY, WERSJA_LISTY } from './flagi.js';
+import { dlaMnie } from './plec.js';
 import { LEKI, RPL_URL, lek } from './apteczka.js';
 
 export const tytul = 'Wiedza';
@@ -15,7 +16,7 @@ export const tytul = 'Wiedza';
 export const TEMAT_RODZAJU = Object.freeze({ headache: 'glowa', migraine: 'glowa', back: 'kregoslup', pelvic: 'intymne', herpes: 'opryszczka', infection: 'infekcja' });
 
 /**
- * @typedef {{ nazwa: string, cechy: string, pomaga: string[], leki?: string[], lekarz: string }} Mozliwosc
+ * @typedef {{ nazwa: string, plec?: 'k'|'m', cechy: string, pomaga: string[], leki?: string[], lekarz: string }} Mozliwosc
  * @typedef {{ id: 'glowa'|'kregoslup'|'intymne'|'opryszczka'|'infekcja', tytul: string, wstep: string, mozliwe: Mozliwosc[], zrodla: { nazwa: string, url: string }[] }} Temat
  */
 
@@ -136,7 +137,7 @@ const TEMATY = [
         lekarz: 'Zwykle potrzebny jest antybiotyk, więc warto umówić się na wizytę lub teleporadę. Szybciej przy gorączce, dreszczach, bólu w boku pod żebrami, w ciąży, u mężczyzn, gdy po 48 godzinach leczenia nie ma poprawy albo to już kolejna infekcja w ciągu pół roku.',
       },
       {
-        nazwa: 'Bolesne miesiączki',
+        nazwa: 'Bolesne miesiączki', plec: 'k',
         cechy: 'Skurcze lub tępy ból podbrzusza przed i w czasie okresu, czasem promieniujący do pleców i ud. Zwykle do 3 dni.',
         pomaga: [
           'Termofor lub ciepła kąpiel, masaż brzucha i pleców.',
@@ -250,7 +251,7 @@ const TEMATY = [
           'Antybiotyki nie leczą grypy. Najlepszą ochroną na kolejny sezon jest coroczne szczepienie.',
         ],
         leki: ['paracetamol', 'ibuprofen'],
-        lekarz: 'Gdy objawy nie poprawiają się po 7 dniach, czujesz się bardzo źle albo masz duszność. Szybciej, jeśli masz 65 lat lub więcej, jesteś w ciąży lub niedawno rodziłaś, masz chorobę przewlekłą albo osłabioną odporność.',
+        lekarz: 'Gdy objawy nie poprawiają się po 7 dniach, czujesz się bardzo źle albo masz duszność. Szybciej, jeśli masz 65 lat lub więcej, w ciąży lub krótko po porodzie, masz chorobę przewlekłą albo osłabioną odporność.',
       },
       {
         nazwa: 'Ból gardła',
@@ -325,7 +326,7 @@ export function init() {
       h('h2', { id: `wiedza-${t.id}-tytul`, text: t.tytul }),
       h('p', { text: t.wstep }),
       h('h3', { text: 'Co to może być' }),
-      ...t.mozliwe.map(mozliwosc),
+      ...t.mozliwe.filter((m) => dlaMnie(/** @type {any} */ (m).plec)).map(mozliwosc),
       nieCzekaj(t),
       zrodlaAkapit(t.zrodla))),
     h('section', { class: 'sekcja wiedza-temat', id: 'wiedza-leki', 'aria-labelledby': 'wiedza-leki-tytul' },

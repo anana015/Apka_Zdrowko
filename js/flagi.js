@@ -78,7 +78,7 @@ export const FLAGI = Object.freeze([
     slowa: [] },
 
   // ---------- Okolice intymne i podbrzusze ----------
-  { id: 'intym_jadro', obszar: 'intymne', typ: 'pilne', wEpizodzie: true,
+  { id: 'intym_jadro', obszar: 'intymne', typ: 'pilne', wEpizodzie: true, plec: 'm',
     etykieta: 'Nagły, silny ból jądra (także gdy towarzyszą mu nudności, wymioty lub ból brzucha)',
     slowa: ['bol jadra', 'boli jadro', 'skret jadra'] },
   { id: 'intym_silny', obszar: 'intymne', typ: 'pilne', wEpizodzie: true,
@@ -90,7 +90,7 @@ export const FLAGI = Object.freeze([
   { id: 'intym_bark', obszar: 'intymne', typ: 'pilne', wEpizodzie: true,
     etykieta: 'Ból w szczycie barku (tam, gdzie bark przechodzi w ramię)',
     slowa: ['bol barku', 'bol w barku', 'bol w szczycie barku'] },
-  { id: 'intym_krwawienie', obszar: 'intymne', typ: 'pilne', wEpizodzie: true,
+  { id: 'intym_krwawienie', obszar: 'intymne', typ: 'pilne', wEpizodzie: true, plec: 'k',
     etykieta: 'Obfite krwawienie z pochwy',
     slowa: ['obfite krwawienie', 'silne krwawienie', 'krwotok'] },
   { id: 'intym_oddech', obszar: 'intymne', typ: 'pilne', wEpizodzie: true,
@@ -99,13 +99,13 @@ export const FLAGI = Object.freeze([
   { id: 'intym_mocz', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true,
     etykieta: 'Ból lub pieczenie przy oddawaniu moczu, trudność z oddaniem moczu lub stolca, krew w moczu lub stolcu',
     slowa: ['krew w moczu', 'krew w stolcu', 'pieczenie przy sikaniu', 'pieczenie przy oddawaniu moczu'] },
-  { id: 'intym_uplawy', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true,
+  { id: 'intym_uplawy', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true, plec: 'k',
     etykieta: 'Nietypowe upławy, wydzielina albo krwawienie z pochwy',
     slowa: ['uplawy', 'nietypowa wydzielina'] },
   { id: 'intym_goraczka', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true,
     etykieta: 'Wysoka gorączka lub dreszcze, wymioty albo biegunka',
     slowa: [] },
-  { id: 'intym_ciaza', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true,
+  { id: 'intym_ciaza', obszar: 'intymne', typ: 'lekarz', wEpizodzie: true, plec: 'k',
     etykieta: 'Ciąża lub możliwa ciąża (np. spóźniony okres)',
     slowa: ['spozniony okres', 'moge byc w ciazy', 'jestem w ciazy', 'pozytywny test'] },
 

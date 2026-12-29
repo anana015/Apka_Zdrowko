@@ -37,6 +37,8 @@ import { rysujOgrod, zaplanujPodlewanie, zaplanujOpadanie, zaplanujRozkwit } fro
 import { kartkujKafelek, nawykCzytania, ustawStrone } from './ksiega.js';
 import { okno, zamknijOkno } from './okno.js';
 import { rodzajSceny, scenaNawyku, SCENY } from './sceny-nawykow.js';
+import { zalecanePicie } from './osoba.js';
+import { plec } from './plec.js';
 import { galeriaGotowych, WSZYSTKIE } from './katalog-nawykow.js';
 
 /** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
@@ -101,8 +103,8 @@ async function wpiszIlosc(n, data, wartosc, kafel) {
   okno(`${n.icon ?? ''} ${n.name}`.trim(), [
     blad,
     h('p', { class: 'drobny', text: `${data === ymd() ? 'Dziś' : 'Tego dnia'}: ${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
-    wybor ? h('div', { class: 'pole' }, h('label', { for: 'il-ksiazka', text: 'Którą książkę czytałaś?' }), wybor) : null,
-    h('div', { class: 'pole pole--krotkie' }, h('label', { for: 'il-ile', text: `Ile ${czytanie ? 'stron przeczytałaś' : `dodać (${n.unit ?? 'razy'})`}?` }), ile),
+    wybor ? h('div', { class: 'pole' }, h('label', { for: 'il-ksiazka', text: 'Która książka?' }), wybor) : null,
+    h('div', { class: 'pole pole--krotkie' }, h('label', { for: 'il-ile', text: `Ile ${czytanie ? 'stron dzisiaj' : `dodać (${n.unit ?? 'razy'})`}?` }), ile),
     h('div', { class: 'chipy' }, ...szybkie, cel - wartosc > 0 ? h('button', { type: 'button', class: 'chip', text: `do celu (${liczba(cel - wartosc)})`, on: { click: () => { ile.value = String(cel - wartosc); } } }) : null),
     wartosc > 0 ? h('button', { type: 'button', class: 'link', text: `Wyzeruj ${data === ymd() ? 'dzisiejszy' : 'ten'} wynik`, on: { click: async () => { await ustawWartosc(n, data, 0); zamknijOkno(); toast(`Wyzerowano: ${n.name}`); } } }) : null,
   ], async () => {
@@ -377,6 +379,8 @@ async function otworzGotowe() {
 export async function otworzEdycje(n, szablon) {
   dialog?.remove();
   const src = n ?? { frequency: { type: 'daily' }, target: 1, color: 'lawenda', ...szablon };
+  // Woda (0.27.0): cel w szklankach wg zaleceń EFSA dla płci z „O Tobie”.
+  if (!n && szablon?.special === 'water') src.target = Math.round(zalecanePicie(plec()).szklanki);
   const rok = Number(ymd().slice(0, 4));
   const cele = (await db.wszystkie('goals')).filter((c) => c.status !== 'dropped' && c.year >= rok - 1);
   const f = src.frequency ?? { type: 'daily' };

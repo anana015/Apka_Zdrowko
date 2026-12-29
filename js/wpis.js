@@ -22,9 +22,11 @@ import { renderWdziecznosc } from './wdziecznosc.js';
 import { renderKartaKola } from './kolo.js';
 import { dostepny } from './twoj-rok.js';
 import { przyciskTwojRok } from './rok.js';
-import { bezPlanu, wlaczony as dzialWlaczony } from './tryb.js';
+import { bezPlanu, wlaczony as dzialWlaczony, ustawienia } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
 import { renderTydzienNaDzis } from './twoj-tydzien.js';
+import { plec } from './plec.js';
+import { zalecanySen, wiek } from './osoba.js';
 import { obliczXP, seriaAplikacji } from './postepy.js';
 
 export const tytul = 'Dziś';
@@ -241,6 +243,11 @@ export async function render(parametry) {
 
   await wypelnijFormularz();
   await odswiez();
+  // Zalecenie snu dla wieku (0.27.0, NSF 2015) — tylko gdy podano rok urodzenia.
+  const sen = zalecanySen(wiek(ustawienia().osoba?.rokUrodzenia));
+  const zal = $('#wpis-sen-zalecenie');
+  zal.hidden = !sen;
+  zal.textContent = sen ? `Zalecane dla Twojego wieku: ${sen.od}–${sen.do} h snu (National Sleep Foundation).` : '';
 }
 
 async function wypelnijFormularz() {
@@ -280,7 +287,9 @@ async function wypelnijFormularz() {
   /** @type {HTMLInputElement} */ ($('#wpis-wybudzenia')).value = zrodlo?.awakenings != null ? String(zrodlo.awakenings) : '';
   /** @type {HTMLTextAreaElement} */ ($('#wpis-notatka')).value = zrodlo?.note ?? '';
   pokazZwiniete('#wpis-notatka-pokaz', '#wpis-notatka-pole', Boolean(zrodlo?.note));
-  budujChipy($('#wpis-tagi'), 'tagi', await pobierzTagi(), zrodlo?.tags ?? []);
+  // Znacznik „okres” nie pokazuje się mężczyznom (0.27.0), chyba że był już zaznaczony w tym wpisie.
+  const zaznaczone = zrodlo?.tags ?? [];
+  budujChipy($('#wpis-tagi'), 'tagi', (await pobierzTagi()).filter((t) => t !== 'okres' || plec() !== 'm' || zaznaczone.includes(t)), zaznaczone);
   stanBazowy = stanFormularza();
   potwierdzonyDlugiSen = false;
   const szkic = await db.meta(`szkic:${data}`, null);

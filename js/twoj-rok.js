@@ -11,6 +11,7 @@ import { obliczXP, poziom, najdluzszaSeria } from './postepy.js';
 import { statystykiRoku } from './statystyki-czytania.js';
 import { rysujRoslinePoziomu } from './roslina-poziomu.js';
 import { wlaczony } from './tryb.js';
+import { wg } from './plec.js';
 import { hashuj } from './ksiega.js';
 import { bezRuchu, konfetti } from './animacje.js';
 
@@ -125,7 +126,7 @@ export async function kartyRoku(rok) {
     if (wpisyWdz.length) {
       const wszystkie = wpisyWdz.flatMap((g) => g.items);
       const wybrane = [...wpisyWdz].sort((a, b) => hashuj(`${rok}${a.entry_date}`) - hashuj(`${rok}${b.entry_date}`)).slice(0, 3).map((g) => `„${g.items[0]}”`);
-      karty.push({ id: 'wdziecznosc', motyw: 'papier', nad: 'Dziennik wdzięczności', tytul: 'Rzeczy, za które byłaś wdzięczna', duza: tys(wszystkie.length), podpis: `w ${wpisyWdz.length} ${odm(wpisyWdz.length, ['dzień', 'dni', 'dni'])}`, linie: wybrane });
+      karty.push({ id: 'wdziecznosc', motyw: 'papier', nad: 'Dziennik wdzięczności', tytul: wg('Rzeczy, za które byłaś wdzięczna', 'Rzeczy, za które byłeś wdzięczny', 'Rzeczy, za które czuć było wdzięczność'), duza: tys(wszystkie.length), podpis: `w ${wpisyWdz.length} ${odm(wpisyWdz.length, ['dzień', 'dni', 'dni'])}`, linie: wybrane });
     }
   }
 

@@ -8,6 +8,7 @@ import { $, h, toast, toastCofnij, otworzDialog, pokazBlad, ustawRadio, wartoscR
 import { doDatetimeLocal, zDatetimeLocal, hhmm, ymd, czasNaDate, nazwaEpizodu, formatKrotki, parsujLiczbe, liczbaPL, czyBol } from './obliczenia.js';
 import { FLAGI, sprawdzEpizod, OBSZARY_RODZAJU, NAZWY_OBSZAROW, PROG_GORACZKI } from './flagi.js';
 import { TEMAT_RODZAJU } from './wiedza.js';
+import { dlaMnie } from './plec.js';
 import { pobierzTagi, dodajTag, budujChipy, zaznaczoneChipy, dolaczChip } from './tagi.js';
 
 const BOLE = ['headache', 'migraine', 'back', 'pelvic', 'herpes', 'other'];
@@ -118,7 +119,8 @@ export function zainicjujEpizody() {
     const goraczka = /** @type {HTMLInputElement|null} */ (form.querySelector('input[name="objawy"][value="goraczka"]'));
     if (t != null && t >= PROG_GORACZKI && goraczka) goraczka.checked = true;
   });
-  const opcja = (/** @type {typeof FLAGI[number]} */ f) => h('label', { class: 'opcja' },
+  // Objawy tylko dla jednej płci (0.27.0) mają data-plec; widoczność ustawia otworzEpizod (płeć może się zmienić).
+  const opcja = (/** @type {typeof FLAGI[number]} */ f) => h('label', { class: 'opcja', 'data-plec': /** @type {any} */ (f).plec },
     h('input', { type: 'checkbox', name: 'alarmowe', value: f.id }), h('span', { text: f.etykieta }));
   $('#ep-alarmowe').replaceChildren(...(/** @type {const} */ (['glowa', 'kregoslup', 'intymne', 'opryszczka', 'infekcja'])).map((obszar) => h('div', { class: 'grupa-alarmowa', 'data-obszar': obszar },
     h('h3', { text: NAZWY_OBSZAROW[obszar] }),
@@ -162,6 +164,11 @@ export function zainicjujEpizody() {
  * @param {string|null} id @param {{ data?: string, rodzaj?: string }} [o]
  */
 export async function otworzEpizod(id, { data, rodzaj } = {}) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#ep-alarmowe [data-plec]'))) {
+    const ukryj = !dlaMnie(/** @type {any} */ (el.dataset.plec));
+    if (ukryj) /** @type {HTMLInputElement} */ (el.querySelector('input')).checked = false;
+    el.hidden = ukryj;
+  }
   const ep = id ? await db.pobierz('symptom_episodes', id) : null;
   const dzis = ymd();
   edytowany = ep ?? { id: uuid(), nowy: true };

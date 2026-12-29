@@ -6,16 +6,17 @@
 import * as db from './db.js';
 import { h } from './utils.js';
 import { idWpisu } from './postepy.js';
+import { wg } from './plec.js';
 
 export const PYTANIA = Object.freeze([
-  'Kto dziś sprawił, że uśmiechnęłaś się choć na chwilę?', 'Jaka mała rzecz poszła dziś lepiej, niż się spodziewałaś?', 'Co dobrego zjadłaś albo wypiłaś?',
-  'Za jaką część swojego ciała jesteś dziś wdzięczna?', 'Jaki dźwięk, zapach albo widok dziś Cię ucieszył?', 'Komu chciałabyś dziś podziękować i za co?',
-  'Co w Twoim domu sprawia, że czujesz się dobrze?', 'Czego nauczyłaś się dziś albo w tym tygodniu?', 'Jaka rozmowa była dziś miła?',
-  'Co udało Ci się dziś zrobić, choćby drobnego?', 'Z czego jesteś dumna z ostatnich dni?', 'Jaka rzecz, którą masz, ułatwia Ci życie?',
+  'Kto dziś wywołał Twój uśmiech, choć na chwilę?', 'Jaka mała rzecz poszła dziś lepiej niż zwykle?', 'Co smacznego było dziś na talerzu?',
+  'Za jaką część swojego ciała czujesz dziś wdzięczność?', 'Jaki dźwięk, zapach albo widok dziś Cię ucieszył?', 'Komu warto dziś podziękować i za co?',
+  'Co w Twoim domu sprawia, że czujesz się dobrze?', 'Czego nowego dowiadujesz się w tym tygodniu?', 'Jaka rozmowa była dziś miła?',
+  'Co udało Ci się dziś zrobić, choćby drobnego?', 'Co z ostatnich dni napawa Cię dumą?', 'Jaka rzecz, którą masz, ułatwia Ci życie?',
   'Kto w Twoim życiu zawsze może na Ciebie liczyć, a Ty na niego?', 'Jaki moment dnia był najspokojniejszy?', 'Co Cię dziś rozśmieszyło?',
-  'Jaka książka, film albo piosenka ostatnio Ci pomogła?', 'Za jaką pogodę albo porę roku jesteś wdzięczna?', 'Jakie wspomnienie dziś wróciło i było miłe?',
+  'Jaka książka, film albo piosenka ostatnio Ci pomogła?', 'Za jaką pogodę albo porę roku czujesz wdzięczność?', 'Jakie wspomnienie dziś wróciło i było miłe?',
   'Jaką trudność już masz za sobą?', 'Co w Twojej pracy albo nauce dziś się udało?', 'Kto ostatnio Ci pomógł?',
-  'Jaki przyjemny drobiazg zrobiłaś dziś dla siebie?', 'Czego nie musiałaś się dziś obawiać?', 'Za jakie miejsce w okolicy jesteś wdzięczna?',
+  'Co miłego możesz dziś zrobić dla siebie?', 'Czego dziś nie trzeba było się obawiać?', 'Za jakie miejsce w okolicy czujesz wdzięczność?',
   // 0.26.0: pytania bez formy żeńskiej i męskiej, żeby pasowały do każdej osoby.
   'Kto dziś okazał Ci życzliwość, nawet drobną?',
   'Za którą osobę z rodziny czujesz dziś wdzięczność?',
@@ -164,7 +165,7 @@ export async function renderWdziecznosc(kontener, data) {
   const pola = [0, 1, 2].map((i) => {
     const p = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: `wdz-${i}`, maxlength: 300, autocomplete: 'off', enterkeyhint: i < 2 ? 'next' : 'done', 'aria-label': `Wdzięczność ${i + 1}` }));
     p.value = wpis?.items?.[i] ?? '';
-    p.placeholder = ['Jestem wdzięczna za…', 'I jeszcze za…', 'I za…'][i];
+    p.placeholder = [wg('Jestem wdzięczna za…', 'Jestem wdzięczny za…', 'Czuję wdzięczność za…'), 'I jeszcze za…', 'I za…'][i];
     p.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (i < 2 ? pola[i + 1] : p).focus(); if (i === 2) p.blur(); } });
     return p;
   });

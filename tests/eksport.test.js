@@ -35,5 +35,5 @@ test('import odrzuca obcy plik i wiersze bez id', () => {
 });
 
 test('kolumny eksportu pokrywają wszystkie tabele', () => {
-  assert.deepEqual(Object.keys(KOLUMNY).sort(), ['book_quotes', 'books', 'daily_entries', 'goals', 'gratitude_entries', 'habit_logs', 'habits', 'lab_results', 'medication_intakes', 'medications', 'milestones', 'projects', 'reviews', 'symptom_episodes', 'tasks', 'vision_items']);
+  assert.deepEqual(Object.keys(KOLUMNY).sort(), ['book_quotes', 'books', 'daily_entries', 'goals', 'gratitude_entries', 'habit_logs', 'habits', 'lab_results', 'medication_intakes', 'medications', 'milestones', 'projects', 'reviews', 'symptom_episodes', 'tasks', 'vision_items', 'weight_entries']);
 });

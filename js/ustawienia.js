@@ -14,13 +14,78 @@ import { ustawienia, zapiszTryb, zdarzeniaTrybu } from './tryb.js';
 import { formularzCoSledze, pytaniaNaStart } from './start.js';
 import { uruchomSamouczek } from './samouczek.js';
 import { zastosujPore, poraRoku, NAZWY_POR } from './pory-roku.js';
+import { renderOsoba } from './osoba.js';
+import { pokazCoNowego } from './co-nowego.js';
 import { stanKopii, wlaczKopie, wylaczKopie, zrobKopie, listaKopii, odczytajKopie, solKopii, MIN_HASLO, ILE_KOPII } from './kopie.js';
 
 export const tytul = 'Ustawienia';
 
 const strefaUrzadzenia = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/**
+ * Menu Ustawień (0.27.0): grupy i wiersze jak w ustawieniach telefonu; każdy wiersz otwiera podstronę (#ustawienia?s=…).
+ * Podstrony to istniejące sekcje z atrybutem data-podstrona.
+ */
+const MENU = /** @type {{ grupa: string, wiersze: { id: string, ikona: string, kolor: string, nazwa: string, opis: () => string|Promise<string> }[] }[]} */ ([
+  { grupa: 'Ty', wiersze: [
+    { id: 'profil', ikona: '👤', kolor: '#8A6CCB', nazwa: 'Profil i O Tobie', opis: () => {
+      const o = ustawienia().osoba;
+      return o?.zapytano ? [o.plec === 'k' ? 'kobieta' : o.plec === 'm' ? 'mężczyzna' : '', o.rokUrodzenia ? `ur. ${o.rokUrodzenia}` : '', o.wzrost ? `${o.wzrost} cm` : ''].filter(Boolean).join(' · ') || 'Imię, dane, zalecenia' : 'Imię, płeć, wiek, wzrost, waga';
+    } },
+  ] },
+  { grupa: 'Aplikacja', wiersze: [
+    { id: 'sledze', ikona: '🧭', kolor: '#4F9A62', nazwa: 'Co śledzę', opis: () => 'Działy i elementy wpisu dnia' },
+    { id: 'wyglad', ikona: '🎨', kolor: '#E07FA8', nazwa: 'Wygląd', opis: async () => {
+      const m = (await db.meta('motyw', 'system')) ?? 'system';
+      return `${{ system: 'Motyw systemowy', jasny: 'Jasny', ciemny: 'Ciemny' }[/** @type {'system'} */ (m)] ?? m}${(await db.meta('poraRoku', true)) !== false ? ` · ${NAZWY_POR[poraRoku()]}` : ''}`;
+    } },
+    { id: 'tagi', ikona: '🏷', kolor: '#C08A2E', nazwa: 'Znaczniki dnia', opis: async () => `${(await pobierzTagi()).length} znaczników` },
+    { id: 'przypomnienia', ikona: '⏰', kolor: '#E5484D', nazwa: 'Przypomnienia', opis: () => 'Wpis dnia w kalendarzu' },
+  ] },
+  { grupa: 'Zdrowie', wiersze: [
+    { id: 'skrot', ikona: '😴', kolor: '#3E2F7A', nazwa: 'Sen z aplikacji Zdrowie', opis: () => 'Skrót na iPhonie' },
+    { id: 'wiedza', ikona: '📗', kolor: '#2E7D5B', nazwa: 'Wiedza o zdrowiu', opis: () => 'Co może pomóc, kiedy do lekarza' },
+  ] },
+  { grupa: 'Dane i bezpieczeństwo', wiersze: [
+    { id: 'konto', ikona: '🔐', kolor: '#4A90D9', nazwa: 'Konto i bezpieczeństwo', opis: () => (skonfigurowano ? (biezacyUzytkownik()?.email ?? 'Konto') : 'Tylko to urządzenie') },
+    { id: 'dane', ikona: '💾', kolor: '#6B4F9E', nazwa: 'Kopie i eksport danych', opis: () => 'Kopie zapasowe, JSON, CSV, import' },
+    { id: 'prywatnosc', ikona: '🛡', kolor: '#5B6B7A', nazwa: 'Prywatność', opis: () => 'Jakie dane i gdzie są przechowywane' },
+  ] },
+  { grupa: 'Pomoc i informacje', wiersze: [
+    { id: 'pomoc', ikona: '❓', kolor: '#8A8299', nazwa: 'Pomoc i samouczek', opis: () => 'Samouczek, pytania z początku, co nowego' },
+    { id: 'zastrzezenie', ikona: 'ℹ️', kolor: '#8A8299', nazwa: 'Zastrzeżenie medyczne', opis: () => 'To nie jest porada lekarska' },
+  ] },
+]);
+const nazwaPodstrony = (/** @type {string} */ id) => MENU.flatMap((g) => g.wiersze).find((w) => w.id === id)?.nazwa;
+
+/** Menu albo jedna podstrona. @param {string|null} podstrona */
+async function pokazPodstrone(podstrona) {
+  const id = podstrona && nazwaPodstrony(podstrona) ? podstrona : null;
+  const ekran = $('#ekran-ustawienia');
+  ekran.classList.toggle('ust--menu', !id);
+  for (const el of ekran.querySelectorAll('[data-podstrona]')) /** @type {HTMLElement} */ (el).hidden = el.getAttribute('data-podstrona') !== id;
+  $('#ust-wstecz').hidden = !id;
+  $('#ust-menu').hidden = Boolean(id);
+  $('#wersja').hidden = Boolean(id);
+  $('#ustawienia-tytul').textContent = id ? /** @type {string} */ (nazwaPodstrony(id)) : 'Ustawienia';
+  if (id === 'profil') renderOsoba($('#ust-osoba'));
+  if (!id) {
+    const opisy = await Promise.all(MENU.flatMap((g) => g.wiersze).map(async (w) => [w.id, await w.opis()]));
+    const opis = Object.fromEntries(opisy);
+    $('#ust-menu').replaceChildren(...MENU.map((g) => h('section', { class: 'ust-grupa', 'aria-label': g.grupa },
+      h('h2', { class: 'ust-grupa__tytul', text: g.grupa }),
+      h('ul', { class: 'ust-lista' }, ...g.wiersze.map((w) => {
+        const ikona = h('span', { class: 'ust-wiersz__ikona', 'aria-hidden': 'true', text: w.ikona });
+        ikona.style.background = w.kolor;
+        return h('li', {}, h('a', { class: 'ust-wiersz', href: `#ustawienia?s=${w.id}` }, ikona,
+          h('span', { class: 'ust-wiersz__tekst' }, h('span', { class: 'ust-wiersz__nazwa', text: w.nazwa }), h('span', { class: 'ust-wiersz__opis', text: opis[w.id] ?? '' })),
+          h('span', { class: 'ust-wiersz__strzalka', 'aria-hidden': 'true', text: '›' })));
+      })))));
+  }
+}
+
 export function init() {
+  $('#ust-co-nowego').addEventListener('click', () => pokazCoNowego());
   $('#przyp-pobierz').addEventListener('click', pobierzPrzypomnienie);
   const lista = $('#lista-stref');
   const strefy = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Warsaw'];
@@ -120,7 +185,9 @@ function renderCoSledze() {
   $('#ust-dzialy').replaceChildren(form.el);
 }
 
-export async function render() {
+/** @param {URLSearchParams} [parametry] */
+export async function render(parametry) {
+  await pokazPodstrone(parametry?.get('s') ?? null);
   renderCoSledze();
   renderKonto();
   const profil = (await db.meta('profil', {})) ?? {};

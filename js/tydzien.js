@@ -181,7 +181,7 @@ function renderPodsumowanie(dane, dni) {
 
 // ---------- Okna ----------
 const PYTANIA_TYG = /** @type {[string, string][]} */ ([['wyszlo', 'Co wyszło?'], ['nie', 'Co nie wyszło?'], ['zmieniam', 'Co zmieniam w przyszłym tygodniu?']]);
-const PYTANIA_KW = /** @type {[string, string][]} */ ([['wyszlo', 'Z czego jestem zadowolona w tym kwartale?'], ['nie', 'Co poszło inaczej, niż planowałam?'], ['zmieniam', 'Co zmieniam w następnym kwartale?']]);
+const PYTANIA_KW = /** @type {[string, string][]} */ ([['wyszlo', 'Co udało się w tym kwartale?'], ['nie', 'Co poszło inaczej, niż było w planie?'], ['zmieniam', 'Co zmieniam w następnym kwartale?']]);
 
 /** @type {HTMLDialogElement|null} */ let dialog = null;
 /** @param {string} tytul @param {(HTMLElement|null)[]} tresc @param {() => Promise<void>} zapisz @param {HTMLElement|null} [usunBtn] */

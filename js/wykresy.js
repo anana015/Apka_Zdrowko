@@ -14,6 +14,7 @@ import { ZDANIE_OSTRZEGAWCZE } from './korelacje.js';
 import { liczZaleznosci } from './zaleznosci.js';
 import { OBJAWY } from './dolegliwosci.js';
 import { FLAGI } from './flagi.js';
+import { renderWaga } from './osoba.js';
 import { ZASTRZEZENIE } from './teksty.js';
 
 export const tytul = 'Wykresy';
@@ -261,6 +262,7 @@ export async function render() {
   $('#wykres-sen').replaceChildren(wykresSnu(seria, szer));
   $('#wykres-nastroj').replaceChildren(wykresNastroju(seria, szer));
   $('#wykres-bol').replaceChildren(wykresBolu(seria, szer));
+  renderWaga($('#wykres-waga'), (w, sz) => wykresBadania(w.map((x) => ({ taken_on: x.measured_on, value: Number(x.weight_kg), unit: 'kg', test_name: 'Masa ciała', ref_low: null, ref_high: null })), sz));
 
   const raportOd = /** @type {HTMLInputElement} */ ($('#raport-od'));
   const raportDo = /** @type {HTMLInputElement} */ ($('#raport-do'));

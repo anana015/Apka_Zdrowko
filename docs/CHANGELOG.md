@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.27.0 (2026-12-29) — O Tobie, masa ciała, Co nowego, nowe Ustawienia
+**Najpierw migracja** `supabase/migrations/0021_masa_ciala.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `tabela = 1`, `bez_rls = 0`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
+
+### Dodano
+- **O Tobie** (po pytaniach na start, raz po aktualizacji, w Ustawieniach → Profil i O Tobie): płeć, rok urodzenia, wzrost, waga i cele. Każde pole można pominąć. Dane w ustawieniach konta (profiles.preferences), waga w nowej tabeli `weight_entries`.
+- **Zalecenia** ze źródłami: sen dla wieku wg National Sleep Foundation (Hirshkowitz i in., Sleep Health 2015; 14–17 lat 8–10 h, 18–64 lata 7–9 h, 65+ 7–8 h) — także jako podpowiedź przy wpisie snu; picie wg EFSA 2010 (ok. 1,6 l napojów dla kobiet, 2 l dla mężczyzn) — także jako domyślny cel nawyku „Woda”.
+- **Masa ciała** (Wykresy): szybki wpis (jeden pomiar na dzień), wykres zmian, lista pomiarów z „Cofnij”. Nowy element „Masa ciała” w „Co śledzę”. **BMI** tylko w Ustawieniach, bez ocen.
+- **Nawyki na start**: po wyborze celów propozycje pasujących gotowych nawyków (zaznaczone 3, dodawane jednym przyciskiem).
+- **Formy zależne od płci**: teksty przepisane neutralnie, a tam, gdzie się nie da, forma wg płci. Mężczyźni nie widzą znacznika „okres”, objawów alarmowych dotyczących pochwy i ciąży ani opisu bolesnych miesiączek; kobiety — objawu bólu jądra. Bez podanej płci widać wszystko.
+- **Co nowego**: po aktualizacji okienko z nowościami od wersji używanej ostatnio na tym urządzeniu (pełna lista w Ustawieniach → Pomoc i samouczek).
+- **Ustawienia jak w telefonie**: grupy (Ty, Aplikacja, Zdrowie, Dane i bezpieczeństwo, Pomoc i informacje), wiersze z ikoną i podsumowaniem, podstrony z „‹ Ustawienia”.
+
+### Zmieniono
+- Porządki w stylach: usunięte martwe reguły i 12 deklaracji nadpisywanych przez późniejszą regułę tego samego selektora; spis bloków na początku pliku. Zrzuty 9 ekranów (telefon i komputer) przed i po porównane piksel po pikselu — bez zmian w wyglądzie.
+
 ## 0.26.0 (2026-12-29) — Cofnij, Rok w pikselach, Twój tydzień, pory roku, gotowe nawyki
 Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
 

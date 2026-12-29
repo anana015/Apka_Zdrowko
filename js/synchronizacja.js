@@ -15,7 +15,7 @@ import { usunWszystkieKopie, kopiaJesliPotrzeba } from './kopie.js';
 
 /** Kolejność wysyłki zgodna z kluczami obcymi (najpierw leki i epizody, potem przyjęcia). */
 const TABELE = /** @type {const} */ (['medications', 'symptom_episodes', 'daily_entries', 'medication_intakes', 'lab_results',
-  'goals', 'habits', 'projects', 'milestones', 'habit_logs', 'tasks', 'reviews', 'books', 'book_quotes', 'vision_items', 'gratitude_entries']);
+  'goals', 'habits', 'projects', 'milestones', 'habit_logs', 'tasks', 'reviews', 'books', 'book_quotes', 'vision_items', 'gratitude_entries', 'weight_entries']);
 const ROZMIAR_STRONY = 1000; // limit wierszy na zapytanie (max_rows w Data API)
 
 /** @type {{ stan: 'nieaktywna'|'trwa'|'ok'|'blad'|'offline', czas?: string, blad?: string }} */

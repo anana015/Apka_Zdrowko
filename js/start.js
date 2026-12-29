@@ -6,6 +6,8 @@
 import { h, toast } from './utils.js';
 import { DZIALY, ELEMENTY_ZDROWIA, ustawienia, zapiszTryb, bezPlanu } from './tryb.js';
 import { wyborRosliny } from './poziom.js';
+import { oknoOsoby } from './osoba.js';
+import { coNowegoPoAktualizacji } from './co-nowego.js';
 import { uruchomSamouczek, WERSJA_SAMOUCZKA } from './samouczek.js';
 
 /**
@@ -83,6 +85,8 @@ export async function pytaniaNaStart({ wymus = false } = {}) {
     const zamknij = async (/** @type {boolean} */ samouczek) => {
       d.close();
       d.remove();
+      // „O Tobie” (0.27.0): płeć, wiek, wzrost, waga, cele — raz, można pominąć.
+      if (!wymus && !ustawienia().osoba?.zapytano) await oknoOsoby({ pierwszyRaz: true });
       // Roślinka poziomu (0.25.0): wybór gatunku przed samouczkiem, jeśli są punkty XP (dział planu włączony).
       if (!wymus && !bezPlanu() && !ustawienia().roslina) await wyborRosliny({ pierwszyRaz: true });
       if (samouczek) await uruchomSamouczek();
@@ -113,7 +117,9 @@ export async function pytaniaNaStart({ wymus = false } = {}) {
 
 /** Po starcie aplikacji: pytania (raz), potem samouczek, jeśli jeszcze go nie było w tej wersji. */
 export async function powitanie() {
-  if (await pytaniaNaStart()) return;
+  if (await pytaniaNaStart()) { await coNowegoPoAktualizacji({ nowyUzytkownik: true }); return; }
+  await coNowegoPoAktualizacji();
+  if (!ustawienia().osoba?.zapytano) await oknoOsoby({ pierwszyRaz: true });
   if (!bezPlanu() && !ustawienia().roslina) await wyborRosliny({ pierwszyRaz: true });
   if (ustawienia().samouczek !== WERSJA_SAMOUCZKA) {
     await zapiszTryb({ samouczek: WERSJA_SAMOUCZKA });

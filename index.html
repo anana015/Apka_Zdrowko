@@ -165,6 +165,7 @@
 
         <fieldset class="grupa" data-el="sen">
           <legend class="grupa__tytul">Sen</legend>
+          <p class="drobny wpis-sen-zalecenie" id="wpis-sen-zalecenie" hidden></p>
           <fieldset class="przelacznik">
             <legend class="sr-only">Jak wpisać sen</legend>
             <input type="radio" name="tryb_snu" id="tryb-czasy" value="czasy" checked>
@@ -445,6 +446,10 @@
         <h2 id="wykres-bol-tytul">Epizody bólu</h2>
         <div class="wykres" id="wykres-bol"></div>
       </section>
+      <section class="sekcja" data-el="waga" aria-labelledby="wykres-waga-tytul">
+        <h2 id="wykres-waga-tytul">Masa ciała</h2>
+        <div id="wykres-waga"></div>
+      </section>
 
       <section class="sekcja" aria-labelledby="zaleznosci-tytul">
         <h2 id="zaleznosci-tytul">Zależności</h2>
@@ -560,9 +565,11 @@
 
     <!-- ===== USTAWIENIA ===== -->
     <section class="ekran" id="ekran-ustawienia" data-ekran="ustawienia" aria-labelledby="ustawienia-tytul" hidden>
+      <p class="ust-wstecz" id="ust-wstecz" hidden><a href="#ustawienia" class="ust-wstecz__link">‹ Ustawienia</a></p>
       <h1 id="ustawienia-tytul" tabindex="-1">Ustawienia</h1>
+      <nav id="ust-menu" class="ust-menu" aria-label="Kategorie ustawień"></nav>
 
-      <form class="sekcja" id="form-profil" aria-labelledby="profil-tytul">
+      <form class="sekcja" id="form-profil" data-podstrona="profil" aria-labelledby="profil-tytul">
         <h2 id="profil-tytul">Profil</h2>
         <div class="pole">
           <label for="profil-imie">Imię lub pseudonim</label>
@@ -577,7 +584,12 @@
         <button type="submit" class="btn btn-drugorzedny">Zapisz profil</button>
       </form>
 
-      <section class="sekcja" aria-labelledby="wyglad-tytul">
+      <section class="sekcja" data-podstrona="profil" aria-labelledby="osoba-tytul">
+        <h2 id="osoba-tytul">O Tobie</h2>
+        <div id="ust-osoba"></div>
+      </section>
+
+      <section class="sekcja" data-podstrona="wyglad" aria-labelledby="wyglad-tytul">
         <h2 id="wyglad-tytul">Wygląd</h2>
         <fieldset class="przelacznik przelacznik--3">
           <legend class="sr-only">Motyw</legend>
@@ -591,23 +603,19 @@
         <label class="opcja opcja--mala ust-pora"><input type="checkbox" id="ust-pora" checked> <span>Wygląd pory roku <span class="drobny" id="ust-pora-opis"></span></span></label>
       </section>
 
-      <section class="sekcja" aria-labelledby="sledze-tytul">
+      <section class="sekcja" data-podstrona="sledze" aria-labelledby="sledze-tytul">
         <h2 id="sledze-tytul">Co śledzę</h2>
         <p class="drobny">Wyłączone części znikają z menu i ekranu Dziś. Nic się nie kasuje: po włączeniu wszystko wraca. Wybór obowiązuje na wszystkich Twoich urządzeniach.</p>
         <div id="ust-dzialy"></div>
-        <div class="przyciski">
-          <button type="button" class="btn btn-drugorzedny" id="ust-samouczek">Pokaż samouczek</button>
-          <button type="button" class="btn btn-drugorzedny" id="ust-ankieta">Pytania z początku jeszcze raz</button>
-        </div>
       </section>
 
-      <section class="sekcja" aria-labelledby="tagi-tytul">
+      <section class="sekcja" data-podstrona="tagi" aria-labelledby="tagi-tytul">
         <h2 id="tagi-tytul">Znaczniki dnia</h2>
         <p class="drobny">Usunięcie znacznika z listy nie zmienia zapisanych wpisów.</p>
         <ul class="lista lista--zwarta" id="ustawienia-tagi"></ul>
       </section>
 
-      <section class="sekcja" aria-labelledby="skrot-tytul">
+      <section class="sekcja" data-podstrona="skrot" aria-labelledby="skrot-tytul">
         <h2 id="skrot-tytul">Sen z aplikacji Zdrowie (iPhone)</h2>
         <p class="drobny">Przycisk „Pobierz sen ze Zdrowia” na ekranie Dziś uruchamia skrót, który kopiuje sen z ostatnich 14 dni. Po powrocie dotykasz „Wklej sen”, a aplikacja uzupełnia wpisy dla każdego dnia (nastrój i notatki zostają bez zmian). Skrót tworzysz raz w aplikacji <strong>Skróty</strong>, nazwa dokładnie <strong>Dziennik sen</strong>.</p>
         <details class="rozwijane">
@@ -625,12 +633,12 @@
         </details>
       </section>
 
-      <section class="sekcja" aria-labelledby="pomoc-tytul">
+      <section class="sekcja" data-podstrona="wiedza" aria-labelledby="pomoc-tytul">
         <h2 id="pomoc-tytul">Wiedza o zdrowiu</h2>
         <p><a href="#wiedza">Ból głowy, kręgosłupa, okolic intymnych, opryszczka i ściąga popularnych leków</a></p>
       </section>
 
-      <section class="sekcja" aria-labelledby="przypomnienia-tytul">
+      <section class="sekcja" data-podstrona="przypomnienia" aria-labelledby="przypomnienia-tytul">
         <h2 id="przypomnienia-tytul">Przypomnienia</h2>
         <p class="drobny">Codzienne przypomnienie o wpisie dodasz do kalendarza w telefonie (iPhone, Google, Outlook). Kalendarz wyśle powiadomienie o wybranej godzinie, nawet gdy aplikacja jest zamknięta.</p>
         <div class="przyp-wiersz">
@@ -640,12 +648,12 @@
         <p class="drobny" id="przyp-stan" role="status"></p>
       </section>
 
-      <section class="sekcja" aria-labelledby="konto-tytul">
+      <section class="sekcja" data-podstrona="konto" aria-labelledby="konto-tytul">
         <h2 id="konto-tytul">Konto i bezpieczeństwo</h2>
         <div id="konto-stan"></div>
       </section>
 
-      <section class="sekcja" aria-labelledby="dane-tytul">
+      <section class="sekcja" data-podstrona="dane" aria-labelledby="dane-tytul">
         <h2 id="dane-tytul">Twoje dane</h2>
         <div class="przyciski">
           <button type="button" class="btn btn-drugorzedny" id="eksport-json">
@@ -672,18 +680,28 @@
         <p class="pasek-zapisu__stan" id="dane-stan" role="status"></p>
       </section>
 
-      <section class="sekcja" aria-labelledby="zastrzezenie-tytul">
+      <section class="sekcja" data-podstrona="pomoc" aria-labelledby="pomoc-app-tytul">
+        <h2 id="pomoc-app-tytul">Pomoc</h2>
+        <p class="drobny">Samouczek pokazuje w 2 minuty, gdzie co jest. Pytania z początku pozwalają zmienić, co śledzisz, a „O Tobie” — dane, do których dopasowuje się aplikacja.</p>
+        <div class="przyciski">
+          <button type="button" class="btn btn-drugorzedny" id="ust-samouczek">Pokaż samouczek</button>
+          <button type="button" class="btn btn-drugorzedny" id="ust-ankieta">Pytania z początku jeszcze raz</button>
+          <button type="button" class="btn btn-drugorzedny" id="ust-co-nowego">Co nowego w aplikacji</button>
+        </div>
+      </section>
+
+      <section class="sekcja" data-podstrona="zastrzezenie" aria-labelledby="zastrzezenie-tytul">
         <h2 id="zastrzezenie-tytul">Zastrzeżenie medyczne</h2>
         <p data-zastrzezenie></p>
         <p class="drobny" id="zastrzezenie-data"></p>
       </section>
 
-      <section class="sekcja" aria-labelledby="prywatnosc-tytul">
+      <section class="sekcja" data-podstrona="prywatnosc" aria-labelledby="prywatnosc-tytul">
         <h2 id="prywatnosc-tytul">Prywatność</h2>
         <h3>Co przechowujemy</h3>
         <ul class="punkty">
           <li>Tylko to, co wpiszesz: sen, samopoczucie, dolegliwości, leki, wyniki badań i wysłane pliki. Do tego e-mail konta, imię i strefę czasową.</li>
-          <li>Nie zbieramy lokalizacji, kontaktów ani danych z innych aplikacji. Godziny snu ze Zdrowia na iPhonie trafiają tu tylko wtedy, gdy sama je wkleisz.</li>
+          <li>Nie zbieramy lokalizacji, kontaktów ani danych z innych aplikacji. Godziny snu ze Zdrowia na iPhonie trafiają tu tylko wtedy, gdy je tu wkleisz.</li>
         </ul>
         <h3>Gdzie są dane</h3>
         <ul class="punkty">
