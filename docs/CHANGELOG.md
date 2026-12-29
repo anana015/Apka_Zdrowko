@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.24.0 (2026-12-29) — audyt i porządek
+Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
+
+### Naprawiono (audyt)
+- **Tło aplikacji się nie wyświetlało:** skrót `background` miał kolor przed trzema gradientami, więc przeglądarka odrzucała całą deklarację. Teraz widać lawendowe tło z gradientami (w ciemnym motywie fioletowe zamiast czarnego).
+- **Kontrast (WCAG AA 4,5:1):** ciemniejsze kolory tekstu na kafelkach nawyków w jasnym motywie (lawenda, mięta, brzoskwinia, niebo, piasek); jaśniejszy tekst pomocniczy na kafelkach w ciemnym motywie; czytelne „Odpuść dziś”.
+- **Dostępność:** oś czasu w Roku da się przewijać klawiaturą; grzbiety książek bez niepoprawnej roli `listitem`; rośliny w ogrodzie są przyciskami (dotyk, Enter, spacja) zamiast ukrytej grafiki.
+- **Wydajność:** odznaki liczone najwyżej raz na 5 s i w wolnej chwili przeglądarki (przy 3 latach danych liczenie zajmowało ok. 0,3 s przy każdym odświeżeniu ekranu).
+- „Wszystko zrobione” uwzględnia wodę.
+- Usunięty martwy kod: 27 nieużywanych reguł CSS (stare ozdoby półki, pionowy autor), nieużywana funkcja dawnego przełącznika planu.
+
+### Dodano
+- **„Ile dziś?” dla nawyków z dużym celem** (powyżej 5, np. 20 stron): dotknięcie kafelka otwiera okno z liczbą i szybkimi przyciskami (+5, +10, +20, do celu). Przy nawyku czytania wybierasz czytaną książkę: strony dopisują się i do książki, i do nawyku. Można też wyzerować dzisiejszy wynik.
+- **Roślina nawyku do dotknięcia:** w ogrodzie (Dziś i Nawyki) dotknięcie rośliny pokazuje etap, serię, ile dni brakuje do następnego etapu i całą ścieżkę wzrostu.
+
 ## 0.23.0 (2026-12-29) — osiągnięcia, woda w ogrodzie, półka na komputerze
 Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
 

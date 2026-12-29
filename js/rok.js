@@ -161,7 +161,7 @@ function renderOs(dane, cele) {
     z.style.left = `${x(c.deadline) * 100}%`;
     return z;
   });
-  os.replaceChildren(...[h('div', { class: 'os__przewijanie' }, h('div', { class: 'os' }, kolumny,
+  os.replaceChildren(...[h('div', { class: 'os__przewijanie', tabindex: 0, role: 'region', 'aria-label': 'Oś czasu roku: przewiń w bok, żeby zobaczyć wszystkie miesiące' }, h('div', { class: 'os' }, kolumny,
     h('div', { class: 'os__tresc' }, linia, ...wiersze, terminy.length ? h('div', { class: 'os__wiersz os__wiersz--terminy' }, terminy) : null,
       !projekty.length ? h('p', { class: 'os__pusto', text: 'Dodaj projekt, np. „Przygotowanie do półmaratonu”, kwiecień–wrzesień.' }) : null))),
   projekty.length ? h('ul', { class: 'sr-only' }, projekty.map((p) => h('li', { text: `${p.title}: ${krotko(p.start_date)} – ${krotko(p.end_date)}` }))) : null].filter((x) => x != null));

@@ -74,8 +74,13 @@ export function pasekPoziomu(el, wynik, { dzienEtykieta = 'dziś' } = {}) {
 
 let sprawdzanie = Promise.resolve();
 
-/** Gratulacje za nowe odznaki (0.23.0); przy pierwszym uruchomieniu krótka informacja, ile już jest. */
+let ostatnieOdznaki = 0;
+/** Gratulacje za nowe odznaki (0.23.0); przy pierwszym uruchomieniu krótka informacja, ile już jest.
+ * Liczenie odznak czyta wszystkie dane, więc najwyżej raz na 5 s i w wolnej chwili przeglądarki (audyt 0.24.0). */
 async function gratulujOdznak() {
+  if (Date.now() - ostatnieOdznaki < 5000) return;
+  ostatnieOdznaki = Date.now();
+  await new Promise((r) => ('requestIdleCallback' in window ? window.requestIdleCallback(() => r(null), { timeout: 2000 }) : setTimeout(r, 300)));
   const { nowe, pierwszyRaz, ile } = await noweOdznaki();
   if (pierwszyRaz) { if (ile) toast(`🏅 Masz już ${ile} ${ile === 1 ? 'odznakę' : ile < 5 ? 'odznaki' : 'odznak'}. Dotknij poziomu → Osiągnięcia.`); return; }
   if (!nowe.length) return;

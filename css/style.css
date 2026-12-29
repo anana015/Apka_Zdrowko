@@ -118,7 +118,10 @@ body {
   font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--tekst);
-  background: var(--tlo) var(--tlo-obraz);
+  /* Kolor i obrazy osobno: w skrócie `background` kolor może stać tylko w ostatniej warstwie, więc wcześniejszy zapis
+     z kolorem przed trzema gradientami był odrzucany i tło się nie wyświetlało (audyt 0.24.0). */
+  background-color: var(--tlo);
+  background-image: var(--tlo-obraz);
   background-attachment: fixed;
   font-variant-numeric: tabular-nums;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
@@ -681,14 +684,14 @@ body.zablokowane .gora, body.zablokowane main, body.zablokowane .nawigacja, body
 .poziom__pasek > span { background: linear-gradient(90deg, var(--noc), var(--swit-jasny)); }
 .poziom__szczegoly > summary { cursor: pointer; font-size: 0.875rem; color: var(--tekst-2); min-height: 32px; display: flex; align-items: center; }
 
-.nawyk--lawenda { --n: #E4E2F7; --n-mocny: #6B66C4; }
-.nawyk--mieta { --n: #DDF1E6; --n-mocny: #2F7A55; }
-.nawyk--brzoskwinia { --n: #FCE6D8; --n-mocny: #B4582A; }
-.nawyk--niebo { --n: #DCEBF8; --n-mocny: #2E6EA6; }
+.nawyk--lawenda { --n: #E4E2F7; --n-mocny: #5B55B5; }
+.nawyk--mieta { --n: #DDF1E6; --n-mocny: #2A6E4C; }
+.nawyk--brzoskwinia { --n: #FCE6D8; --n-mocny: #A04E23; }
+.nawyk--niebo { --n: #DCEBF8; --n-mocny: #2A659A; }
 .nawyk--roz { --n: #F8DEE8; --n-mocny: #A83E6A; }
-.nawyk--piasek { --n: #F3EBD5; --n-mocny: #86681D; }
-:root[data-motyw="ciemny"] .nawyk, :root[data-motyw="ciemny"] .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; }
-@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .nawyk, :root:not([data-motyw="jasny"]) .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; } }
+.nawyk--piasek { --n: #F3EBD5; --n-mocny: #7A5E18; } /* audyt 0.24.0: kontrast tekstu ≥ 4,5:1 (WCAG AA) */
+:root[data-motyw="ciemny"] .nawyk, :root[data-motyw="ciemny"] .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; --tekst-2: #E2DCF2; }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .nawyk, :root:not([data-motyw="jasny"]) .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; --tekst-2: #E2DCF2; } } /* audyt 0.24.0: drugorzędny tekst na kafelkach ≥ 4,5:1 */
 .siatka-nawykow { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.625rem; }
 .nawyk { position: relative; background: var(--n); border-radius: var(--r-sredni); border: 2px solid transparent; }
 .nawyk--gotowe { border-color: var(--n-mocny); }
@@ -1037,8 +1040,6 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
 .ksiazka-teraz__opis > .drobny { margin: 0 0 0.375rem; }
 .ksiazka-teraz__postep { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.25rem 0 0.5rem; }
 .ksiazka-teraz__akcje { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
-.ksiazka-teraz__strona { display: flex; align-items: center; gap: 0.25rem; }
-.ksiazka-teraz__strona .pole-strony { width: 5rem; min-height: 40px; padding: 0.375rem 0.5rem; }
 
 /* Półka: rzędy po 8 rem, deska na dole każdego rzędu (gradient powtarzany co rząd). */
 .polka { --rzad: 8.25rem; display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-start; gap: 0 3px; padding: 0 0.75rem; min-height: var(--rzad);
@@ -1055,7 +1056,6 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
 .polka > .grzbiet:nth-child(4n+2) { margin-bottom: calc(0.75rem + 0px); }
 .grzbiet:hover, .grzbiet:focus-visible { transform: translateY(-6px); }
 .grzbiet__tytul { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-tytul); font-weight: 700; font-size: 0.6875rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: calc(100% - 1rem); }
-.grzbiet__ocena { font-size: 0.4375rem; letter-spacing: -1px; writing-mode: vertical-rl; color: #FFE4A0; }
 .grzbiet--miejsce { cursor: default; width: 28px; height: 96px; background: none; border: 1.5px dashed color-mix(in srgb, #A87A4E 45%, transparent); box-shadow: none; }
 .grzbiet--miejsce:hover { transform: none; }
 
@@ -1291,25 +1291,12 @@ body.bez-przewijania { overflow: hidden; }
 .okladka--polka { width: 76px; height: 112px; box-shadow: 3px 4px 8px rgb(0 0 0 / 0.45); }
 .podporka { width: 10px; height: 64px; margin: 0 2px 0.875rem; background: linear-gradient(90deg, #6A6E7E, #B8BCC8 40%, #6A6E7E); border-radius: 2px 2px 0 0; align-self: flex-end; }
 .ozdoba { position: relative; width: 52px; height: 92px; margin: 0 6px 0.875rem; align-self: flex-end; }
-.ozdoba__a, .ozdoba__b, .ozdoba__c { position: absolute; display: block; }
-.ozdoba--roslina .ozdoba__a { bottom: 0; left: 10px; width: 32px; height: 28px; background: linear-gradient(90deg, #B5653A, #D98A55, #B5653A); border-radius: 2px 2px 8px 8px; }
-.ozdoba--roslina .ozdoba__b { bottom: 24px; left: 4px; width: 22px; height: 46px; background: #4F9A62; border-radius: 100% 0; transform: rotate(-24deg); transform-origin: bottom right; }
-.ozdoba--roslina .ozdoba__c { bottom: 24px; left: 24px; width: 22px; height: 54px; background: #6DB77E; border-radius: 0 100%; transform: rotate(18deg); transform-origin: bottom left; }
-.ozdoba--kaktus .ozdoba__a { bottom: 0; left: 12px; width: 28px; height: 22px; background: linear-gradient(90deg, #E3DCCB, #FFF8EA, #E3DCCB); border-radius: 2px 2px 6px 6px; }
-.ozdoba--kaktus .ozdoba__b { bottom: 20px; left: 18px; width: 16px; height: 44px; background: repeating-linear-gradient(90deg, #4F9A62 0 3px, #5FAE72 3px 6px); border-radius: 8px 8px 0 0; }
-.ozdoba--kaktus .ozdoba__c { bottom: 44px; left: 31px; width: 9px; height: 18px; background: #5FAE72; border-radius: 5px 5px 0 0; }
-.ozdoba--swieca .ozdoba__a { bottom: 0; left: 14px; width: 22px; height: 40px; background: linear-gradient(90deg, #EFE6D2, #FFFBF2, #EFE6D2); border-radius: 3px; }
-.ozdoba--swieca .ozdoba__b { bottom: 40px; left: 24px; width: 2px; height: 6px; background: #333; }
-.ozdoba--swieca .ozdoba__c { bottom: 45px; left: 19px; width: 12px; height: 18px; background: radial-gradient(ellipse at 50% 70%, #FFF4B0, #FFB347 55%, transparent 70%); border-radius: 50% 50% 45% 45%; }
 @media (prefers-reduced-motion: no-preference) {
   .biblioteka .polka > * { animation: ksiazka-staje 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
-  .ozdoba--roslina .ozdoba__b, .ozdoba--roslina .ozdoba__c { animation: lisc 4s ease-in-out infinite alternate; }
-  .ozdoba--swieca .ozdoba__c { animation: plomyk 1.4s ease-in-out infinite alternate; transform-origin: bottom center; }
   .biblioteka .grzbiet--nowy { animation: na-polke 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both !important; }
 }
 @keyframes ksiazka-staje { from { opacity: 0; transform: translateY(-24px); } }
 @keyframes lisc { from { rotate: -3deg; } to { rotate: 4deg; } }
-@keyframes plomyk { from { transform: scale(0.9, 0.95) rotate(-3deg); } to { transform: scale(1.05, 1.1) rotate(3deg); } }
 
 /* Okładki: kolory książki, ozdobny wzór */
 .okladka { --k1: #6B4F9E; --k2: #4E3878; --k3: #E8C77A; position: relative; overflow: hidden; color: var(--k3);
@@ -1589,20 +1576,9 @@ body.bez-przewijania { overflow: hidden; }
 .ksiega__link { display: inline-block; margin: 0 0 1rem; font-weight: 650; color: var(--k2); }
 /* Roślinka na półce (SVG) */
 .ozdoba--roslina { width: 56px; height: 96px; }
-.roslina-polka { display: block; width: 100%; height: 100%; overflow: visible; }
-.roslina-polka__doniczka { fill: #C8714A; }
-.roslina-polka__rant { fill: #D98A5E; }
-.roslina-polka__ziemia { fill: #4A3020; }
-.roslina-polka__lisc--1, .roslina-polka__lisc--2 { fill: #4F9A62; }
-.roslina-polka__lisc--3 { fill: #6DB77E; }
-.roslina-polka__lisc--4 { fill: #3E8552; }
-.roslina-polka__zylka { fill: none; stroke: #9FD6AE; stroke-width: 1; opacity: 0.7; }
-.roslina-polka__liscie { transform-box: fill-box; transform-origin: 50% 100%; }
-@media (prefers-reduced-motion: no-preference) { .roslina-polka__liscie { animation: lisc 4.5s ease-in-out infinite alternate; } }
 
 /* ---------- 0.19.1: autor na grzbiecie, link w otwartej książce ---------- */
 .biblioteka .grzbiet__autor { overflow: visible; text-overflow: clip; letter-spacing: 0.02em; line-height: 1; flex: none; }
-.biblioteka .grzbiet__autor--pion { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: 0; letter-spacing: 0.04em; }
 .ksiega__lubimy { margin: 0 0 1rem; }
 .ksiega__lubimy summary { cursor: pointer; font-weight: 650; color: var(--k2); min-height: 40px; display: flex; align-items: center; }
 .ksiega__lubimy .szybki__wiersz { margin-top: 0.25rem; }
@@ -1610,7 +1586,6 @@ body.bez-przewijania { overflow: hidden; }
 
 /* ---------- 0.19.2: roślinka jako obrazek (Safari na iPhonie nie rysował wbudowanego SVG), kosz w książce ---------- */
 .ozdoba--roslina { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cg%3E%3Cpath d='M28 62C14 54 4 40 6 22C18 30 26 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C42 54 52 40 50 22C38 30 30 44 28 62Z' fill='%234F9A62'/%3E%3Cpath d='M28 62C20 46 20 22 28 6C36 22 36 46 28 62Z' fill='%236DB77E'/%3E%3Cpath d='M28 62C18 58 10 52 4 44C14 42 22 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C38 58 46 52 52 44C42 42 34 50 28 62Z' fill='%233E8552'/%3E%3Cpath d='M28 62C27 48 28 30 28 14' fill='none' stroke='%239FD6AE' stroke-width='1' opacity='.7'/%3E%3C/g%3E%3Cpath d='M11 66H45L41 94H15Z' fill='%23C8714A'/%3E%3Crect x='8' y='60' width='40' height='8' rx='2.5' fill='%23D98A5E'/%3E%3Cellipse cx='28' cy='61' rx='17' ry='2.5' fill='%234A3020'/%3E%3C/svg%3E") center bottom / contain no-repeat; transform-origin: 50% 100%; }
-.ozdoba--roslina .roslina-polka { display: none; }
 @media (prefers-reduced-motion: no-preference) { .biblioteka .polka > .ozdoba--roslina { animation: ksiazka-staje 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both, lisc 4.5s ease-in-out 0.6s infinite alternate; } }
 .ksiega__usun { margin-left: auto; }
 
@@ -1747,6 +1722,7 @@ body.samouczek-trwa { overflow: hidden; }
 /* ---------- 0.22.0 ---------- */
 /* Nawyki: „Odpuść dziś” */
 .nawyk__odpusc { display: block; width: 100%; margin-top: 0.25rem; background: none; border: 0; padding: 0.25rem; min-height: 32px; font: inherit; font-size: 0.75rem; color: var(--tekst-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nawyk .nawyk__odpusc { color: var(--tekst); }
 .nawyk--odpuszczony .nawyk__glowny { opacity: 0.72; background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgb(255 255 255 / 0.25) 8px 12px); }
 .nawyk--odpuszczony .nawyk__stan { font-style: italic; }
 /* Książka: seria, gatunek, cytaty */
@@ -1864,3 +1840,26 @@ body.samouczek-trwa { overflow: hidden; }
 .ogrod--noc .staw { fill: #3D6E9A; }
 .ogrod--zima .staw { fill: #CFE8F7; }
 .roslina--wodna .platek { fill: #F6B7D2; }
+
+/* ---------- 0.24.0: okno „Ile dziś?”, rośliny nawyków do kliknięcia ---------- */
+button.chip { border: 1.5px solid var(--linia); background: var(--powierzchnia); color: var(--tekst); border-radius: 999px; padding: 0.375rem 0.875rem; min-height: 40px; font: inherit; font-weight: 650; cursor: pointer; }
+button.chip:hover, button.chip:focus-visible { border-color: var(--noc); }
+.ogrod .roslina { cursor: pointer; }
+.roslina__cel { fill: transparent; }
+.ogrod .roslina:focus { outline: none; }
+.ogrod .roslina:focus-visible .roslina__cel { stroke: #FFD66B; stroke-width: 2; stroke-dasharray: 4 3; rx: 6; }
+.roslina-okno { border: 0; padding: 0; border-radius: 22px; width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); overflow: auto; background: var(--powierzchnia-pelna, #fff); color: var(--tekst); box-shadow: 0 30px 60px rgb(20 10 50 / 0.45); }
+.roslina-okno::backdrop { background: rgb(20 14 40 / 0.6); }
+.roslina-okno__scena { display: grid; place-items: center; padding: 1.25rem 1rem 0.5rem; background: linear-gradient(180deg, #CFE6F7, #E8F4EA 70%, #B9DDB0); }
+.roslina-okno__scena .roslina-okno__rys { width: 9rem; height: 10rem; }
+.roslina-okno__tresc { padding: 1rem 1.25rem 1.25rem; }
+.roslina-okno__tresc h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+.roslina-okno__etap { margin: 0 0 0.5rem; }
+.roslina-okno__tresc .poziom__pasek { display: block; margin: 0.25rem 0 1rem; }
+.roslina-okno__sciezka { list-style: none; margin: 0; padding: 0 0 0.25rem; display: grid; grid-auto-flow: column; grid-auto-columns: 4.5rem; gap: 0.375rem; overflow-x: auto; }
+.roslina-okno__krok { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.25rem; border-radius: 12px; background: var(--powierzchnia-2, #F3EEFB); }
+.roslina-okno__krok .roslina-okno__rys { width: 3.5rem; height: 3.75rem; }
+.roslina-okno__krok.teraz { outline: 2px solid var(--noc); }
+.roslina-okno__krok.przed .roslina-okno__rys { opacity: 0.35; filter: grayscale(1); }
+.roslina-okno__nazwa { font-size: 0.6875rem; font-weight: 650; line-height: 1.15; }
+.roslina-okno__od { font-size: 0.625rem; color: var(--tekst-2); }

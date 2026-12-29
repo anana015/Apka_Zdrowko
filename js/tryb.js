@@ -108,7 +108,3 @@ export async function zapiszTryb(zmiany, { zSerwera = false } = {}) {
   zastosuj(zSerwera);
 }
 
-/** Zgodność z 0.20: dawny przełącznik planu. @param {boolean} wlacz */
-export async function ustawModulPlanu(wlacz) {
-  await zapiszTryb({ dzialy: { ...biezace.dzialy, ...Object.fromEntries(PLAN.map((id) => [id, wlacz])) } });
-}
