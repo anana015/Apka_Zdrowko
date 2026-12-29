@@ -1,8 +1,8 @@
-# Dziennik zdrowia
+# Mój rok
 
 Prywatna aplikacja PWA do zapisywania snu, nastroju, dolegliwości, leków i wyników badań. Pokazuje wykresy i możliwe zależności w danych. Nie stawia diagnoz i nie zastępuje lekarza.
 
-**Stan: 0.13.0.** Cele roczne z osią czasu, nawyki z seriami, punkty XP i poziomy. Logowanie e-mailem i hasłem, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Stan: 0.14.0.** Cele roczne z osią czasu, nawyki z seriami i ogrodem roślin, punkty XP i poziomy, wygląd „lawendowe szkło” z animacjami. Logowanie e-mailem i hasłem, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 Hosting: GitHub Pages z publicznego repozytorium. Migracje bazy wgrywa się ręcznie w SQL Editorze Supabase (pliki `supabase/migrations/`, po kolei).
 
@@ -49,6 +49,9 @@ js/nawyki.js        nawyki, licznik wody
 js/rok.js           cele roczne, kamienie milowe, oś czasu
 js/poziom.js        pasek poziomu, awans
 js/postepy.js       serie, postęp celów, XP i poziomy         ← testowane
+js/ogrod.js         ogród: rośliny z serii nawyków
+js/animacje.js      płynne paski, +XP, konfetti
+js/tryb.js          włączanie modułu celów i nawyków
 js/ustawienia.js    profil, eksport/import
 js/obliczenia.js    czyste funkcje (daty, sen, agregacje)      ← testowane
 js/korelacje.js     algorytm zależności (sekcja 10)             ← testowane

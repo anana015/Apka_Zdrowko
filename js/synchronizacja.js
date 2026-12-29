@@ -94,7 +94,7 @@ async function pobierz() {
     const lokalnePoId = new Map(lokalne.map((l) => [l.id, l]));
     const czeka = (/** @type {string} */ id) => oczekujace.has(`${tabela}:${id}`);
     const idSerwera = new Set(serwer.map((r) => r.id));
-    const doZapisu = serwer.filter((r) => !czeka(r.id) && lokalnePoId.get(r.id)?.updated_at !== r.updated_at);
+    const doZapisu = serwer.filter((r) => !czeka(r.id) && (!lokalnePoId.has(r.id) || lokalnePoId.get(r.id)?.updated_at !== r.updated_at));
     const doUsuniecia = lokalne.filter((l) => !idSerwera.has(l.id) && !czeka(l.id)).map((l) => l.id);
     if (tabela === 'daily_entries') {
       // Unikalna data: wpis z innym id na ten sam dzień ustępuje wersji z serwera.

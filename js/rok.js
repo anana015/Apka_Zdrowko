@@ -9,6 +9,7 @@ import { $, h, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } fro
 import { OBSZARY, postepCelu, obliczXP } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
 import { pasek } from './nawyki.js';
+import { konfetti } from './animacje.js';
 
 export const tytul = 'Rok';
 
@@ -31,7 +32,7 @@ export function init() {
 export async function render() {
   const dane = await db.wczytajPostepy();
   const dzis = ymd();
-  $('#rok-tytul').textContent = `Twój rok ${rok}`;
+  $('#rok-tytul').replaceChildren('Twój ', h('em', { text: 'rok' }), ` ${rok}`);
   pasekPoziomu($('#rok-poziom'), obliczXP(dane));
   const cele = dane.cele.filter((c) => c.year === rok && c.status !== 'dropped');
   const glowne = cele.filter((c) => c.top).slice(0, 3);
@@ -60,7 +61,7 @@ function kartaCelu(c, dane, dzis) {
   const nawyki = dane.nawyki.filter((n) => n.goal_id === c.id && n.active !== false);
   const przelacz = (/** @type {any} */ k) => bezPowtorzen(async () => {
     await db.zapisz('milestones', { ...k, done_at: k.done_at ? null : new Date().toISOString() });
-    if (!k.done_at) toast('Kamień milowy zaliczony: +50 XP');
+    if (!k.done_at) { toast('Kamień milowy zaliczony: +50 XP'); konfetti(14); }
   });
   return h('article', { class: `karta-celu obszar--${c.area}${c.status === 'done' ? ' karta-celu--osiagniety' : ''}` },
     h('div', { class: 'karta-celu__gora' },
@@ -68,7 +69,7 @@ function kartaCelu(c, dane, dzis) {
       c.status === 'done' ? h('span', { class: 'karta-celu__znacznik', text: 'Osiągnięty' }) : c.deadline ? h('span', { class: 'drobny', text: `do ${krotko(c.deadline)}` }) : null),
     h('h3', { class: 'karta-celu__tytul', text: c.title }),
     p == null ? h('p', { class: 'drobny', text: c.progress_mode === 'habits' ? 'Przypnij nawyki, aby liczyć postęp.' : 'Dodaj kamienie milowe, aby widzieć postęp.' })
-      : h('div', { class: 'karta-celu__postep' }, pasek(p, 'pasek-celu'), h('span', { class: 'drobny', text: `${Math.round(p * 100)}%` })),
+      : h('div', { class: 'karta-celu__postep' }, pasek(p, 'pasek-celu', `cel:${c.id}`), h('span', { class: 'drobny', text: `${Math.round(p * 100)}%` })),
     kamienie.length ? h('ul', { class: 'kamienie' }, kamienie.map((k) => h('li', {},
       h('label', { class: 'kamien' }, h('input', { type: 'checkbox', checked: Boolean(k.done_at), on: { change: przelacz(k) } }),
         h('span', { text: k.title }), k.due_date ? h('span', { class: 'drobny', text: krotko(k.due_date) }) : null)))) : null,
@@ -207,6 +208,7 @@ async function otworzCel(c, domyslne = {}) {
       await db.zapisz('milestones', { ...k, title: k.title.trim(), goal_id: zapisany.id, sort: sort++ });
     }
     dialog?.close();
+    if (nowyStatus === 'done' && c?.status !== 'done') konfetti(60);
     toast(nowyStatus === 'done' && c?.status !== 'done' ? `Cel osiągnięty: +${glowny.checked ? 300 : 200} XP. Gratulacje!` : 'Cel zapisany');
   }, usunBtn);
 }

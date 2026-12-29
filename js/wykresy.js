@@ -316,7 +316,7 @@ async function drukujRaport() {
     h('tbody', {}, wiersze.map((w) => h('tr', {}, w.map((k) => h('td', { text: k ?? '–' }))))));
 
   $('#raport').replaceChildren(h('div', {},
-    h('h1', { text: 'Dziennik zdrowia: raport' }),
+    h('h1', { text: 'Mój rok: raport zdrowia' }),
     h('p', { text: `${profil.display_name ? `${profil.display_name}. ` : ''}Okres: ${formatPelny(od)} – ${formatPelny(do_)}. Wygenerowano: ${formatPelny(ymd())}.` }),
     h('p', { text: 'Notatki prowadzone przez pacjenta. Bez interpretacji.' }),
     h('section', {}, h('h2', { text: 'Podsumowanie' }), tabela(['Dni z wpisem', 'Średni sen', 'Dni z bólem głowy', 'Epizody', 'Średnie nasilenie', 'Leki doraźne'],

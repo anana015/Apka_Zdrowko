@@ -1,6 +1,6 @@
 // Plik generowany przez scripts/generuj-precache.mjs — nie edytuj ręcznie.
 self.PRECACHE = {
-  "wersja": "8c0bc528def7",
+  "wersja": "8c56656a368f",
   "pliki": [
     "./",
     "./css/style.css",
@@ -12,6 +12,7 @@ self.PRECACHE = {
     "./icons/icon-maskable-512.png",
     "./icons/icon.svg",
     "./index.html",
+    "./js/animacje.js",
     "./js/app.js",
     "./js/apteczka.js",
     "./js/auth.js",
@@ -31,12 +32,14 @@ self.PRECACHE = {
     "./js/odczyt-parser.js",
     "./js/odczyt.js",
     "./js/offline.js",
+    "./js/ogrod.js",
     "./js/postepy.js",
     "./js/poziom.js",
     "./js/rok.js",
     "./js/synchronizacja.js",
     "./js/tagi.js",
     "./js/teksty.js",
+    "./js/tryb.js",
     "./js/ustawienia.js",
     "./js/utils.js",
     "./js/vendor/supabase.js",

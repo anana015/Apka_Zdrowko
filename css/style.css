@@ -1,4 +1,4 @@
-/* Dziennik zdrowia — style
+/* Mój rok — style
    Paleta „od zmierzchu do świtu”: noc (indygo) dla akcji, świt (bursztyn) dla energii,
    malina dla epizodów bólu, czerwień zarezerwowana wyłącznie dla czerwonych flag. */
 
@@ -20,17 +20,25 @@
 }
 
 :root {
-  --tlo: #F4F5FA;
-  --powierzchnia: #FFFFFF;
-  --powierzchnia-2: #E9EBF4;
-  --linia: #D3D6E6;
-  --tekst: #23263A;
-  --tekst-2: #555A73;
-  --noc: #454AA0;
+  --tlo: #F3EFFA;
+  --tlo-obraz:
+    radial-gradient(60rem 40rem at 0% 0%, #E6DCF8 0%, transparent 60%),
+    radial-gradient(50rem 36rem at 100% 10%, #F7E3EE 0%, transparent 55%),
+    radial-gradient(60rem 40rem at 50% 100%, #E4ECF9 0%, transparent 60%);
+  --powierzchnia: rgb(255 255 255 / 0.74);
+  --powierzchnia-pelna: #FFFFFF;
+  --powierzchnia-2: #ECE6F6;
+  --linia: #DCD3EC;
+  --szklo-ramka: rgb(255 255 255 / 0.7);
+  --szklo-cien: 0 8px 28px rgb(76 56 140 / 0.10);
+  --tekst: #2B2540;
+  --tekst-2: #5E5675;
+  --noc: #6A4FB6;
   --noc-tekst: #FFFFFF;
-  --noc-mgla: #E3E4F6;
-  --swit: #C9861E;
-  --swit-jasny: #E9A93F;
+  --noc-mgla: #EAE2F8;
+  --swit: #8F5C10;
+  --swit-jasny: #E3A94B;
+  --akcent-tytul: #A0702A;
   --malina: #B03A62;
   --malina-tekst: #FFFFFF;
   --malina-mgla: #F7E3EA;
@@ -38,48 +46,64 @@
   --alarm-tlo: #FCE8E6;
   --alarm-tekst: #5C1410;
   --ok: #2F6B4F;
-  --woda: #7FB8E8;
+  --woda: #8CC3EE;
   --xp: #C9861E;
+  --niebo-1: #CDB8F2; --niebo-2: #F6DCE9; --wzgorze-1: #B9D9B6; --wzgorze-2: #9CCB98; --ziemia: #86B97F; --lisc: #4E9A63; --slonce: #F6C76A;
 
-  /* Skala nastroju 1–5: burzowy granat → mgła → świt */
-  --n1: #4A5A86; --n1-tekst: #FFFFFF;
-  --n2: #8B97BD; --n2-tekst: #1B1E2E;
-  --n3: #CDD2E0; --n3-tekst: #1B1E2E;
+  /* Skala nastroju 1–5: burzowy fiolet → mgła → świt */
+  --n1: #5A4E8C; --n1-tekst: #FFFFFF;
+  --n2: #9A8FC2; --n2-tekst: #1B1E2E;
+  --n3: #D6D0E6; --n3-tekst: #1B1E2E;
   --n4: #F2D49A; --n4-tekst: #1B1E2E;
   --n5: #E9A93F; --n5-tekst: #1B1E2E;
 
   --font: "Atkinson Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --r-duzy: 18px;
-  --r-sredni: 12px;
-  --r-maly: 8px;
+  --font-tytul: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --r-duzy: 22px;
+  --r-sredni: 16px;
+  --r-maly: 10px;
   --cel: 48px;            /* minimalny obszar dotyku (wymóg: 44 px) */
-  --szer: 42rem;
+  --szer: 44rem;
   --nav-h: 64px;
-  --cien-dialog: 0 18px 48px rgb(20 22 42 / 0.28);
+  --cien-dialog: 0 18px 48px rgb(43 30 90 / 0.28);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-motyw="jasny"]) {
-    --tlo: #14162A; --powierzchnia: #1D2038; --powierzchnia-2: #272B47; --linia: #3A3F63;
-    --tekst: #E8E9F3; --tekst-2: #AEB2CC;
-    --noc: #A3A7F7; --noc-tekst: #14162A; --noc-mgla: #2C2F55;
-    --swit: #F2BA5E; --swit-jasny: #F2BA5E;
+    --tlo: #16112A;
+    --tlo-obraz:
+      radial-gradient(60rem 40rem at 0% 0%, #2B1F52 0%, transparent 60%),
+      radial-gradient(50rem 36rem at 100% 10%, #3A1D3C 0%, transparent 55%),
+      radial-gradient(60rem 40rem at 50% 100%, #1B2448 0%, transparent 60%);
+    --powierzchnia: rgb(40 32 66 / 0.72); --powierzchnia-pelna: #241C3E; --powierzchnia-2: #2F2650; --linia: #4A3F6E;
+    --szklo-ramka: rgb(255 255 255 / 0.08); --szklo-cien: 0 8px 28px rgb(0 0 0 / 0.35);
+    --tekst: #EFEAF8; --tekst-2: #BFB6D8;
+    --noc: #C4B2F6; --noc-tekst: #1A1430; --noc-mgla: #352B5C;
+    --swit: #F0C070; --swit-jasny: #F0C070; --akcent-tytul: #F0C98A;
     --malina: #F08BAC; --malina-tekst: #2A0D18; --malina-mgla: #3A2032;
     --alarm: #F2867C; --alarm-tlo: #3B1715; --alarm-tekst: #FFD9D4; --ok: #8FD3AE;
-    --n1: #5D6DA0;
+    --niebo-1: #2A2058; --niebo-2: #4A2A55; --wzgorze-1: #2F4A3C; --wzgorze-2: #3A5C47; --ziemia: #2C4636; --lisc: #6FBF86; --slonce: #E9E3C4;
+    --n1: #6B5EA6;
     --cien-dialog: 0 18px 48px rgb(0 0 0 / 0.55);
     color-scheme: dark;
   }
 }
 :root[data-motyw="ciemny"] {
-  --tlo: #14162A; --powierzchnia: #1D2038; --powierzchnia-2: #272B47; --linia: #3A3F63;
-  --tekst: #E8E9F3; --tekst-2: #AEB2CC;
-  --noc: #A3A7F7; --noc-tekst: #14162A; --noc-mgla: #2C2F55;
-  --swit: #F2BA5E; --swit-jasny: #F2BA5E;
+  --tlo: #16112A;
+  --tlo-obraz:
+    radial-gradient(60rem 40rem at 0% 0%, #2B1F52 0%, transparent 60%),
+    radial-gradient(50rem 36rem at 100% 10%, #3A1D3C 0%, transparent 55%),
+    radial-gradient(60rem 40rem at 50% 100%, #1B2448 0%, transparent 60%);
+  --powierzchnia: rgb(40 32 66 / 0.72); --powierzchnia-pelna: #241C3E; --powierzchnia-2: #2F2650; --linia: #4A3F6E;
+  --szklo-ramka: rgb(255 255 255 / 0.08); --szklo-cien: 0 8px 28px rgb(0 0 0 / 0.35);
+  --tekst: #EFEAF8; --tekst-2: #BFB6D8;
+  --noc: #C4B2F6; --noc-tekst: #1A1430; --noc-mgla: #352B5C;
+  --swit: #F0C070; --swit-jasny: #F0C070; --akcent-tytul: #F0C98A;
   --malina: #F08BAC; --malina-tekst: #2A0D18; --malina-mgla: #3A2032;
   --alarm: #F2867C; --alarm-tlo: #3B1715; --alarm-tekst: #FFD9D4; --ok: #8FD3AE;
-  --n1: #5D6DA0;
+  --niebo-1: #2A2058; --niebo-2: #4A2A55; --wzgorze-1: #2F4A3C; --wzgorze-2: #3A5C47; --ziemia: #2C4636; --lisc: #6FBF86; --slonce: #E9E3C4;
+  --n1: #6B5EA6;
   --cien-dialog: 0 18px 48px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
@@ -94,7 +118,8 @@ body {
   font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--tekst);
-  background: var(--tlo);
+  background: var(--tlo) var(--tlo-obraz);
+  background-attachment: fixed;
   font-variant-numeric: tabular-nums;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
 }
@@ -662,8 +687,8 @@ body.zablokowane .gora, body.zablokowane main, body.zablokowane .nawigacja, body
 .nawyk--niebo { --n: #DCEBF8; --n-mocny: #2E6EA6; }
 .nawyk--roz { --n: #F8DEE8; --n-mocny: #A83E6A; }
 .nawyk--piasek { --n: #F3EBD5; --n-mocny: #86681D; }
-:root[data-motyw="ciemny"] .nawyk, :root[data-motyw="ciemny"] .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 28%, #1D2038); --n-mocny: #E8E9F3; }
-@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .nawyk, :root:not([data-motyw="jasny"]) .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 28%, #1D2038); --n-mocny: #E8E9F3; } }
+:root[data-motyw="ciemny"] .nawyk, :root[data-motyw="ciemny"] .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .nawyk, :root:not([data-motyw="jasny"]) .wiersz-nawyku { --n: color-mix(in srgb, var(--n-mocny) 30%, #241C3E); --n-mocny: #EFEAF8; } }
 .siatka-nawykow { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.625rem; }
 .nawyk { position: relative; background: var(--n); border-radius: var(--r-sredni); border: 2px solid transparent; }
 .nawyk--gotowe { border-color: var(--n-mocny); }
@@ -728,9 +753,95 @@ body.zablokowane .gora, body.zablokowane main, body.zablokowane .nawigacja, body
   background-image: repeating-linear-gradient(90deg, var(--linia) 0 1px, transparent 1px 25%); }
 .os__wiersz { position: relative; height: 2.75rem; }
 .os__pasek { position: absolute; top: 0.25rem; height: 2.25rem; border: 0; border-radius: 999px; background: var(--o); color: #fff; font: inherit; font-size: 0.875rem; font-weight: 650; padding: 0 0.75rem; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
-:root[data-motyw="ciemny"] .os__pasek { color: #14162A; }
+:root[data-motyw="ciemny"] .os__pasek { color: #1A1430; }
 .os__pasek span { overflow: hidden; text-overflow: ellipsis; display: block; }
 .os__wiersz--terminy { height: 1.5rem; }
 .os__termin { position: absolute; top: 0.375rem; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: var(--o); border-radius: 2px; }
 .os__dzis { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--swit); z-index: 1; }
 .os__pusto { color: var(--tekst-2); padding: 0.5rem; margin: 0; }
+
+
+/* ---------- 0.14.0: lawendowe szkło, tytuły, ogród, animacje ---------- */
+h1, .tytul-roku { font-family: var(--font-tytul); font-weight: 700; letter-spacing: -0.015em; }
+h1 em, .tytul-roku em { font-style: italic; color: var(--akcent-tytul); font-weight: 600; }
+.gora__nazwa { font-family: var(--font-tytul); font-size: 1.125rem; }
+.gora__nazwa em { font-style: italic; color: var(--akcent-tytul); }
+.gora, .nawigacja { background: color-mix(in srgb, var(--tlo) 72%, transparent); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+.nawigacja { border-top-color: var(--szklo-ramka); }
+.poziom, .woda, .karta-celu, .pusty, .strefa-bolu .trwa-bol, .ogrod, .podsumowanie, .wpis, .lista-nawykow .wiersz-nawyku {
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.poziom, .woda, .karta-celu, .ogrod { border-color: var(--szklo-ramka); box-shadow: var(--szklo-cien); border-radius: var(--r-duzy); }
+.dialog, .status__opis { background: var(--powierzchnia-pelna); }
+.btn-glowny { background: linear-gradient(135deg, var(--noc), color-mix(in srgb, var(--noc) 78%, #C06BB0)); box-shadow: 0 4px 14px color-mix(in srgb, var(--noc) 30%, transparent); }
+.btn { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.poziom__odznaka { background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--noc) 70%, #fff), var(--noc)); }
+.podnawigacja { border-bottom-color: var(--linia); }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --powierzchnia: var(--powierzchnia-pelna); }
+  .gora, .nawigacja { background: var(--powierzchnia-pelna); backdrop-filter: none; }
+}
+@supports not (backdrop-filter: blur(1px)) { :root { --powierzchnia: var(--powierzchnia-pelna); } }
+
+/* Ogród: każda roślina to aktywny nawyk; rośnie z serią */
+.ogrod { margin: 0 0 0.75rem; overflow: hidden; border: 1px solid var(--szklo-ramka); margin-bottom: 0.75rem; position: relative; background: var(--powierzchnia); }
+.ogrod svg { display: block; width: 100%; height: auto; }
+.ogrod--maly svg { max-height: 120px; }
+.ogrod--maly .ogrod__opis { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+.ogrod__podpis { position: absolute; left: 0.875rem; top: 0.625rem; margin: 0; font-family: var(--font-tytul); font-weight: 700; font-size: 1.0625rem; color: var(--tekst); }
+.ogrod__podpis em { font-style: italic; color: var(--akcent-tytul); }
+.ogrod__opis { margin: 0; padding: 0.5rem 0.875rem 0.75rem; font-size: 0.875rem; color: var(--tekst-2); }
+.niebo-1 { stop-color: var(--niebo-1); } .niebo-2 { stop-color: var(--niebo-2); }
+.wzgorze-1 { fill: var(--wzgorze-1); } .wzgorze-2 { fill: var(--wzgorze-2); } .ziemia { fill: var(--ziemia); }
+.slonce { fill: var(--slonce); } .chmura { fill: #fff; opacity: 0.75; }
+:root[data-motyw="ciemny"] .chmura { opacity: 0.12; }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .chmura { opacity: 0.12; } }
+.lodyga { stroke: var(--lisc); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.lisc { fill: var(--lisc); }
+.kopczyk { fill: color-mix(in srgb, var(--ziemia) 70%, #6B4E2E); }
+.platek { fill: var(--k); } .srodek { fill: #F6D36B; }
+.roslina--zwiedla { opacity: 0.6; }
+.roslina--zwiedla .roslina__wnetrze { transform: rotate(-9deg); }
+.roslina--lawenda { --k: #9C8CE0; } .roslina--mieta { --k: #6CC59A; } .roslina--brzoskwinia { --k: #F2A27A; }
+.roslina--niebo { --k: #7DB6EA; } .roslina--roz { --k: #EE8DB4; } .roslina--piasek { --k: #E3C46A; }
+
+/* Tryb bez celów i nawyków (Ustawienia): klasyczny dziennik zdrowia */
+.nawigacja .nav-zdrowie { display: none; }
+body.bez-planu .nawigacja { grid-template-columns: repeat(5, 1fr); }
+body.bez-planu .nawigacja .nav-plan { display: none; }
+body.bez-planu .nawigacja .nav-zdrowie { display: flex; }
+body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcja--nawyki-dnia { display: none; }
+
+/* +XP, konfetti i animacje (tylko gdy system nie prosi o ograniczenie ruchu) */
+.xp-dym { position: fixed; z-index: 90; pointer-events: none; font-weight: 800; color: var(--swit); font-size: 1.0625rem;
+  text-shadow: 0 1px 0 var(--powierzchnia-pelna); transform: translate(-50%, -50%); opacity: 0; }
+.konfetti { position: fixed; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; }
+.konfetti span { position: absolute; top: -2rem; left: var(--x); width: 10px; height: 14px; border-radius: 50% 0; background: var(--k); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ekran:not([hidden]) { animation: wejscie 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .poziom__pasek > span, .pasek-celu > span, .nawyk__pasek > span { transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .woda__ciecz { transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .nawyk__glowny { transition: transform 0.15s ease; }
+  .nawyk__glowny:active { transform: scale(0.97); }
+  .nawyk--pop { animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .nawyk--pop .nawyk__ikona { animation: podskok 0.6s ease; }
+  .kamien input:checked + span { animation: odhacz 0.5s ease; }
+  .xp-dym { animation: dym 1.2s ease-out forwards; }
+  .konfetti span { animation: spadanie var(--d) cubic-bezier(0.3, 0.2, 0.6, 1) var(--o) forwards; }
+  .poziom__odznaka--awans { animation: awans 1.2s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .roslina__wnetrze { transform-box: fill-box; transform-origin: 50% 100%; animation: kolysanie var(--t, 5s) ease-in-out infinite alternate; }
+  .roslina--nowa .roslina__wnetrze { animation: wyrastanie 0.9s cubic-bezier(0.3, 1.4, 0.5, 1), kolysanie var(--t, 5s) ease-in-out 0.9s infinite alternate; }
+  .chmura { animation: chmury 60s linear infinite; }
+  .chmura--2 { animation-duration: 90s; animation-delay: -40s; }
+}
+@keyframes wejscie { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { 40% { transform: scale(1.05); } }
+@keyframes podskok { 30% { transform: translateY(-6px) rotate(-8deg) scale(1.2); } 60% { transform: translateY(0) rotate(4deg); } }
+@keyframes odhacz { 40% { transform: scale(1.06); color: var(--ok); } }
+@keyframes dym { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(1); } }
+@keyframes spadanie { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(var(--r)); } }
+@keyframes awans { 0% { transform: scale(1); } 30% { transform: scale(1.35) rotate(-10deg); box-shadow: 0 0 0 10px color-mix(in srgb, var(--swit-jasny) 45%, transparent); } 100% { transform: scale(1); } }
+@keyframes kolysanie { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes wyrastanie { from { transform: scale(0.2, 0); } }
+@keyframes chmury { from { transform: translateX(-120px); } to { transform: translateX(480px); } }

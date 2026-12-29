@@ -15,6 +15,7 @@ import { otworzEpizod, zacznijBol, zakonczBol, zacznijInfekcje } from './dolegli
 import { otworzPrzyjecie } from './leki.js';
 import { zdarzeniaAuth } from './auth.js';
 import { renderNawykiDnia } from './nawyki.js';
+import { bezPlanu } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
 import { obliczXP } from './postepy.js';
 
@@ -335,8 +336,8 @@ function pokazZwiniete(przycisk, pole, widoczne) {
 export async function odswiez() {
   const dane = await db.wczytajWszystko();
   const postepy = await db.wczytajPostepy();
-  pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
-  await renderNawykiDnia($('#dzis-nawyki'), data);
+  if (!bezPlanu()) pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
+  if (!bezPlanu()) await renderNawykiDnia($('#dzis-nawyki'), data);
   renderBol(dane);
   renderLeki(dane);
   renderEpizody(dane);

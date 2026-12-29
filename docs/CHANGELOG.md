@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.0 (2026-12-28) — „Mój rok”: nowy wygląd, ogród, animacje
+Bez migracji bazy. Wystarczy wgrać pliki (na 0.13.0 albo wcześniejszą wersję po uruchomieniu migracji 0009 i 0010).
+
+### Zmieniono
+- **Nazwa: „Mój rok”** (tytuł, nagłówek, logowanie, ekran początkowy telefonu, raport). Lokalna baza i format kopii JSON bez zmian, więc dane i stare kopie działają dalej.
+- **Kolorystyka „lawendowe szkło”:** lawendowo-różowe tło z gradientem, półprzezroczyste karty z rozmyciem, fioletowy akcent, złoty kursywny akcent w tytułach pisanych szeryfową czcionką („Twój *rok* 2027”). Tryb ciemny w tonacji śliwkowej. Przy ustawieniu systemu „ogranicz przezroczystość” karty są pełne.
+- Nowa ikona aplikacji: kiełek i słońce na lawendowym tle (przy dodanej już ikonie telefon może ją odświeżyć dopiero po ponownym dodaniu do ekranu początkowego).
+
+### Dodano
+- **Ogród nawyków:** łąka z niebem, słońcem (wieczorem księżycem) i chmurami; każdy aktywny nawyk to roślina, która rośnie z serią: nasiono (0) → kiełek (1) → listki (3) → pąk (7) → kwiat (30) → kwitnący krzew (66 dni). Po dwóch opuszczonych dniach roślina lekko więdnie, jedno wykonanie ją ratuje. Duży ogród na ekranie Nawyki, mały na Dziś. Opis tekstowy dla czytników ekranu.
+- **Animacje:** wejście ekranów, „podskok” kafelka i unoszący się napis „+10 XP” po odhaczeniu, płynne paski (poziom, cele, liczniki), napełnianie szklanki wody, kołysanie roślin i wyrastanie nowej, konfetti przy awansie, kamieniu milowym i osiągniętym celu. Przy ustawieniu systemu „ogranicz ruch” animacji nie ma.
+- **Przełącznik w Ustawieniach → Wygląd: „Cele, nawyki i punkty XP”** (domyślnie włączony). Wyłączony daje klasyczny dziennik zdrowia: pasek Dziś · Historia · Wykresy · Leki · Badania, bez poziomu i nawyków na ekranie Dziś. Dane zostają; ustawienie dotyczy urządzenia.
+
+### Naprawiono
+- Synchronizacja zapisuje nowy rekord z serwera także wtedy, gdy nie ma on daty zmiany.
+
 ## 0.13.0 (2026-12-28) — cele roczne, nawyki, punkty XP i poziomy
 **Najpierw uruchom migrację `0010_cele_i_nawyki.sql` w SQL Editorze** (a jeśli 0.11.0 nie była jeszcze wgrana, wcześniej `0009_logowanie_samym_haslem.sql`), potem wgraj pliki. Bez migracji 0010 dane zdrowotne synchronizują się normalnie, a cele i nawyki zostają na urządzeniu z komunikatem w statusie synchronizacji.
 Zawiera wszystkie zmiany z 0.11.0. Numer 0.12.0 pominięty: jego zakres (nawyki, woda, nowe Dziś) wszedł tutaj.

@@ -7,10 +7,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://yklgotbmiwzubyvqxept.supabase.co; font-src 'self'; connect-src 'self' https://yklgotbmiwzubyvqxept.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#F4F5FA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14162A" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Prywatny dziennik snu, nastroju, dolegliwości, leków i wyników badań.">
-  <title>Dziennik zdrowia</title>
+  <meta name="theme-color" content="#F3EFFA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16112A" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Mój rok: cele, nawyki i prywatny dziennik zdrowia.">
+  <meta name="apple-mobile-web-app-title" content="Mój rok">
+  <title>Mój rok</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -47,7 +48,7 @@
 
   <header class="gora">
     <div class="gora__wnetrze">
-      <p class="gora__nazwa">Dziennik zdrowia</p>
+      <p class="gora__nazwa">Mój <em>rok</em></p>
       <details class="status" id="status-sync">
         <summary><span class="status__kropka" aria-hidden="true"></span><span id="status-tekst">Zapisano lokalnie</span></summary>
         <div class="status__opis" id="status-opis"></div>
@@ -62,7 +63,7 @@
   <section id="logowanie" class="logowanie" aria-labelledby="log-tytul" hidden>
     <div class="logowanie__karta">
       <img src="icons/icon.svg" alt="" width="56" height="56">
-      <h1 id="log-tytul">Dziennik zdrowia</h1>
+      <h1 id="log-tytul">Mój <em>rok</em></h1>
       <form id="log-form-haslo" novalidate>
         <p id="log-powod" class="drobny">Zaloguj się, aby zobaczyć swoje wpisy.</p>
         <div class="pole">
@@ -223,10 +224,11 @@
     <!-- ===== HISTORIA ===== -->
     <section class="ekran" id="ekran-nawyki" data-ekran="nawyki" aria-labelledby="nawyki-tytul" hidden>
       <div class="sekcja__naglowek">
-        <h1 id="nawyki-tytul" tabindex="-1">Nawyki</h1>
+        <h1 id="nawyki-tytul" tabindex="-1">Twoje <em>nawyki</em></h1>
         <button type="button" class="btn btn-glowny btn-maly" id="nawyki-dodaj">+ Nowy nawyk</button>
       </div>
       <div id="nawyki-poziom" class="pasek-poziomu"></div>
+      <div id="nawyki-ogrod"></div>
       <p class="drobny">Odhaczasz je na ekranie Dziś. Jeden opuszczony dzień nie przerywa serii, dopiero dwa z rzędu.</p>
       <div id="nawyki-lista"></div>
     </section>
@@ -441,6 +443,10 @@
           <input type="radio" name="motyw" id="motyw-ciemny" value="ciemny">
           <label for="motyw-ciemny">Ciemny</label>
         </fieldset>
+        <label class="opcja" for="ust-plan">
+          <input type="checkbox" id="ust-plan" checked>
+          <span>Cele, nawyki i punkty XP<br><span class="drobny">Odznacz, aby zostawić sam dziennik zdrowia. Nic się nie kasuje, ustawienie dotyczy tego urządzenia.</span></span>
+        </label>
       </section>
 
       <section class="sekcja" aria-labelledby="tagi-tytul">
@@ -546,9 +552,13 @@
 
   <nav class="nawigacja" aria-label="Główna">
     <a href="#dzis" data-cel="dzis"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dzis"/></svg><span>Dziś</span></a>
-    <a href="#nawyki" data-cel="nawyki"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-nawyki"/></svg><span>Nawyki</span></a>
-    <a href="#rok" data-cel="rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
-    <a href="#historia" data-cel="zdrowie" id="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-zdrowie"/></svg><span>Zdrowie</span></a>
+    <a href="#nawyki" data-cel="nawyki" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-nawyki"/></svg><span>Nawyki</span></a>
+    <a href="#rok" data-cel="rok" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
+    <a href="#historia" data-cel="zdrowie" id="nav-zdrowie" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-zdrowie"/></svg><span>Zdrowie</span></a>
+    <a href="#historia" data-cel="historia" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-historia"/></svg><span>Historia</span></a>
+    <a href="#wykresy" data-cel="wykresy" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wykresy"/></svg><span>Wykresy</span></a>
+    <a href="#leki" data-cel="leki" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-leki"/></svg><span>Leki</span></a>
+    <a href="#badania" data-cel="badania" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-badania"/></svg><span>Badania</span></a>
   </nav>
 
   <div class="toasty" id="toasty" aria-live="polite" aria-atomic="false"></div>

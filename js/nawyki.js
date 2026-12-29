@@ -8,6 +8,11 @@ import { ymd } from './obliczenia.js';
 import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
+import { plynnie, dymekXP } from './animacje.js';
+import { rysujOgrod } from './ogrod.js';
+
+/** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
+let ostatnioDotkniety = '';
 
 export const tytul = 'Nawyki';
 
@@ -58,24 +63,35 @@ function kafelek(n, w, data) {
   const glowny = h('button', {
     type: 'button', class: 'nawyk__glowny', 'aria-label': etykieta,
     ...(cel === 1 ? { 'aria-pressed': String(gotowe) } : {}),
-    on: { click: bezPowtorzen(async () => { await ustawWartosc(n, data, cel === 1 ? (gotowe ? 0 : 1) : wartosc + 1); }, 250) },
+    on: { click: bezPowtorzen(async (/** @type {Event} */ e) => {
+      const nowa = cel === 1 ? (gotowe ? 0 : 1) : wartosc + 1;
+      const miejsce = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
+      await ustawWartosc(n, data, nowa);
+      if (nowa > wartosc) {
+        ostatnioDotkniety = n.id;
+        dymekXP(miejsce, nowa >= cel && wartosc < cel ? (wartosc > 0 ? 10 - 3 : 10) : wartosc === 0 ? 3 : 0);
+      }
+    }, 250) },
   },
   h('span', { class: 'nawyk__ikona', 'aria-hidden': 'true', text: n.icon || '✓' }),
   h('span', { class: 'nawyk__nazwa', text: n.name }),
   h('span', { class: 'nawyk__stan', text: cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
-  cel > 1 ? pasek(wartosc / cel) : null,
+  cel > 1 ? pasek(wartosc / cel, 'nawyk__pasek', `nawyk:${n.id}:${data}`) : null,
   h('span', { class: 'nawyk__seria', text: [s ? `seria ${s}` : null, plan].filter(Boolean).join(' · ') || '\u00a0' }));
-  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}` }, glowny,
+  const pop = ostatnioDotkniety === n.id;
+  if (pop) ostatnioDotkniety = '';
+  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}` }, glowny,
     cel > 1 && wartosc > 0 ? h('button', {
       type: 'button', class: 'nawyk__minus', 'aria-label': `Odejmij 1: ${n.name}`, text: '−1',
       on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc - 1), 250) },
     }) : null);
 }
 
-/** Pasek postępu; szerokość przez CSSOM, bo CSP blokuje atrybut style. @param {number} ulamek */
-export function pasek(ulamek, klasa = 'nawyk__pasek') {
+/** Pasek postępu; szerokość przez CSSOM (CSP blokuje atrybut style), płynnie od poprzedniej wartości. @param {number} ulamek @param {string} [klasa] @param {string} [klucz] */
+export function pasek(ulamek, klasa = 'nawyk__pasek', klucz = '') {
   const wypelnienie = h('span');
-  wypelnienie.style.width = `${Math.round(Math.min(1, Math.max(0, ulamek)) * 100)}%`;
+  const cel = `${Math.round(Math.min(1, Math.max(0, ulamek)) * 100)}%`;
+  if (klucz) plynnie(wypelnienie, klucz, 'width', cel); else wypelnienie.style.width = cel;
   return h('span', { class: klasa, 'aria-hidden': 'true' }, wypelnienie);
 }
 
@@ -83,9 +99,9 @@ export function pasek(ulamek, klasa = 'nawyk__pasek') {
 function szklanka(n, w, data) {
   const cel = Number(n.target ?? 8), wartosc = w.get(data) ?? 0;
   const poziomWody = Math.min(1, wartosc / cel);
-  const y = 18 + (1 - poziomWody) * 92;
+  const y = (1 - poziomWody) * 92;
   return h('div', { class: 'woda' },
-    h('div', { class: 'woda__szklanka', 'aria-hidden': 'true' }, svgSzklanki(y)),
+    h('div', { class: 'woda__szklanka', 'aria-hidden': 'true' }, svgSzklanki(y, `woda:${n.id}:${data}`)),
     h('div', { class: 'woda__opis' },
       h('p', { class: 'woda__tytul', text: 'Woda' }),
       h('p', { class: 'woda__licznik', text: `${liczba(wartosc)} z ${liczba(cel)} ${n.unit ?? 'szkl.'}` }),
@@ -94,14 +110,16 @@ function szklanka(n, w, data) {
         h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: '+ Szklanka', on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc + 1), 250) } }))));
 }
 
-/** @param {number} y poziom wody w układzie 0–120 */
+/** @param {number} y przesunięcie wody w dół (0 = pełna, 92 = pusta) @param {string} klucz */
 let licznikSzklanek = 0;
-function svgSzklanki(y) {
+function svgSzklanki(y, klucz) {
   const id = `woda-${++licznikSzklanek}`;
   const ksztalt = 'M10 8h60l-7 104H17z';
+  const ciecz = s('rect', { class: 'woda__ciecz', x: 0, y: 18, width: 80, height: 120 });
+  plynnie(ciecz, klucz, 'transform', `translateY(${y.toFixed(1)}px)`);
   return s('svg', { viewBox: '0 0 80 120', width: 64, height: 96 },
     s('defs', {}, s('clipPath', { id }, s('path', { d: ksztalt }))),
-    s('rect', { class: 'woda__ciecz', x: 0, y: y.toFixed(1), width: 80, height: 120, 'clip-path': `url(#${id})` }),
+    s('g', { 'clip-path': `url(#${id})` }, ciecz),
     s('path', { class: 'woda__kontur', d: ksztalt }));
 }
 
@@ -121,7 +139,10 @@ export async function renderNawykiDnia(kontener, data) {
       h('button', { type: 'button', class: 'link', text: 'włącz licznik wody', on: { click: () => zapiszNawyk({ ...SZABLONY[0] }) } }), '.'));
     return;
   }
+  const ogrod = h('div');
+  rysujOgrod(ogrod, nawyki.filter((n) => n.active !== false && n.special !== 'water'), logi, { maly: true });
   kontener.replaceChildren(...[
+    reszta.length ? ogrod : null,
     woda ? szklanka(woda, wartosciNawyku(logi, woda.id), data) : null,
     reszta.length ? h('div', { class: 'siatka-nawykow' }, reszta.map((n) => kafelek(n, wartosciNawyku(logi, n.id), data))) : null,
   ].filter((x) => x != null));
@@ -145,6 +166,7 @@ export async function render() {
   const dane = await db.wczytajPostepy();
   const dzis = ymd();
   pasekPoziomu($('#nawyki-poziom'), obliczXP(dane));
+  rysujOgrod($('#nawyki-ogrod'), dane.nawyki.filter((n) => n.active !== false && n.special !== 'water'), dane.logi);
   const aktywne = dane.nawyki.filter((n) => n.active !== false).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const wstrzymane = dane.nawyki.filter((n) => n.active === false);
   const lista = $('#nawyki-lista');

@@ -17,6 +17,7 @@ import * as ustawienia from './ustawienia.js';
 import * as wiedza from './wiedza.js';
 import * as nawyki from './nawyki.js';
 import * as rok from './rok.js';
+import { ustawModulPlanu, bezPlanu } from './tryb.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
@@ -40,7 +41,8 @@ let aktywny = null;
 
 function parsujHash() {
   const [nazwa, zapytanie] = location.hash.slice(1).split('?');
-  return { nazwa: nazwa in EKRANY ? nazwa : 'dzis', parametry: new URLSearchParams(zapytanie ?? '') };
+  const dostepny = nazwa in EKRANY && !(bezPlanu() && ['nawyki', 'rok'].includes(nazwa));
+  return { nazwa: dostepny ? nazwa : 'dzis', parametry: new URLSearchParams(zapytanie ?? '') };
 }
 
 /** @param {boolean} [pierwsze] */
@@ -54,7 +56,7 @@ async function przejdz(pierwsze = false) {
   }
   aktywny = nazwa;
   if (NAZWY_ZDROWIA.includes(nazwa) && nazwa !== 'wiedza') $('#nav-zdrowie').setAttribute('href', `#${nazwa}`); // powrót do ostatnio oglądanej zakładki
-  document.title = `${EKRANY[nazwa].tytul} · Dziennik zdrowia`;
+  document.title = `${EKRANY[nazwa].tytul} · Mój rok`;
   await EKRANY[nazwa].render(parametry);
   if (!pierwsze) {
     if (zmianaEkranu) window.scrollTo(0, 0);
@@ -180,7 +182,7 @@ function osadzonaWRamce() {
 
 async function start() {
   if (osadzonaWRamce()) {
-    document.body.replaceChildren(h('p', { class: 'pusty', text: 'Ze względów bezpieczeństwa Dziennik zdrowia działa tylko otwarty bezpośrednio, nie w ramce innej strony.' }));
+    document.body.replaceChildren(h('p', { class: 'pusty', text: 'Ze względów bezpieczeństwa Mój rok działa tylko otwarty bezpośrednio, nie w ramce innej strony.' }));
     return;
   }
   try {
@@ -191,6 +193,7 @@ async function start() {
   }
   for (const el of $$('[data-zastrzezenie]')) el.textContent = ZASTRZEZENIE;
   zastosujMotyw((await db.meta('motyw', 'system')) ?? 'system');
+  ustawModulPlanu((await db.meta('modulPlanu', true)) !== false);
   zbudujPodnawigacje();
   for (const e of Object.values(EKRANY)) e.init?.();
   zainicjujEpizody();
