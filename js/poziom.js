@@ -4,47 +4,14 @@ import * as db from './db.js';
 import { h, toast } from './utils.js';
 import { poziom, XP } from './postepy.js';
 import { plynnie, konfetti, bezRuchu } from './animacje.js';
-import { s } from './utils.js';
+
+import { rysujRoslinePoziomu, GATUNKI, gatunek, PELNY_ROZKWIT } from './roslina-poziomu.js';
+import { zapiszTryb } from './tryb.js';
 import { odznaki, noweOdznaki, postep, NAZWY_GRUP } from './odznaki.js';
 
 /** @param {number} x */
 const tys = (x) => x.toLocaleString('pl-PL');
 
-/** Etap roślinki dla poziomu: 0 kiełek … 5 rozkwitła (co 2 poziomy). @param {number} L */
-export const etapRosliny = (L) => Math.min(5, Math.floor((L - 1) / 2));
-/** Poziomy, od których zaczyna się każdy etap. */
-const POCZATKI_ETAPOW = [1, 3, 5, 7, 9, 11];
-
-/**
- * Rysunek roślinki etapu 0–5 (0.21.0: wspólny dla sceny awansu i podglądu poziomu).
- * Z każdym etapem wyższa łodyga i więcej liści, od etapu 3 kwiaty.
- * @param {number} etap @param {'awans'|'rosl'} p prefiks klas: „awans” z animacją wzrostu, „rosl” bez animacji
- * @param {string} [dodatkowa] klasa całego rysunku
- */
-export function rysujRosline(etap, p, dodatkowa = '') {
-  const wys = [34, 64, 92, 118, 118, 122][etap];
-  const LISCIE = [[-13, 0.24, 25], [14, 0.39, -25], [-11, 0.56, 25], [14, 0.71, -25], [-12, 0.86, 28], [13, 0.93, -28]];
-  const ile = [2, 3, 4, 4, 5, 6][etap];
-  const lisc = (/** @type {number[]} */ [x, y, kat], /** @type {number} */ i) => {
-    const cy = -Math.round(y * wys);
-    const e = s('ellipse', { class: `${p}__lisc`, cx: x, cy, rx: etap === 0 ? 10 : 14, ry: etap === 0 ? 5 : 6, transform: `rotate(${kat} ${x} ${cy})` });
-    if (p === 'awans') /** @type {SVGElement} */ (e).style.animationDelay = `${1.1 + i * 0.15}s`;
-    return e;
-  };
-  const kwiaty = etap >= 3 ? [[0, -wys], ...(etap >= 4 ? [[-34, -wys + 22], [34, -wys + 18]] : []), ...(etap >= 5 ? [[-20, -wys + 52]] : [])].map(([x, y], i) => {
-    const g = s('g', { class: `${p}__kwiat`, transform: `translate(${x} ${y})` },
-      ...[0, 1, 2, 3, 4].map((j) => s('circle', { class: `${p}__platek`, cx: (Math.cos((j / 5) * Math.PI * 2) * 9).toFixed(1), cy: (Math.sin((j / 5) * Math.PI * 2) * 9).toFixed(1), r: 7 })),
-      s('circle', { class: `${p}__srodek`, r: 6 }));
-    if (p === 'awans') /** @type {SVGElement} */ (g).style.animationDelay = `${1.8 + i * 0.2}s`;
-    return g;
-  }) : [];
-  const pak = etap === 1 ? [s('ellipse', { class: `${p}__pak`, cx: 0, cy: -wys - 4, rx: 5, ry: 8 })] : [];
-  return s('svg', { class: `${p}__roslina ${dodatkowa}`.trim(), viewBox: '-80 -150 160 170', 'aria-hidden': 'true' },
-    s('ellipse', { class: `${p}__ziemia`, cx: 0, cy: 8, rx: 60, ry: 10 }),
-    s('ellipse', { class: `${p}__nasiono`, cx: 0, cy: 0, rx: 9, ry: 6 }),
-    s('path', { class: `${p}__lodyga`, d: `M0 0 C -8 ${-wys / 3} 8 ${(-2 * wys) / 3} 0 ${-wys}` }),
-    ...LISCIE.slice(0, ile).map(lisc), ...pak, ...kwiaty);
-}
 
 /**
  * Wypełnia kontener paskiem poziomu.
@@ -67,15 +34,20 @@ export function pasekPoziomu(el, wynik, { dzienEtykieta = 'dziś' } = {}) {
       }, wypelnienie),
       h('details', { class: 'poziom__szczegoly' },
         h('summary', { text: `${tys(p.wPoziomie)} / ${tys(p.naPoziom)} XP do poziomu ${p.poziom + 1}` }),
-        h('p', { class: 'drobny', text: `Razem ${tys(wynik.suma)} XP: nawyki ${tys(r.nawyki)}, serie ${tys(r.serie)}, wpisy dnia ${tys(r.wpisy)}, zadania ${tys(r.zadania ?? 0)}, książki ${tys(r.ksiazki ?? 0)}, koło życia ${tys(r.kolo ?? 0)}, kamienie milowe ${tys(r.kamienie)}, cele ${tys(r.cele)}.` }),
-        h('p', { class: 'drobny', text: `Za co: nawyk wykonany +${XP.nawyk} (częściowo +${XP.nawykCzesc}), wpis dnia o śnie lub samopoczuciu +${XP.wpisDnia}, zadanie +${XP.zadanie}, kamień milowy +${XP.kamien}, cel osiągnięty +${XP.cel} (główny +${XP.celGlowny}), serie ${XP.serie.map(([d, x]) => `${d} dni +${x}`).join(', ')}. Za leki punktów nie ma.` })))));
+        h('p', { class: 'drobny', text: `Razem ${tys(wynik.suma)} XP: nawyki ${tys(r.nawyki)}, serie ${tys(r.serie)}, wpisy dnia ${tys(r.wpisy)}, wdzięczność ${tys(r.wdziecznosc ?? 0)}, zadania ${tys(r.zadania ?? 0)}, książki ${tys(r.ksiazki ?? 0)}, koło życia ${tys(r.kolo ?? 0)}, kamienie milowe ${tys(r.kamienie)}, cele ${tys(r.cele)}.` }),
+        h('p', { class: 'drobny', text: `Za co: nawyk wykonany +${XP.nawyk} (częściowo +${XP.nawykCzesc}), wpis dnia o śnie lub samopoczuciu +${XP.wpisDnia}, Dziennik wdzięczności +${XP.wdziecznosc}, zadanie +${XP.zadanie}, kamień milowy +${XP.kamien}, cel osiągnięty +${XP.cel} (główny +${XP.celGlowny}), serie ${XP.serie.map(([d, x]) => `${d} dni +${x}`).join(', ')}. Za leki punktów nie ma.` })))));
   sprawdzAwans(p.poziom, el);
 }
 
 let sprawdzanie = Promise.resolve();
 
-/** Gratulacje za nowe odznaki (0.23.0); przy pierwszym uruchomieniu krótka informacja, ile już jest. */
+let ostatnieOdznaki = 0;
+/** Gratulacje za nowe odznaki (0.23.0); przy pierwszym uruchomieniu krótka informacja, ile już jest.
+ * Liczenie odznak czyta wszystkie dane, więc najwyżej raz na 5 s i w wolnej chwili przeglądarki (audyt 0.24.0). */
 async function gratulujOdznak() {
+  if (Date.now() - ostatnieOdznaki < 5000) return;
+  ostatnieOdznaki = Date.now();
+  await new Promise((r) => ('requestIdleCallback' in window ? window.requestIdleCallback(() => r(null), { timeout: 2000 }) : setTimeout(r, 300)));
   const { nowe, pierwszyRaz, ile } = await noweOdznaki();
   if (pierwszyRaz) { if (ile) toast(`🏅 Masz już ${ile} ${ile === 1 ? 'odznakę' : ile < 5 ? 'odznaki' : 'odznak'}. Dotknij poziomu → Osiągnięcia.`); return; }
   if (!nowe.length) return;
@@ -103,7 +75,7 @@ function sprawdzAwans(L, el) {
 export function scenaAwansu(stary, nowy) {
   const nazwa = poziom(50 * nowy * (nowy - 1)).nazwa;
   if (bezRuchu()) { toast(`Nowy poziom ${nowy}: ${nazwa}!`); return; }
-  const rysunek = rysujRosline(etapRosliny(nowy), 'awans');
+  const rysunek = rysujRoslinePoziomu(nowy, 'awans');
   const liczba = h('div', { class: 'awans__liczba' }, h('span', { class: 'awans__stara', text: String(stary) }), h('span', { class: 'awans__nowa', text: String(nowy) }));
   const scena = h('div', { class: 'awans', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Nowy poziom ${nowy}: ${nazwa}` },
     h('div', { class: 'awans__swiatlo', 'aria-hidden': 'true' }),
@@ -125,17 +97,16 @@ export function scenaAwansu(stary, nowy) {
  */
 export function pokazRosline(wynik, { zakladka = 'roslinka' } = {}) {
   const p = poziom(wynik.suma);
-  const etap = etapRosliny(p.poziom);
+  // Ścieżka (0.25.0): roślinka rośnie na każdym poziomie — dwa poprzednie, obecny i trzy następne (zarysy).
+  const od = Math.max(1, Math.min(p.poziom - 2, PELNY_ROZKWIT - 5));
   const sciezka = h('ol', { class: 'roslinka__sciezka', 'aria-label': 'Ścieżka wzrostu' },
-    ...POCZATKI_ETAPOW.map((od, e) => {
-      const stan = e < etap ? 'za' : e === etap ? 'teraz' : 'przed';
-      const nazwa = stan === 'teraz' ? p.nazwa : poziom(50 * od * (od - 1)).nazwa;
+    ...Array.from({ length: 6 }, (_, i) => od + i).map((L) => {
+      const stan = L < p.poziom ? 'za' : L === p.poziom ? 'teraz' : 'przed';
       return h('li', { class: `roslinka__etap roslinka__etap--${stan}`, 'aria-current': stan === 'teraz' ? 'step' : null },
-        rysujRosline(e, 'rosl', stan === 'przed' ? 'rosl--zarys' : ''),
-        h('span', { class: 'roslinka__od', text: `od poz. ${od}` }), h('span', { class: 'roslinka__etap-nazwa', text: nazwa }));
+        rysujRoslinePoziomu(L, 'rosl', stan === 'przed' ? 'rosl--zarys' : ''),
+        h('span', { class: 'roslinka__od', text: `poziom ${L}` }), h('span', { class: 'roslinka__etap-nazwa', text: poziom(50 * L * (L - 1)).nazwa }));
     }));
-  const nastepnyEtap = POCZATKI_ETAPOW[etap + 1];
-  const doEtapu = nastepnyEtap ? 50 * nastepnyEtap * (nastepnyEtap - 1) - wynik.suma : 0;
+  const nazwaGatunku = GATUNKI.find((g) => g.id === gatunek())?.nazwa ?? '';
   const pasek = h('span', { class: 'poziom__pasek', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': p.naPoziom, 'aria-valuenow': p.wPoziomie,
     'aria-label': `${tys(p.wPoziomie)} z ${tys(p.naPoziom)} XP do poziomu ${p.poziom + 1}` }, h('span'));
   /** @type {HTMLElement} */ (pasek.firstChild).style.width = `${Math.round(p.ulamek * 100)}%`;
@@ -150,14 +121,14 @@ export function pokazRosline(wynik, { zakladka = 'roslinka' } = {}) {
     zakladki,
     h('div', { class: 'roslinka__scena' },
       h('div', { class: 'roslinka__swiatlo', 'aria-hidden': 'true' }),
-      rysujRosline(etap, 'rosl', 'roslinka__duza'),
+      rysujRoslinePoziomu(p.poziom, 'rosl', 'roslinka__duza'),
       h('p', { class: 'awans__napis', text: `Poziom ${p.poziom}` }),
       h('h2', { id: 'roslinka-tytul', class: 'awans__nazwa', text: p.nazwa })),
     h('div', { class: 'roslinka__dol', id: 'roslinka-panel-roslinka', role: 'tabpanel', 'aria-labelledby': 'roslinka-tab-roslinka' },
       pasek,
       h('p', { class: 'roslinka__xp' }, h('strong', { text: `${tys(p.wPoziomie)} / ${tys(p.naPoziom)} XP` }), ` · do poziomu ${p.poziom + 1} brakuje ${tys(p.naPoziom - p.wPoziomie)} XP`),
-      nastepnyEtap ? h('p', { class: 'drobny', text: `Roślinka urośnie na poziomie ${nastepnyEtap} (jeszcze ${tys(doEtapu)} XP). Razem masz ${tys(wynik.suma)} XP.` })
-        : h('p', { class: 'drobny', text: `Twoja roślinka jest w pełnym rozkwicie. Razem masz ${tys(wynik.suma)} XP.` }),
+      h('p', { class: 'drobny', text: p.poziom < PELNY_ROZKWIT ? `${nazwaGatunku} urośnie z każdym poziomem, pełny rozkwit na poziomie ${PELNY_ROZKWIT}. Razem masz ${tys(wynik.suma)} XP.` : `${nazwaGatunku} jest w pełnym rozkwicie. Razem masz ${tys(wynik.suma)} XP.` }),
+      h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Zmień roślinkę', on: { click: async () => { d.close(); if (await wyborRosliny()) pokazRosline(wynik); } } }),
       h('h3', { class: 'roslinka__naglowek', text: 'Jak rośnie' }),
       sciezka),
     panelOdznak,
@@ -192,4 +163,35 @@ export function pokazRosline(wynik, { zakladka = 'roslinka' } = {}) {
   document.body.append(d);
   d.showModal();
   /** @type {HTMLElement|null} */ (sciezka.querySelector('[aria-current]'))?.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+/**
+ * Wybór roślinki poziomu (0.25.0): kilka gatunków, każdy rośnie z każdym poziomem. Zwraca true po zapisie.
+ * @param {{ pierwszyRaz?: boolean }} [o]
+ */
+export function wyborRosliny({ pierwszyRaz = false } = {}) {
+  return new Promise((rozwiaz) => {
+    const L = 14;
+    let wybrany = gatunek();
+    const lista = h('div', { class: 'wybor-rosliny', role: 'radiogroup', 'aria-label': 'Roślinka' },
+      ...GATUNKI.map((g) => {
+        const pole = /** @type {HTMLInputElement} */ (h('input', { type: 'radio', name: 'gatunek', id: `gat-${g.id}`, value: g.id }));
+        pole.checked = g.id === wybrany;
+        pole.addEventListener('change', () => { wybrany = g.id; });
+        return h('label', { class: 'wybor-rosliny__opcja', for: `gat-${g.id}` }, pole, rysujRoslinePoziomu(L, 'rosl', 'wybor-rosliny__rys', g.id),
+          h('strong', { text: g.nazwa }), h('span', { class: 'drobny', text: g.opis }));
+      }));
+    const d = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'dialog dialog--rosliny', 'aria-labelledby': 'rosliny-tytul' },
+      h('div', { class: 'dialog__tresc' },
+        h('h2', { id: 'rosliny-tytul', text: pierwszyRaz ? 'Jaką roślinkę chcesz wyhodować?' : 'Zmień roślinkę' }),
+        h('p', { class: 'drobny', text: 'Roślinka rośnie z każdym Twoim poziomem: wyższa łodyga, nowe liście, pąki, kwiaty albo owoce. Zmienisz ją w każdej chwili, dotykając poziomu.' }),
+        lista,
+        h('div', { class: 'dialog__stopka' },
+          h('button', { type: 'button', class: 'btn btn-drugorzedny', text: pierwszyRaz ? 'Zostaw słonecznik' : 'Anuluj', on: { click: async () => { if (pierwszyRaz) await zapiszTryb({ roslina: 'slonecznik' }); d.close(); rozwiaz(pierwszyRaz); } } }),
+          h('button', { type: 'button', class: 'btn btn-glowny', text: 'Wybieram', on: { click: async () => { await zapiszTryb({ roslina: wybrany }); d.close(); rozwiaz(true); } } })))));
+    d.addEventListener('cancel', (e) => { if (pierwszyRaz) e.preventDefault(); });
+    d.addEventListener('close', () => { d.remove(); rozwiaz(false); });
+    document.body.append(d);
+    d.showModal();
+  });
 }

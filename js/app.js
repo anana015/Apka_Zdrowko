@@ -24,6 +24,7 @@ import * as tablica from './tablica.js';
 import { wczytajTryb, ekranDostepny, zdarzeniaTrybu } from './tryb.js';
 import { powitanie } from './start.js';
 import { zainicjujPomoc } from './samouczek.js';
+import { zainicjujSzukanie } from './szukaj.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
@@ -231,6 +232,7 @@ async function start() {
   zbudujPodnawigacje();
   poprawLinkiMenu();
   zainicjujPomoc();
+  zainicjujSzukanie();
   zdarzeniaTrybu.addEventListener('zmiana', (e) => {
     poprawLinkiMenu();
     if (aktywny && aktywny !== 'ustawienia') przejdz(true);

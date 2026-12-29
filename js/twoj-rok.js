@@ -9,7 +9,7 @@ import { h, toast } from './utils.js';
 import { ymd } from './obliczenia.js';
 import { obliczXP, poziom, najdluzszaSeria } from './postepy.js';
 import { statystykiRoku } from './statystyki-czytania.js';
-import { rysujRosline, etapRosliny } from './poziom.js';
+import { rysujRoslinePoziomu } from './roslina-poziomu.js';
 import { wlaczony } from './tryb.js';
 import { hashuj } from './ksiega.js';
 import { bezRuchu, konfetti } from './animacje.js';
@@ -33,6 +33,7 @@ function doDnia(p, d) {
     zadania: p.zadania.map((/** @type {any} */ z) => (z.done_at && /** @type {string} */ (dataZ(z.done_at)) > d ? { ...z, done_at: null } : z)),
     ksiazki: p.ksiazki.filter((/** @type {any} */ k) => !(k.status === 'done' && k.finished_on > d)),
     przeglady: p.przeglady.filter((/** @type {any} */ r) => r.period_start <= d),
+    wdziecznosc: (p.wdziecznosc ?? []).filter((/** @type {any} */ g) => g.entry_date <= d),
   };
 }
 
@@ -114,8 +115,17 @@ export async function kartyRoku(rok) {
     const xpPoczatek = obliczXP(doDnia(p, `${rok - 1}-12-31`)).suma;
     const pz = poziom(xpKoniec);
     if (xpKoniec - xpPoczatek > 0) {
-      karty.push({ id: 'xp', motyw: 'noc', nad: 'Poziom', tytul: `Poziom ${pz.poziom} · ${pz.nazwa}`, duza: `+${tys(xpKoniec - xpPoczatek)}`, podpis: 'XP w tym roku', roslina: etapRosliny(pz.poziom),
+      karty.push({ id: 'xp', motyw: 'noc', nad: 'Poziom', tytul: `Poziom ${pz.poziom} · ${pz.nazwa}`, duza: `+${tys(xpKoniec - xpPoczatek)}`, podpis: 'XP w tym roku', roslina: pz.poziom,
         linie: [`Razem ${tys(xpKoniec)} XP`] });
+    }
+  }
+
+  if (wlaczony('wdziecznosc')) {
+    const wpisyWdz = (p.wdziecznosc ?? []).filter((g) => wRoku(g.entry_date, rok) && (g.items ?? []).length);
+    if (wpisyWdz.length) {
+      const wszystkie = wpisyWdz.flatMap((g) => g.items);
+      const wybrane = [...wpisyWdz].sort((a, b) => hashuj(`${rok}${a.entry_date}`) - hashuj(`${rok}${b.entry_date}`)).slice(0, 3).map((g) => `„${g.items[0]}”`);
+      karty.push({ id: 'wdziecznosc', motyw: 'papier', nad: 'Dziennik wdzięczności', tytul: 'Rzeczy, za które byłaś wdzięczna', duza: tys(wszystkie.length), podpis: `w ${wpisyWdz.length} ${odm(wpisyWdz.length, ['dzień', 'dni', 'dni'])}`, linie: wybrane });
     }
   }
 
@@ -132,6 +142,9 @@ export async function kartyRoku(rok) {
   karty.push({ id: 'koniec', motyw: 'noc', nad: `${rok} → ${rok + 1}`, tytul: 'Dziękuję, że prowadzisz swój rok', linie: [`Do zobaczenia w ${rok + 1}. Małymi krokami.`] });
   return karty;
 }
+
+/** Kolory gatunków roślinki do obrazka PNG (te same co w style.css). */
+const STYL_GATUNKOW = '.rosl__lodyga--kaktus{fill:#5FAE72;stroke:#4F9A62;stroke-width:9;stroke-linecap:round}.rosl__lodyga--pien{stroke:#8A5A35;stroke-width:6}.rosl__lodyga--cienka{stroke-width:2.5}.rosl__lisc--korona{fill:#6CC283;opacity:.92}.rosl__owoc{fill:#E5484D}.rosl__lisc--monstera{fill:#3F9A5C}.rosl__dziurka{fill:#1E1638;opacity:.55}.rosl--slonecznik .rosl__platek{fill:#F7C948}.rosl--slonecznik .rosl__srodek{fill:#7A4E2D}.rosl--roza .rosl__platek{fill:#E5484D}.rosl--roza .rosl__srodek{fill:#B3262B}.rosl--roza .rosl__pak{fill:#C9303A}.rosl--jablon .rosl__platek{fill:#FBE3EC}.rosl--jablon .rosl__srodek{fill:#F6D36B}.rosl--kaktus .rosl__platek{fill:#F48FB1}.rosl--kaktus .rosl__srodek{fill:#FFE27A}.rosl__platek--klos{fill:#9C7AD9}.rosl--lawenda .rosl__lisc{fill:#8DB59A}';
 
 /** Kolory motywów kart (ekran i obrazek): [tło od, tło do, tekst, akcent]. */
 const MOTYWY = /** @type {Record<string, [string, string, string, string]>} */ ({
@@ -186,10 +199,10 @@ export async function obrazekKarty(k, rok) {
     if (k.podpis) { c.font = `600 52px ${bez}`; c.fillStyle = kolor; c.fillText(k.podpis, M, y + 30); y += 80; }
   }
   if (k.roslina != null) {
-    const svg = /** @type {SVGSVGElement} */ (rysujRosline(k.roslina, 'rosl'));
+    const svg = /** @type {SVGSVGElement} */ (rysujRoslinePoziomu(k.roslina, 'rosl'));
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     svg.setAttribute('width', '320'); svg.setAttribute('height', '340');
-    const style = '.rosl__ziemia{fill:#6B4E2E;opacity:.8}.rosl__nasiono{fill:#C99A5B}.rosl__lodyga{fill:none;stroke:#6CC283;stroke-width:5;stroke-linecap:round}.rosl__lisc{fill:#7BD08F}.rosl__platek{fill:#F4A7C7}.rosl__srodek{fill:#FFD66B}.rosl__pak{fill:#E98DB4}';
+    const style = '.rosl__ziemia{fill:#6B4E2E;opacity:.8}.rosl__nasiono{fill:#C99A5B}.rosl__lodyga{fill:none;stroke:#6CC283;stroke-width:5;stroke-linecap:round}.rosl__lisc{fill:#7BD08F}.rosl__platek{fill:#F4A7C7}.rosl__srodek{fill:#FFD66B}.rosl__pak{fill:#E98DB4}' + STYL_GATUNKOW;
     const tekstSvg = new XMLSerializer().serializeToString(svg).replace('>', `><style>${style}</style>`);
     const obraz = new Image();
     obraz.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tekstSvg)}`;
@@ -225,7 +238,7 @@ function kartaEl(k, rok, i, ile) {
     h('p', { class: 'rok-karta__nad', text: k.nad }),
     k.cytat ? h('blockquote', { class: 'rok-karta__cytat', text: `„${k.tytul}”` }) : h('h3', { class: 'rok-karta__tytul', text: k.tytul }),
     k.duza ? h('p', { class: 'rok-karta__duza' }, h('span', { text: k.duza }), k.podpis ? h('span', { class: 'rok-karta__podpis', text: ` ${k.podpis}` }) : null) : null,
-    k.roslina != null ? rysujRosline(k.roslina, 'rosl', 'rok-karta__roslina') : null,
+    k.roslina != null ? rysujRoslinePoziomu(k.roslina, 'rosl', 'rok-karta__roslina') : null,
     k.linie.length ? h('ul', { class: 'rok-karta__linie' }, ...k.linie.map((l) => h('li', { text: l }))) : null,
     k.prywatna ? h('p', { class: 'rok-karta__prywatna', text: '🔒 Ta karta zostaje w aplikacji (bez zapisu jako obrazek).' })
       : h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly rok-karta__zapisz', text: 'Zapisz jako obrazek',

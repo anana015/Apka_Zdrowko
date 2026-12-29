@@ -19,7 +19,7 @@ export const KOLORY = Object.freeze(['lawenda', 'mieta', 'brzoskwinia', 'niebo',
 
 /** Punkty za poszczególne działania (opis pokazywany w aplikacji). */
 export const XP = Object.freeze({
-  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, zadanie: 5, ksiazka: 100, kolo: 30, kamien: 50, cel: 200, celGlowny: 300,
+  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, wdziecznosc: 5, zadanie: 5, ksiazka: 100, kolo: 30, kamien: 50, cel: 200, celGlowny: 300,
   serie: /** @type {[number, number][]} */ ([[7, 25], [30, 100], [66, 200], [100, 300], [365, 1000]]),
 });
 
@@ -77,6 +77,27 @@ export function najdluzszaSeria(n, logi, od, do_) {
     if ((w.get(d) ?? 0) >= cel(n)) { s++; naj = Math.max(naj, s); } else s = 0;
   }
   return naj;
+}
+
+/**
+ * Seria aplikacji (0.25.0): dni z rzędu z jakąkolwiek aktywnością — wykonany nawyk, wpis dnia, zrobione zadanie,
+ * Dziennik wdzięczności, cytat. Dziś liczy się, jeśli już coś było; jeśli nie, seria trwa od wczoraj.
+ * @param {any} p dane z wczytajPostepy @param {string} [dzis] @returns {{ dni: number, dzisAktywny: boolean, najdluzsza: number }}
+ */
+export function seriaAplikacji(p, dzis = ymd()) {
+  /** @type {Set<string>} */ const dni = new Set();
+  const poId = new Map((p.nawyki ?? []).map((/** @type {any} */ n) => [n.id, n]));
+  for (const l of p.logi ?? []) if (!l.skipped && Number(l.value) > 0 && poId.has(l.habit_id)) dni.add(l.log_date);
+  for (const w of p.wpisy ?? []) if (w.mood != null || w.sleep_hours != null || w.energy != null || w.stress != null || w.note || (w.tags ?? []).length) dni.add(w.entry_date);
+  for (const z of p.zadania ?? []) if (z.done_at) dni.add(ymd(new Date(z.done_at)));
+  for (const w of p.wdziecznosc ?? []) if ((w.items ?? []).some((/** @type {string} */ x) => String(x).trim())) dni.add(w.entry_date);
+  for (const c of p.cytaty ?? []) if (c.created_at) dni.add(ymd(new Date(c.created_at)));
+  const dzisAktywny = dni.has(dzis);
+  let d = dzisAktywny ? dzis : przesun(dzis, -1), ile = 0;
+  while (dni.has(d) && ile < 5000) { ile++; d = przesun(d, -1); }
+  let najdluzsza = 0, s = 0, poprzedni = '';
+  for (const x of [...dni].sort()) { s = poprzedni && przesun(poprzedni, 1) === x ? s + 1 : 1; najdluzsza = Math.max(najdluzsza, s); poprzedni = x; }
+  return { dni: ile, dzisAktywny, najdluzsza };
 }
 
 /** Czy nawyk jest zaplanowany na dany dzień (dla „X razy w tygodniu” — każdy dzień tygodnia). @param {Nawyk} n @param {string} d */
@@ -211,12 +232,19 @@ export function poziom(xp) {
 /**
  * Punkty XP z danych (zadania opcjonalnie: zrobione zadanie +5). Zwraca sumę, punkty z wybranego dnia i rozbicie na źródła.
  * Książka przeczytana +100, koło życia +30 (najwyżej jedno w miesiącu).
- * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[], zadania?: any[], ksiazki?: any[], przeglady?: any[] }} dane
+ * Dziennik wdzięczności: +5 za dzień z co najmniej jedną rzeczą (0.25.0).
+ * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[], zadania?: any[], ksiazki?: any[], przeglady?: any[], wdziecznosc?: any[] }} dane
  * @param {string} [dzien] dzień, dla którego liczymy „dziś +X XP”
  */
-export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ksiazki = [], przeglady = [] }, dzien = ymd()) {
-  const r = { nawyki: 0, serie: 0, wpisy: 0, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 0, cele: 0 };
-  let wDniu = 0;
+export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ksiazki = [], przeglady = [], wdziecznosc = [] }, dzien = ymd()) {
+  const r = { nawyki: 0, serie: 0, wpisy: 0, wdziecznosc: 0, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 0, cele: 0 };
+  let wDniuWdz = 0;
+  for (const w of wdziecznosc) {
+    if (!(w.items ?? []).some((/** @type {string} */ x) => String(x).trim())) continue;
+    r.wdziecznosc += XP.wdziecznosc;
+    if (w.entry_date === dzien) wDniuWdz += XP.wdziecznosc;
+  }
+  let wDniu = wDniuWdz;
   const poId = new Map(nawyki.map((n) => [n.id, n]));
   for (const l of logi) {
     const n = poId.get(l.habit_id);
@@ -265,6 +293,6 @@ export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ks
     r.kolo += XP.kolo;
     if (p.period_start === dzien) wDniu += XP.kolo;
   }
-  const suma = r.nawyki + r.serie + r.wpisy + r.zadania + r.ksiazki + r.kolo + r.kamienie + r.cele;
+  const suma = r.nawyki + r.serie + r.wpisy + r.wdziecznosc + r.zadania + r.ksiazki + r.kolo + r.kamienie + r.cele;
   return { suma, wDniu, rozbicie: r };
 }

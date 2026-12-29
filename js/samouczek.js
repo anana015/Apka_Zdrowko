@@ -21,6 +21,7 @@ const ROZDZIALY = {
   ogolne: [
     { ekran: 'dzis', sel: '.nawigacja', tytul: 'Menu na dole', tekst: 'Tu przełączasz się między częściami aplikacji. Widzisz tylko te, które wybrałaś w „Co śledzę”.' },
     { ekran: 'dzis', sel: '#pomoc', tytul: 'Pomoc na każdym ekranie', tekst: 'Nie wiesz, co gdzie jest? Dotknij „?”, a pokażę, jak działa ekran, na którym jesteś.' },
+    { ekran: 'dzis', sel: '#szukaj', tytul: 'Wyszukiwarka', tekst: 'Lupa szuka we wszystkim naraz: książkach, cytatach, Dzienniku wdzięczności, notatkach, nawykach, celach i zadaniach.' },
     { ekran: 'dzis', sel: '#status-sync', tytul: 'Zapis i synchronizacja', tekst: 'Wszystko zapisuje się od razu na telefonie, a potem na Twoim koncie. Kropka pokazuje, czy dane są już zsynchronizowane.' },
     { ekran: 'dzis', sel: '#link-ustawienia', tytul: 'Ustawienia', tekst: 'Tu zmienisz, co śledzisz, motyw, kopie zapasowe i dane konta. Tu też uruchomisz ten samouczek jeszcze raz.' },
   ],
@@ -31,6 +32,8 @@ const ROZDZIALY = {
     { ekran: 'dzis', sel: '.sekcja--nawyki-dnia', tytul: 'Nawyki na dziś', tekst: 'Dotknij nawyku, żeby go odhaczyć. Nawyki z liczbą (np. strony, szklanki wody) mają przyciski + i −. Raz w tygodniu możesz „Odpuść dziś” bez utraty serii.', warunek: dz('nawyki') },
     { ekran: 'dzis', sel: '.sekcja--kolo-karta', tytul: 'Nowy kwartał', tekst: 'Na początku kwartału przypomnę o kole życia. „Później” chowa kartę do następnego kwartału.', warunek: dz('kolo') },
     { ekran: 'dzis', sel: '.sekcja--cytat', tytul: 'Cytat dnia', tekst: 'Codziennie jeden z cytatów zapisanych w Twoich książkach.', warunek: dz('ksiazki') },
+    { ekran: 'dzis', sel: '#dzis-seria', tytul: 'Seria w aplikacji', tekst: 'Dni z rzędu, w które cokolwiek zrobiłaś: nawyk, wpis, zadanie albo wdzięczność. Za długie serie są odznaki.' },
+    { ekran: 'dzis', sel: '.sekcja--wdziecznosc', tytul: 'Dziennik wdzięczności', tekst: 'Codziennie do 3 rzeczy, za które jesteś wdzięczna. Gdy brak weny, pomoże pytanie (↻ losuje inne). Zapisuje się samo.', warunek: dz('wdziecznosc') },
     { ekran: 'dzis', sel: '.sekcja--zadania-dnia', tytul: 'Zadania na dziś', tekst: 'Zadania z planu tygodnia. Zrobione odhaczasz tutaj, a nowe dodajesz w Tygodniu.', warunek: dz('tydzien') },
     { ekran: 'dzis', sel: '.sekcja--leki-dnia', tytul: 'Leki i suplementy', tekst: 'Plan dawek na dziś. Odhaczasz przyjęte, a lek doraźny dodajesz przyciskiem obok. Później zapytam, czy pomógł.', warunek: el('leki') },
     { ekran: 'dzis', sel: '#form-wpis [data-el="sen"]', tytul: 'Sen', tekst: 'Godzina zaśnięcia i pobudki albo sama liczba godzin. Do tego jakość snu i wybudzenia.', warunek: el('sen') },

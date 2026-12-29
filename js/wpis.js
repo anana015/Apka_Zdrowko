@@ -18,12 +18,13 @@ import { renderNawykiDnia } from './nawyki.js';
 import { renderZadaniaDnia } from './tydzien.js';
 import { renderInspiracja } from './tablica.js';
 import { renderCytatDnia } from './cytaty.js';
+import { renderWdziecznosc } from './wdziecznosc.js';
 import { renderKartaKola } from './kolo.js';
 import { dostepny } from './twoj-rok.js';
 import { przyciskTwojRok } from './rok.js';
-import { bezPlanu } from './tryb.js';
+import { bezPlanu, wlaczony as dzialWlaczony } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
-import { obliczXP } from './postepy.js';
+import { obliczXP, seriaAplikacji } from './postepy.js';
 
 export const tytul = 'Dziś';
 
@@ -379,6 +380,8 @@ function pokazZwiniete(przycisk, pole, widoczne) {
 export async function odswiez() {
   const dane = await db.wczytajWszystko();
   const postepy = await db.wczytajPostepy();
+  renderSeria(postepy, data);
+  if (dzialWlaczony('wdziecznosc')) renderWdziecznosc($('#dzis-wdziecznosc'), data);
   if (!bezPlanu()) pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
   if (!bezPlanu()) await Promise.all([renderNawykiDnia($('#dzis-nawyki'), data), renderZadaniaDnia($('#dzis-zadania'), data), renderInspiracja($('#dzis-inspiracja'), data),
     renderCytatDnia($('#dzis-cytat'), data), renderKartaKola($('#dzis-kolo'), data)]);
@@ -578,4 +581,18 @@ async function importujNoce(noce) {
   await wypelnijFormularz();
   const od = formatKrotki(noce[0].dataPobudki), do_ = formatKrotki(noce[noce.length - 1].dataPobudki);
   return `Wczytano ${noce.length} nocy (${od}–${do_}): nowe wpisy ${nowe}, uzupełnione ${zmienione}, bez zmian ${bezZmian}.`;
+}
+
+/**
+ * Seria aplikacji pod datą na ekranie Dziś (0.25.0): dni z rzędu z jakąkolwiek aktywnością.
+ * @param {any} postepy @param {string} data
+ */
+function renderSeria(postepy, data) {
+  const el = $('#dzis-seria');
+  const { dni, dzisAktywny, najdluzsza } = seriaAplikacji(postepy);
+  el.hidden = data !== ymd() || dni < 2;
+  if (el.hidden) return;
+  const forma = dni === 1 ? 'dzień' : 'dni';
+  el.textContent = `🔥 ${dni} ${forma} z rzędu w aplikacji${dzisAktywny ? '' : ' · zrób dziś cokolwiek, żeby utrzymać serię'}${najdluzsza > dni ? ` · rekord ${najdluzsza}` : ''}`;
+  el.classList.toggle('seria-aplikacji--czeka', !dzisAktywny);
 }

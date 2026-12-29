@@ -23,6 +23,7 @@ export const KOLUMNY = Object.freeze({
   vision_items: ['id', 'kind', 'title', 'body', 'author', 'storage_path', 'area', 'goal_id', 'color', 'sort', 'created_at', 'updated_at'],
   books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'cover_path', 'url', 'description', 'history', 'series', 'series_no', 'genre', 'created_at', 'updated_at'],
   book_quotes: ['id', 'book_id', 'body', 'page', 'comment', 'created_at', 'updated_at'],
+  gratitude_entries: ['id', 'entry_date', 'items', 'prompt', 'created_at', 'updated_at'],
   reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
 
@@ -55,6 +56,7 @@ const WYMAGANE = Object.freeze({
   vision_items: { kind: /^(image|quote|word)$/ },
   books: { title: /\S/, status: /^(want|reading|done|dropped)$/ },
   book_quotes: { book_id: /\S/, body: /\S/ },
+  gratitude_entries: { entry_date: /^\d{4}-\d{2}-\d{2}$/ },
   reviews: { kind: /^(week|quarter|wheel)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
 });
 

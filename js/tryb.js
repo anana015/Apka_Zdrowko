@@ -15,9 +15,10 @@ export const DZIALY = Object.freeze([
   { id: 'ksiazki', nazwa: 'Książki', ikona: '📚', opis: 'Półka przeczytanych, czytane teraz, lista „Chcę przeczytać” i cel czytelniczy.' },
   { id: 'kolo', nazwa: 'Koło życia', ikona: '◔', opis: 'Co jakiś czas ocena 8 obszarów życia i małe kroki tam, gdzie chcesz zmiany.' },
   { id: 'tablica', nazwa: 'Tablica marzeń', ikona: '✨', opis: 'Zdjęcia, cytaty i słowo na rok. Codziennie jedna inspiracja na ekranie Dziś.' },
+  { id: 'wdziecznosc', nazwa: 'Dziennik wdzięczności', ikona: '🙏', opis: 'Codziennie 3 rzeczy, za które jesteś wdzięczna. Z pytaniami pomocniczymi na dni bez weny.' },
 ]);
 /** Działy planu (bez zdrowia). */
-const PLAN = ['nawyki', 'tydzien', 'cele', 'ksiazki', 'kolo', 'tablica'];
+const PLAN = ['nawyki', 'tydzien', 'cele', 'ksiazki', 'kolo', 'tablica', 'wdziecznosc'];
 
 export const ELEMENTY_ZDROWIA = Object.freeze([
   { id: 'sen', nazwa: 'Sen', opis: 'Godziny snu, jakość, wybudzenia' },
@@ -36,12 +37,12 @@ const EKRAN_DZIAL = /** @type {Record<string, [string, string?]>} */ ({
 
 /**
  * @typedef {{ dzialy: Record<string, boolean>, zdrowie: Record<string, boolean>, zmieniono: string|null,
- *   ankieta: string|null, samouczek: string|null }} Ustawienia
+ *   ankieta: string|null, samouczek: string|null, roslina: string|null }} Ustawienia
  */
 
 /** @returns {Ustawienia} */
 export function domyslne() {
-  return { dzialy: Object.fromEntries(DZIALY.map((d) => [d.id, true])), zdrowie: Object.fromEntries(ELEMENTY_ZDROWIA.map((e) => [e.id, true])), zmieniono: null, ankieta: null, samouczek: null };
+  return { dzialy: Object.fromEntries(DZIALY.map((d) => [d.id, true])), zdrowie: Object.fromEntries(ELEMENTY_ZDROWIA.map((e) => [e.id, true])), zmieniono: null, ankieta: null, samouczek: null, roslina: null };
 }
 
 /** Uzupełnia brakujące pola (nowe działy w kolejnych wersjach są domyślnie włączone). @param {any} u @returns {Ustawienia} */
@@ -50,7 +51,7 @@ export function normalizuj(u) {
   if (!u || typeof u !== 'object') return d;
   return {
     dzialy: { ...d.dzialy, ...(u.dzialy ?? {}) }, zdrowie: { ...d.zdrowie, ...(u.zdrowie ?? {}) },
-    zmieniono: u.zmieniono ?? null, ankieta: u.ankieta ?? null, samouczek: u.samouczek ?? null,
+    zmieniono: u.zmieniono ?? null, ankieta: u.ankieta ?? null, samouczek: u.samouczek ?? null, roslina: u.roslina ?? null,
   };
 }
 

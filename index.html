@@ -54,6 +54,7 @@
         <summary><span class="status__kropka" aria-hidden="true"></span><span id="status-tekst">Zapisano lokalnie</span></summary>
         <div class="status__opis" id="status-opis"></div>
       </details>
+      <button type="button" class="przycisk-ikona" id="szukaj" aria-label="Szukaj w aplikacji" title="Szukaj"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <button type="button" class="przycisk-ikona pomoc" id="pomoc" aria-label="Pomoc: jak działa ten ekran">?</button>
       <a class="przycisk-ikona" href="#ustawienia" id="link-ustawienia" aria-label="Ustawienia i profil">
         <svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-profil"/></svg>
@@ -95,6 +96,7 @@
         <div class="naglowek-dnia__tekst">
           <h1 id="dzis-tytul" tabindex="-1">Dziś</h1>
           <p class="naglowek-dnia__data" id="dzis-data"></p>
+          <p class="seria-aplikacji" id="dzis-seria" hidden></p>
         </div>
         <button type="button" class="przycisk-ikona" id="dzis-nastepny" aria-label="Następny dzień">
           <svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dalej"/></svg>
@@ -137,6 +139,13 @@
           <a class="btn btn-drugorzedny btn-maly" href="#tydzien">Tydzień</a>
         </div>
         <div id="dzis-zadania"></div>
+      </section>
+
+      <section data-dzial="wdziecznosc" class="sekcja sekcja--wdziecznosc" aria-labelledby="dzis-wdz-tytul">
+        <div class="sekcja__naglowek">
+          <h2 id="dzis-wdz-tytul">Dziennik wdzięczności</h2>
+        </div>
+        <div id="dzis-wdziecznosc"></div>
       </section>
 
       </div>

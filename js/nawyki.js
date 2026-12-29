@@ -18,7 +18,7 @@ export function rodzajIkony(n) {
   const t = `${n.icon ?? ''} ${n.name ?? ''} ${n.unit ?? ''}`.toLowerCase();
   if (/💧|🥤|🚰|wod|pić/.test(t)) return 'woda';
   if (/📖|📚|czyt|książ|ksiaz|stron/.test(t)) return 'czytanie';
-  if (/😴|🌙|🛏|sen\b|spa[ćc]|spanie/.test(t)) return 'sen';
+  if (/😴|🌙|🛏|\bsen\b|spać|spac\b|spanie/.test(t)) return 'sen';
   if (/medyt|oddech|uważn/.test(t)) return 'medytacja';
   if (/🧘|joga|yoga|rozciąg|stretch/.test(t)) return 'joga';
   if (/👟|🚶|🏃|spacer|krok|bieg|chodz/.test(t)) return 'kroki';
@@ -34,7 +34,9 @@ let falaWszystko = false;
 let nalanoO = 0;
 const KOLOR_PLATKOW = { lawenda: '#8C86E0', mieta: '#4FA97A', brzoskwinia: '#E0824F', niebo: '#5B97CF', roz: '#D2658F', piasek: '#C9A23E' };
 import { rysujOgrod, zaplanujPodlewanie, zaplanujOpadanie, zaplanujRozkwit } from './ogrod.js';
-import { kartkujKafelek } from './ksiega.js';
+import { kartkujKafelek, nawykCzytania, ustawStrone } from './ksiega.js';
+import { okno, zamknijOkno } from './okno.js';
+import { rodzajSceny, scenaNawyku, SCENY } from './sceny-nawykow.js';
 
 /** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
 let ostatnioDotkniety = '';
@@ -80,6 +82,46 @@ export async function odpusc(n, data, tak) {
 }
 
 /**
+ * Okno „Ile dziś?” (0.24.0) dla nawyków z dużym celem. Przy nawyku czytania można wybrać czytaną książkę:
+ * strony dopiszą się wtedy i do książki, i do nawyku.
+ * @param {any} n @param {string} data @param {number} wartosc @param {HTMLElement|null} kafel
+ */
+async function wpiszIlosc(n, data, wartosc, kafel) {
+  const cel = Number(n.target ?? 1);
+  const czytanie = data === ymd() && nawykCzytania([n]) === n;
+  const ksiazki = czytanie ? (await db.wszystkie('books')).filter((k) => k.status === 'reading').sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? ''))) : [];
+  const ile = /** @type {HTMLInputElement} */ (h('input', { id: 'il-ile', type: 'number', min: 1, max: 1000, inputmode: 'numeric', required: true }));
+  ile.value = String(Math.max(1, cel - wartosc) || cel);
+  const wybor = ksiazki.length ? /** @type {HTMLSelectElement} */ (h('select', { id: 'il-ksiazka' },
+    ...ksiazki.map((k) => h('option', { value: k.id, text: `${k.title}${k.pages_total ? ` (s. ${k.pages_read ?? 0} z ${k.pages_total})` : ''}` })),
+    h('option', { value: '', text: 'Bez książki (tylko nawyk)' }))) : null;
+  const blad = h('p', { class: 'blad', role: 'alert', hidden: true });
+  const szybkie = [5, 10, 20, 50].filter((x) => x <= Math.max(cel * 2, 20)).map((x) => h('button', { type: 'button', class: 'chip', text: `+${x}`, on: { click: () => { ile.value = String(x); ile.focus(); } } }));
+  okno(`${n.icon ?? ''} ${n.name}`.trim(), [
+    blad,
+    h('p', { class: 'drobny', text: `${data === ymd() ? 'Dziś' : 'Tego dnia'}: ${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
+    wybor ? h('div', { class: 'pole' }, h('label', { for: 'il-ksiazka', text: 'Którą książkę czytałaś?' }), wybor) : null,
+    h('div', { class: 'pole pole--krotkie' }, h('label', { for: 'il-ile', text: `Ile ${czytanie ? 'stron przeczytałaś' : `dodać (${n.unit ?? 'razy'})`}?` }), ile),
+    h('div', { class: 'chipy' }, ...szybkie, cel - wartosc > 0 ? h('button', { type: 'button', class: 'chip', text: `do celu (${liczba(cel - wartosc)})`, on: { click: () => { ile.value = String(cel - wartosc); } } }) : null),
+    wartosc > 0 ? h('button', { type: 'button', class: 'link', text: `Wyzeruj ${data === ymd() ? 'dzisiejszy' : 'ten'} wynik`, on: { click: async () => { await ustawWartosc(n, data, 0); zamknijOkno(); toast(`Wyzerowano: ${n.name}`); } } }) : null,
+  ], async () => {
+    const dodaj = Math.round(Number(ile.value));
+    if (!(dodaj >= 1 && dodaj <= 1000)) { pokazBlad(blad, 'Wpisz liczbę od 1 do 1000.'); ile.focus(); return; }
+    const k = wybor?.value ? ksiazki.find((x) => x.id === wybor.value) : null;
+    if (k) {
+      const { roznica, nawyk } = await ustawStrone(k, (Number(k.pages_read) || 0) + dodaj);
+      // Gdy książka się kończy (mniej stron do końca) albo strony trafiły do innego nawyku czytania — dopisz brakujące do tego nawyku.
+      if (nawyk?.id !== n.id || roznica < dodaj) await ustawWartosc(n, data, wartosc + dodaj);
+    } else await ustawWartosc(n, data, wartosc + dodaj);
+    zamknijOkno();
+    if (kafel && czytanie) kartkujKafelek(kafel);
+    if (wartosc < cel && wartosc + dodaj >= cel) zaplanujPodlewanie(n.id);
+    toast(`+${liczba(dodaj)} ${n.unit ?? ''}${k ? ` · ${k.title}` : ''}`.trim());
+  }, { przycisk: 'Dodaj' });
+  ile.select();
+}
+
+/**
  * Kafelek nawyku: dotknięcie odhacza (cel 1) albo dodaje 1 (licznik). „−1” cofa.
  * Pod kafelkiem „Odpuść dziś” (raz w tygodniu, dla nawyków dziennych i w wybrane dni; 0.22.0).
  * @param {any} n @param {Map<string, number>} w @param {string} data @param {Set<string>} [odp]
@@ -93,21 +135,26 @@ function kafelek(n, w, data, odp = new Set()) {
   const wTygodniu = odpuszczonyWTygodniu(odp, data);
   const moznaOdpuscic = n.frequency?.type !== 'weekly' && data === ymd() && !gotowe && !wartosc && !odpuszczony && !wTygodniu;
   const rodzaj = rodzajIkony(n);
+  const scena = rodzajSceny(n);
   const plan = n.frequency?.type === 'weekly' ? `${wykonaniaWTygodniu(w, n, data)}/${n.frequency.times ?? 1} w tym tygodniu` : null;
   const etykieta = cel === 1
     ? `${n.name}: ${gotowe ? 'zrobione' : 'do zrobienia'}`
-    : `${n.name}: ${liczba(wartosc)} z ${liczba(cel)} ${n.unit ?? ''}. Dotknij, aby dodać 1.`;
+    : `${n.name}: ${liczba(wartosc)} z ${liczba(cel)} ${n.unit ?? ''}. ${cel > 5 && n.special !== 'water' ? 'Dotknij, aby wpisać, ile.' : 'Dotknij, aby dodać 1.'}`;
   const glowny = h('button', {
     type: 'button', class: 'nawyk__glowny', 'aria-label': etykieta,
     ...(cel === 1 ? { 'aria-pressed': String(gotowe) } : {}),
     on: { click: bezPowtorzen(async (/** @type {Event} */ e) => {
+      // Nawyk z dużym celem (np. 20 stron, 10 000 kroków): okno „Ile dziś?” zamiast dodawania po 1 (0.24.0).
+      if (cel > 5 && n.special !== 'water') { wpiszIlosc(n, data, wartosc, /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest('.nawyk'))); return; }
       const nowa = cel === 1 ? (gotowe ? 0 : 1) : wartosc + 1;
       const miejsce = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
       const kafel = /** @type {HTMLElement} */ (e.currentTarget).closest('.nawyk');
       const ukonczone = nowa >= cel && wartosc < cel;
       if (ukonczone) {
         zaplanujPodlewanie(n.id);
-        const pozostale = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#dzis-nawyki .nawyk'))].filter((x) => !x.classList.contains('nawyk--gotowe') && x !== kafel).length;
+        // Woda liczy się do „wszystko zrobione” jak inne nawyki (audyt 0.24.0).
+        const pozostale = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#dzis-nawyki .nawyk'))].filter((x) => !x.classList.contains('nawyk--gotowe') && x !== kafel).length
+          + (document.querySelector('#dzis-nawyki .woda:not(.woda--gotowa)') ? 1 : 0);
         if (!pozostale) { falaWszystko = true; zaplanujRozkwit(); }
       }
       if (nowa < cel && wartosc >= cel) { cofnietyNawyk = n.id; zaplanujOpadanie(n.id); }
@@ -120,8 +167,10 @@ function kafelek(n, w, data, odp = new Set()) {
       }
     }, 250) },
   },
-  h('span', { class: `nawyk__ikona nawyk__ikona--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'nawyk__emoji', text: n.icon || '✓' }),
-    rodzaj === 'sen' ? h('span', { class: 'nawyk__zzz', text: 'z' }) : null, rodzaj === 'woda' ? h('span', { class: 'nawyk__chlup' }) : null),
+  // Animowana scena nawyku (0.25.0), a dla pozostałych — animowana ikona jak dotąd.
+  SCENY.has(scena) ? h('span', { class: `nawyk__ikona nawyk__ikona--scena nawyk__ikona--${scena}`, 'aria-hidden': 'true' }, scenaNawyku(scena, odpuszczony ? 0 : wartosc / cel))
+    : h('span', { class: `nawyk__ikona nawyk__ikona--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'nawyk__emoji', text: n.icon || '✓' }),
+      rodzaj === 'sen' ? h('span', { class: 'nawyk__zzz', text: 'z' }) : null, rodzaj === 'woda' ? h('span', { class: 'nawyk__chlup' }) : null),
   h('span', { class: 'nawyk__nazwa', text: n.name }),
   h('span', { class: 'nawyk__stan', text: odpuszczony ? 'Odpuszczone, seria trwa' : cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
   cel > 1 ? pasek(wartosc / cel, 'nawyk__pasek', `nawyk:${n.id}:${data}`) : null,
@@ -167,7 +216,7 @@ function szklanka(n, w, data) {
   const cel = Number(n.target ?? 8), wartosc = w.get(data) ?? 0;
   const poziomWody = Math.min(1, wartosc / cel);
   const y = (1 - poziomWody) * 92;
-  return h('div', { class: 'woda' },
+  return h('div', { class: `woda${wartosc >= cel ? ' woda--gotowa' : ''}` },
     h('div', { class: `woda__szklanka${Date.now() - nalanoO < 1500 ? ' woda__szklanka--nalewanie' : ''}`, 'aria-hidden': 'true' }, svgSzklanki(y, `woda:${n.id}:${data}`)),
     h('div', { class: 'woda__opis' },
       h('p', { class: 'woda__tytul', text: 'Woda' }),

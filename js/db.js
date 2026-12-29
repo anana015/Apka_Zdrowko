@@ -8,10 +8,10 @@
 import { uuid } from './utils.js';
 
 const NAZWA_BAZY = 'dziennik-zdrowia';
-const WERSJA_BAZY = 6;
+const WERSJA_BAZY = 7;
 
 export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents',
-  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews', 'books', 'vision_items', 'book_quotes']);
+  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews', 'books', 'vision_items', 'book_quotes', 'gratitude_entries']);
 /** @typedef {typeof TABELE[number]} Tabela */
 
 /** Zdarzenie „zmiana” po każdym zapisie lub usunięciu. */
@@ -25,6 +25,10 @@ export function otworz() {
     const req = indexedDB.open(NAZWA_BAZY, WERSJA_BAZY);
     req.onupgradeneeded = (e) => {
       const db = req.result;
+      if (e.oldVersion < 7) {
+        // 0.25.0: Dziennik wdzięczności.
+        db.createObjectStore('gratitude_entries', { keyPath: 'id' });
+      }
       if (e.oldVersion < 6) {
         // 0.22.0: cytaty z książek.
         db.createObjectStore('book_quotes', { keyPath: 'id' });
@@ -172,11 +176,11 @@ export async function usun(tabela, id) {
 
 /** Dane celów i nawyków (ekrany Nawyki, Rok, Dziś). */
 export async function wczytajPostepy() {
-  const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki, cytaty] = await Promise.all([
+  const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki, cytaty, wdziecznosc] = await Promise.all([
     wszystkie('daily_entries'), wszystkie('habits'), wszystkie('habit_logs'), wszystkie('goals'), wszystkie('milestones'), wszystkie('projects'),
-    wszystkie('tasks'), wszystkie('reviews'), wszystkie('symptom_episodes'), wszystkie('books'), wszystkie('book_quotes'),
+    wszystkie('tasks'), wszystkie('reviews'), wszystkie('symptom_episodes'), wszystkie('books'), wszystkie('book_quotes'), wszystkie('gratitude_entries'),
   ]);
-  return { wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki, cytaty };
+  return { wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki, cytaty, wdziecznosc };
 }
 
 /** Wszystkie dane potrzebne widokom. */

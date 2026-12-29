@@ -6,7 +6,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { obliczXP, najdluzszaSeria, wartosciNawyku } from './postepy.js';
+import { obliczXP, najdluzszaSeria, wartosciNawyku, seriaAplikacji } from './postepy.js';
 import { wlaczony, bezPlanu } from './tryb.js';
 
 /**
@@ -25,6 +25,8 @@ const GRUPY = /** @type {[string, string, () => boolean][]} */ ([
   ['zadania', 'Zadania', () => wlaczony('tydzien')],
   ['kolo', 'Koło życia', () => wlaczony('kolo')],
   ['tablica', 'Tablica marzeń', () => wlaczony('tablica')],
+  ['wdziecznosc', 'Dziennik wdzięczności', () => wlaczony('wdziecznosc')],
+  ['aktywnosc', 'Seria w aplikacji', () => true],
 ]);
 export const NAZWY_GRUP = Object.fromEntries(GRUPY.map(([id, n]) => [id, n]));
 
@@ -44,11 +46,13 @@ const PROGI = /** @type {Record<string, { ikona: string, wartosc: string, progi:
   cele: { ikona: '🎯', wartosc: 'osiągniętych celów', progi: [[1, 'Cel osiągnięty', 'Pierwszy osiągnięty cel'], [3, '3 cele', '3 osiągnięte cele']] },
   zadania: { ikona: '☑️', wartosc: 'zrobionych zadań', progi: [[10, '10 zadań', '10 zrobionych zadań'], [50, '50 zadań', '50 zrobionych'], [200, '200 zadań', '200 zrobionych']] },
   kolo: { ikona: '◔', wartosc: 'kwartałów z kołem', progi: [[1, 'Pierwsze koło', 'Pierwsze koło życia'], [4, 'Cały rok refleksji', 'Koło życia w 4 różnych kwartałach']] },
+  wdziecznosc: { ikona: '🙏', wartosc: 'dni wdzięczności', progi: [[1, 'Pierwsza wdzięczność', 'Pierwszy wpis w Dzienniku wdzięczności'], [7, 'Tydzień wdzięczności', '7 dni z wpisem'], [30, 'Miesiąc wdzięczności', '30 dni z wpisem'], [100, '100 dni wdzięczności', '100 dni z wpisem'], [365, 'Rok wdzięczności', '365 dni z wpisem']] },
+  aktywnosc: { ikona: '📅', wartosc: 'dni z rzędu w aplikacji', progi: [[7, 'Tydzień z aplikacją', '7 dni z rzędu z jakąkolwiek aktywnością'], [30, 'Miesiąc z aplikacją', '30 dni z rzędu'], [100, '100 dni z aplikacją', '100 dni z rzędu'], [365, 'Rok z aplikacją', '365 dni z rzędu']] },
   tablica: { ikona: '✨', wartosc: 'inspiracji', progi: [[1, 'Pierwsza inspiracja', 'Pierwsza karteczka na tablicy marzeń'], [10, '10 inspiracji', '10 karteczek na tablicy']] },
 });
 /** Rodzaj progów → grupa wyświetlania. */
 const GRUPA = /** @type {Record<string, string>} */ ({ seria: 'seria', utrzymanie: 'utrzymanie', nawyki: 'nawyki', xp: 'xp', ksiazki: 'ksiazki', cel_czytania: 'ksiazki',
-  wpisy: 'wpisy', kamienie: 'cele', cele: 'cele', zadania: 'zadania', kolo: 'kolo', tablica: 'tablica' });
+  wpisy: 'wpisy', kamienie: 'cele', cele: 'cele', zadania: 'zadania', kolo: 'kolo', tablica: 'tablica', wdziecznosc: 'wdziecznosc', aktywnosc: 'aktywnosc' });
 
 /**
  * Wartości do odznak z danych.
@@ -77,6 +81,8 @@ export function wartosci(p, tablica) {
     zadania: p.zadania.filter((z) => z.done_at).length,
     kolo: kwartaly.size,
     tablica: tablica.length,
+    wdziecznosc: (p.wdziecznosc ?? []).filter((g) => (g.items ?? []).some((/** @type {string} */ x) => String(x).trim())).length,
+    aktywnosc: seriaAplikacji(p).najdluzsza,
     wody: wartosciNawyku(p.logi, p.nawyki.find((n) => n.special === 'water')?.id ?? '').size,
   };
 }

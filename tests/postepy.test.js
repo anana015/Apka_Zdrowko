@@ -43,7 +43,7 @@ test('XP: nawyki, bonus za 7 dni serii, wpis dnia, kamień, cel; bez punktów za
     cele: [{ id: 'c', year: 2026, title: 'C', area: 'zdrowie', status: 'done', top: true, done_at: '2026-12-07T10:00:00Z' }],
     kamienie: [{ id: 'k', goal_id: 'c', title: 'K', done_at: '2026-12-05T10:00:00Z' }],
   }, '2026-12-07');
-  assert.deepEqual(x.rozbicie, { nawyki: 70, serie: 25, wpisy: 15, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 50, cele: 300 });
+  assert.deepEqual(x.rozbicie, { nawyki: 70, serie: 25, wpisy: 15, wdziecznosc: 0, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 50, cele: 300 });
   assert.equal(x.wDniu, 10 + 25 + 15 + 300);
 });
 
@@ -53,4 +53,17 @@ test('postęp celu z kamieni milowych i ręczny', () => {
   assert.equal(postepCelu(c, k, [], [], '2027-01-01'), 0.5);
   assert.equal(postepCelu({ ...c, progress_mode: 'manual', progress_manual: 30 }, [], [], [], '2027-01-01'), 0.3);
   assert.equal(postepCelu({ ...c, status: 'done' }, [], [], [], '2027-01-01'), 1);
+});
+
+test('XP za Dziennik wdzięczności i seria aplikacji', async () => {
+  const { obliczXP, seriaAplikacji } = await import('../js/postepy.js');
+  const pusto = { wpisy: [], nawyki: [], logi: [], cele: [], kamienie: [] };
+  const wdz = [{ entry_date: '2026-03-01', items: ['kawa'] }, { entry_date: '2026-03-02', items: [] }];
+  const x = obliczXP({ ...pusto, wdziecznosc: wdz }, '2026-03-01');
+  assert.equal(x.rozbicie.wdziecznosc, 5);
+  assert.equal(x.wDniu, 5);
+  const p = { ...pusto, zadania: [{ done_at: '2026-03-03T10:00:00' }], wdziecznosc: [{ entry_date: '2026-03-01', items: ['a'] }, { entry_date: '2026-03-02', items: ['b'] }], wpisy: [{ entry_date: '2026-02-20', mood: 3 }] };
+  assert.deepEqual(seriaAplikacji(p, '2026-03-03'), { dni: 3, dzisAktywny: true, najdluzsza: 3 });
+  assert.deepEqual(seriaAplikacji(p, '2026-03-04'), { dni: 3, dzisAktywny: false, najdluzsza: 3 });
+  assert.equal(seriaAplikacji(p, '2026-03-06').dni, 0);
 });

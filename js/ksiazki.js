@@ -93,7 +93,7 @@ export async function render() {
       return h('div', { class: 'regal__rok' },
         h('h3', { class: 'regal__podpis' }, h('button', { type: 'button', class: 'link', text: String(r), 'aria-label': `Pokaż półkę ${r}`, on: { click: () => { rok = r; regal = false; render(); } } }),
           ` · ${wRoku.length} ${odmiana(wRoku.length)}`),
-        biblioteka(wRoku, 0));
+        biblioteka(wRoku, 0, r));
     }) : [h('p', { class: 'drobny', text: 'Na regale staną przeczytane książki ze wszystkich lat.' })]));
   } else {
     $('#ks-polka').replaceChildren(biblioteka(naPolce, Math.min(brakuje, 18)),
@@ -196,9 +196,9 @@ function renderStatystyki(ksiazki) {
  * Biblioteka: rzędy na deskach, grzbiety różnej wysokości i grubości, co któraś ulubiona książka okładką do przodu,
  * pochylona książka na końcu rzędu i podpórka. Puste miejsca (do celu) jako kontury. Rośliny rozstawia
  * `rozstawRosliny` po ułożeniu rzędów: na każdej półce z książkami inna (0.20.0).
- * @param {any[]} ksiazki @param {number} puste
+ * @param {any[]} ksiazki @param {number} puste @param {number} [rokPolki]
  */
-function biblioteka(ksiazki, puste) {
+function biblioteka(ksiazki, puste, rokPolki = rok) {
   /** @type {HTMLElement[]} */ const elementy = [];
   ksiazki.forEach((k) => {
     const frontem = k.status === 'done' && (k.rating === 5 ? hashuj(k.id) % 2 === 0 : hashuj(k.id) % 7 === 0);
@@ -213,16 +213,18 @@ function biblioteka(ksiazki, puste) {
   }
   const ruch = !bezRuchu();
   elementy.forEach((e, i) => { if (ruch) e.style.animationDelay = `${Math.min(i, 20) * 40}ms`; });
-  const polka = h('div', { class: 'polka', role: 'list', 'aria-label': `Książki w ${rok}` }, ...elementy);
+  const polka = h('div', { class: 'polka', role: 'group', 'aria-label': `Książki na półce: ${rokPolki}` }, ...elementy);
   {
     let szerokosc = 0;
     // Rzędy zależą od szerokości ekranu, więc rośliny rozstawiamy po ułożeniu i po każdej zmianie szerokości.
-    new ResizeObserver(([w]) => {
+    const obserwator = new ResizeObserver(([w]) => {
+      if (!polka.isConnected) { obserwator.disconnect(); return; } // półka zastąpiona nową (audyt 0.24.0)
       const nowa = Math.round(w.contentRect.width);
       if (!nowa || nowa === szerokosc) return;
       szerokosc = nowa;
       rozstawRosliny(polka);
-    }).observe(polka);
+    });
+    obserwator.observe(polka);
   }
   return h('div', { class: 'biblioteka' }, polka);
 }
@@ -293,7 +295,7 @@ function wyrownajDoDesek(polka) {
 function grzbiet(k) {
   const strony = Number(k.pages_total) || 280;
   const el = h('button', {
-    type: 'button', role: 'listitem', class: `grzbiet grzbiet--w${hashuj(k.id) % 3}${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}${k.status === 'reading' ? ' grzbiet--czytam' : ''}`,
+    type: 'button', class: `grzbiet grzbiet--w${hashuj(k.id) % 3}${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}${k.status === 'reading' ? ' grzbiet--czytam' : ''}`,
     'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.status === 'reading' ? ', czytasz teraz' : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Otwórz.`,
     title: k.title, on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (e.currentTarget)) },
   }, h('span', { class: 'grzbiet__tytul', text: k.title }),
@@ -354,7 +356,7 @@ export function rozmiarAutora(tekst, szer, maks) {
 /** Ulubiona książka postawiona okładką do przodu. @param {any} k */
 function okladkaNaPolce(k) {
   const el = h('button', {
-    type: 'button', role: 'listitem', class: `na-polce-frontem${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}`, 'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Otwórz.`,
+    type: 'button', class: `na-polce-frontem${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}`, 'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Otwórz.`,
     on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (e.currentTarget)) },
   }, okladka(k, 'okladka okladka--polka'));
   if (nowoOdlozona === k.id) nowoOdlozona = '';

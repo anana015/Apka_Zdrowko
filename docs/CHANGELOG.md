@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.25.0 (2026-12-29) — wdzięczność, wyszukiwarka, seria, kartki, animacje, roślinka
+**Najpierw migracja** `supabase/migrations/0020_dziennik_wdziecznosci.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `tabela = 1`, `bez_rls = 0`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
+
+### Dodano
+- **Dziennik wdzięczności** (nowy dział w „Co śledzę”, domyślnie włączony): na ekranie Dziś 3 pola „Jestem wdzięczna za…”, zapis sam. Pytanie pomocnicze na dni bez weny (24 pytania, „↻ Inne pytanie”). Wcześniejsze dni w rozwijanej liście. +5 XP za dzień z wpisem. Karta w „Twoim roku”, odznaki 1/7/30/100/365 dni.
+- **Wyszukiwarka** (lupa u góry): książki (także notatki i opisy), cytaty, Dziennik wdzięczności, notatki dnia, nawyki, cele i kamienie milowe, zadania, tablica marzeń, leki. Bez względu na wielkość liter i polskie znaki; kliknięcie przenosi na miejsce (książkę, cytat, cel i nawyk otwiera).
+- **Seria w aplikacji:** pod datą na Dziś „🔥 N dni z rzędu w aplikacji” (dzień liczy się po jakiejkolwiek aktywności: nawyk, wpis dnia, zadanie, wdzięczność, cytat), z rekordem. Odznaki 7/30/100/365 dni.
+- **Książka z kartkami na telefonie:** otwarta książka ma 4 kartki (Książka · Co zostało w Tobie · Cytaty · Opis), każda mieści się na ekranie; kolejna to przewrócenie kartki. Przewracanie: dotknięcie brzegu, przesunięcie palcem w bok albo strzałki na dole (z numerem strony).
+- **Animowane sceny nawyków** (jak szklanka przy wodzie): czytanie (kartka się przewraca), sen (księżyc wschodzi, gwiazdy), spacer (ślady stóp), trening (hantla), warzywa i owoce (miska się napełnia), witaminy (tabletka wpada do kubka), medytacja (lotos rozkwita), bez telefonu (ekran gaśnie), dziennik (długopis pisze), joga, rower (koła się kręcą), nauka i języki (żarówka się zapala), sprzątanie (miotła i błyski), rysowanie i muzyka (paleta), podlewanie kwiatów. Scena pokazuje też postęp dnia.
+- **Roślinka poziomu rośnie z każdym poziomem** (pełny rozkwit na poziomie 30) i można ją wybrać: słonecznik, róża, jabłoń, kaktus, monstera, lawenda. Wybór na starcie (także po aktualizacji), zmiana w oknie poziomu („Zmień roślinkę”); zapisuje się na koncie. Ścieżka wzrostu pokazuje poziomy obok obecnego.
+
+### Naprawiono
+- Nawyk „Spacer” był rozpoznawany jako sen (animacja).
+
+## 0.24.0 (2026-12-29) — audyt i porządek
+Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
+
+### Naprawiono (audyt)
+- **Tło aplikacji się nie wyświetlało:** skrót `background` miał kolor przed trzema gradientami, więc przeglądarka odrzucała całą deklarację. Teraz widać lawendowe tło z gradientami (w ciemnym motywie fioletowe zamiast czarnego).
+- **Kontrast (WCAG AA 4,5:1):** ciemniejsze kolory tekstu na kafelkach nawyków w jasnym motywie (lawenda, mięta, brzoskwinia, niebo, piasek); jaśniejszy tekst pomocniczy na kafelkach w ciemnym motywie; czytelne „Odpuść dziś”.
+- **Dostępność:** oś czasu w Roku da się przewijać klawiaturą; grzbiety książek bez niepoprawnej roli `listitem`; rośliny w ogrodzie są przyciskami (dotyk, Enter, spacja) zamiast ukrytej grafiki.
+- **Wydajność:** odznaki liczone najwyżej raz na 5 s i w wolnej chwili przeglądarki (przy 3 latach danych liczenie zajmowało ok. 0,3 s przy każdym odświeżeniu ekranu).
+- „Wszystko zrobione” uwzględnia wodę.
+- Usunięty martwy kod: 27 nieużywanych reguł CSS (stare ozdoby półki, pionowy autor), nieużywana funkcja dawnego przełącznika planu.
+
+### Dodano
+- **„Ile dziś?” dla nawyków z dużym celem** (powyżej 5, np. 20 stron): dotknięcie kafelka otwiera okno z liczbą i szybkimi przyciskami (+5, +10, +20, do celu). Przy nawyku czytania wybierasz czytaną książkę: strony dopisują się i do książki, i do nawyku. Można też wyzerować dzisiejszy wynik.
+- **Roślina nawyku do dotknięcia:** w ogrodzie (Dziś i Nawyki) dotknięcie rośliny pokazuje etap, serię, ile dni brakuje do następnego etapu i całą ścieżkę wzrostu.
+
 ## 0.23.0 (2026-12-29) — osiągnięcia, woda w ogrodzie, półka na komputerze
 Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
 
