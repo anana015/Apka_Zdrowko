@@ -14,7 +14,7 @@ import { otworzCel } from './rok.js';
 import { OKLADKI, NAZWY_KOLOROW, kolor, barwy, okladka, hashuj, otworzKsiege, ustawStrone } from './ksiega.js';
 import { przygotujZdjecie, adresZdjecia } from './tablica.js';
 import { zmienStan, zdarzenia, historia } from './czytanie.js';
-import { usunCytatyKsiazki } from './cytaty.js';
+import { usunKsiazke } from './cytaty.js';
 import { statystykiRoku } from './statystyki-czytania.js';
 import { kolorZdjecia, wyslijOkladke, usunOkladke, daneZLinku, linkLubimy, okladkaZDanych } from './lubimyczytac.js';
 
@@ -546,7 +546,7 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
       return h('label', { class: 'kolory__opcja' }, h('input', { type: 'radio', name: nazwaKoloru, value: v, checked: (k?.color ?? obecny ?? 'sliwka') === v }), kropka, h('span', { class: 'sr-only', text: /** @type {any} */ (NAZWY_KOLOROW)[v] }));
     }));
   const usun = k ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń' })) : null;
-  if (k && usun) dwaDotkniecia(usun, async () => { await usunOkladke(k.cover_path); await usunCytatyKsiazki(k.id); await db.usun('books', k.id); zamknijOkno(); toast('Książka usunięta'); });
+  if (k && usun) dwaDotkniecia(usun, async () => { zamknijOkno(); await usunKsiazke(k, usunOkladke); });
   const postep = h('div', { class: 'pola-2' }, pole('ks-stron', 'Liczba stron', stron), pole('ks-strona', 'Jestem na stronie', strona));
   const terminy = h('div', { class: 'pola-2' }, pole('ks-od', 'Zaczęta', od), pole('ks-do', 'Skończona', do_));
   const ocena = h('div', { class: 'pole' }, h('span', { class: 'etykieta', text: 'Ocena' }), gw.el);

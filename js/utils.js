@@ -99,6 +99,23 @@ export function toast(tekst, { akcja, poKliknieciu, czas = 5000 } = {}) {
 }
 
 /**
+ * Komunikat po usunięciu z przyciskiem „Cofnij” (0.26.0). `poCzasie` (np. skasowanie pliku w chmurze) wykona się
+ * dopiero, gdy minie czas na cofnięcie — po cofnięciu nie wykona się wcale.
+ * @param {string} tekst @param {() => Promise<void>} przywroc @param {{ poCzasie?: () => any, poCofnieciu?: () => any }} [o]
+ */
+export function toastCofnij(tekst, przywroc, { poCzasie, poCofnieciu } = {}) {
+  const czas = 6000;
+  let cofnieto = false;
+  toast(tekst, { akcja: 'Cofnij', czas, poKliknieciu: async () => {
+    cofnieto = true;
+    await przywroc();
+    toast('Przywrócono.', { czas: 2500 });
+    poCofnieciu?.();
+  } });
+  if (poCzasie) setTimeout(() => { if (!cofnieto) poCzasie(); }, czas * 1.6 + 500);
+}
+
+/**
  * Przycisk wymagający drugiego dotknięcia (zamiast okien confirm(), które blokują aplikację).
  * @param {HTMLButtonElement} przycisk @param {() => void|Promise<void>} akcja @param {string} [pytanie]
  */

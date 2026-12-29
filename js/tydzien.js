@@ -6,9 +6,10 @@
  */
 import * as db from './db.js';
 import { ymd, snuZWpisu, czyBolGlowy, dzienEpizodu } from './obliczenia.js';
-import { $, h, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
+import { $, h, toast, toastCofnij, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { parsujWpis, poniedzialek, dniTygodnia, przesunDzien, posortujZadania, opisCzasu } from './zadania.js';
 import { obliczXP, wartosciNawyku, zaplanowany } from './postepy.js';
+import { przyciskTwojTydzien } from './twoj-tydzien.js';
 import { dymekXP, rozblysk, konfetti } from './animacje.js';
 
 export const tytul = 'Tydzień';
@@ -164,6 +165,7 @@ function renderPodsumowanie(dane, dni) {
   const przeglad = dane.przeglady.filter((p) => p.kind === 'week' && p.period_start === dni[0]).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
   const odpowiedzi = przeglad?.answers ?? {};
   $('#tydz-podsumowanie').replaceChildren(
+    przyciskTwojTydzien(dni[0]),
     h('div', { class: 'kafle' },
       kafel('nawyki', plan ? `${Math.round((zrob / plan) * 100)}%` : '–'),
       kafel('zadania', zad.length ? `${zad.filter((z) => z.done_at).length}/${zad.length}` : '–'),
@@ -213,7 +215,7 @@ export async function otworzZadanie(z, data) {
   const notatka = /** @type {HTMLTextAreaElement} */ (h('textarea', { id: 'zad-notatka', rows: 2, maxlength: 1000 }));
   notatka.value = z?.note ?? '';
   const usunBtn = z ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń' })) : null;
-  if (z && usunBtn) dwaDotkniecia(usunBtn, async () => { await db.usun('tasks', z.id); dialog?.close(); toast('Zadanie usunięte'); });
+  if (z && usunBtn) dwaDotkniecia(usunBtn, async () => { const przywroc = await db.usunZCofnieciem([['tasks', z.id]]); dialog?.close(); toastCofnij('Zadanie usunięte', przywroc); });
   pokazDialog(z ? 'Zadanie' : 'Nowe zadanie', [
     pole('zad-tytul', 'Co', tytulP),
     h('div', { class: 'pola-2' }, pole('zad-data', 'Dzień (puste = kiedyś)', dataP), pole('zad-godz', 'Godzina', godz)),

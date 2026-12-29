@@ -6,7 +6,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, toast, uuid, dwaDotkniecia, pokazBlad } from './utils.js';
+import { $, h, toastCofnij, uuid, dwaDotkniecia, pokazBlad } from './utils.js';
 import { OBSZARY, postepCelu } from './postepy.js';
 import { klient, biezacyUzytkownik, skonfigurowano } from './auth.js';
 import { okno, zamknijOkno, pole } from './okno.js';
@@ -273,13 +273,14 @@ export async function otworzKafelek(k, rodzaj) {
   }));
   const usun = k ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń' })) : null;
   if (k && usun) dwaDotkniecia(usun, async () => {
-    if (k.storage_path) {
+    const przywroc = await db.usunZCofnieciem([['vision_items', k.id]]);
+    zamknijOkno();
+    // Zdjęcie w chmurze i w pamięci urządzenia znika dopiero, gdy minie czas na „Cofnij”.
+    toastCofnij('Usunięto z tablicy', przywroc, { poCzasie: async () => {
+      if (!k.storage_path) return;
       if (zalogowany()) await klient.storage.from(BUCKET).remove([k.storage_path]).catch(() => {});
       await db.usunObraz(k.storage_path);
-    }
-    await db.usun('vision_items', k.id);
-    zamknijOkno();
-    toast('Usunięto z tablicy');
+    } });
   });
   const tytuly = { image: k ? 'Zdjęcie' : 'Nowe zdjęcie', quote: k ? 'Cytat' : 'Nowy cytat', word: k ? 'Słowo' : 'Słowo na ten rok' };
   okno(tytuly[rodzaj], [

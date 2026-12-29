@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0 (2026-12-29) — Cofnij, Rok w pikselach, Twój tydzień, pory roku, gotowe nawyki
+Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
+
+### Dodano
+- **„Cofnij” po usunięciu:** przez kilka sekund po usunięciu książki, cytatu, nawyku (razem z historią), celu, projektu, zadania, leku, przyjęcia, dolegliwości, wyniku badania albo elementu tablicy widać przycisk „Cofnij”. Zdjęcia w chmurze (okładka, tablica) kasują się dopiero po upływie tego czasu.
+- **Rok w pikselach** (ekran Rok): każdy dzień jako kratka w kolorze nastroju, energii, snu albo wykonania nawyków; dotknięcie pokazuje wartość i otwiera dzień. Paleta sprawdzona pod kątem rozróżnialności przy zaburzeniach widzenia barw, osobna dla trybu ciemnego.
+- **Twój tydzień:** podsumowanie tygodnia w kartach (nawyki, zadania, książki, wdzięczność, zdrowie tylko dla Ciebie, XP), z zapisem kart jako obrazek. Na Dziś w niedzielę i poniedziałek (można ukryć), w Tygodniu dla każdego tygodnia.
+- **Wygląd pory roku:** delikatny odcień tła i drobinki (zimą śnieg, wiosną płatki, latem iskierki, jesienią liście). Wyłączane w Ustawieniach → Wygląd; bez ruchu przy systemowym „ogranicz ruch”.
+- **16 nowych scen nawyków** (razem 31): bieganie, pływanie, taniec, spacer z psem, wczesne wstawanie, planowanie dnia, bez słodyczy, bez alkoholu, bez papierosów, pielęgnacja skóry, zęby, kontakt z bliskimi, świeże powietrze, oszczędzanie, podcast, robótki ręczne.
+- **Gotowe nawyki z animacją:** w zakładce Nawyki rozwijana lista 32 nawyków w grupach (z podglądem animacji) oraz przycisk w oknie „Nowy nawyk”. Wybór wypełnia formularz; nawyki, które już masz, mają ✓.
+- **Kartki w książce na komputerze:** gdy prawa strona się nie mieści (np. po rozwinięciu opisu albo cytatów), zamiast przewijania pojawiają się kartki do przewracania (strzałki, brzeg, klawiatura). Długi opis przechodzi na kolejne kartki, także na telefonie.
+- **Dziennik wdzięczności:** 141 pytań pomocniczych (było 24), nowe bez formy żeńskiej i męskiej; każde pojawi się raz, zanim któreś się powtórzy.
+
 ## 0.25.0 (2026-12-29) — wdzięczność, wyszukiwarka, seria, kartki, animacje, roślinka
 **Najpierw migracja** `supabase/migrations/0020_dziennik_wdziecznosci.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `tabela = 1`, `bez_rls = 0`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
 

@@ -4,7 +4,7 @@
  * przyjęcia doraźne. Bez bazy leków i interakcji — dawkę wpisuje użytkownik.
  */
 import * as db from './db.js';
-import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
+import { $, h, toast, toastCofnij, bezPowtorzen, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
 import {
   ymd, dodajDni, formatDzien, formatKrotki, hhmm, opisHarmonogramu, doDatetimeLocal, zDatetimeLocal,
   czasNaDate, dzienEpizodu, nazwaEpizodu, POMOGLO, skutecznoscLekow,
@@ -26,9 +26,9 @@ export function init() {
   form.addEventListener('submit', (e) => { e.preventDefault(); zapiszLekRaz(); });
   resetUsun = dwaDotkniecia(/** @type {HTMLButtonElement} */ ($('#lek-usun')), async () => {
     if (!edytowany?.id) return;
-    await db.usun('medications', edytowany.id);
+    const przywroc = await db.usunZCofnieciem([['medications', edytowany.id]]);
     /** @type {HTMLDialogElement} */ ($('#dialog-lek')).close();
-    toast('Usunięto lek razem z jego rejestrem przyjęć.');
+    toastCofnij('Usunięto lek razem z jego rejestrem przyjęć.', przywroc);
   }, 'Usunąć też rejestr przyjęć?');
   $('#form-przyjecie').addEventListener('submit', (e) => { e.preventDefault(); zapiszPrzyjecieRaz(); });
 }
@@ -111,7 +111,7 @@ function renderRejestr(leki, przyjecia, epizody) {
         const lek = lekPoId.get(p.medication_id);
         const ep = p.episode_id ? epPoId.get(p.episode_id) : null;
         const usun = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Usuń', 'aria-label': `Usuń przyjęcie: ${lek?.name ?? ''}, ${hhmm(p.taken_at)}` }));
-        dwaDotkniecia(usun, () => db.usun('medication_intakes', p.id), 'Na pewno?');
+        dwaDotkniecia(usun, async () => toastCofnij('Usunięto przyjęcie.', await db.usunZCofnieciem([['medication_intakes', p.id]])), 'Na pewno?');
         return h('li', {},
           h('div', { class: 'lista__tresc' },
             h('p', { class: 'lista__tytul', text: `${hhmm(p.taken_at)} ${lek?.name ?? 'Usunięty lek'}` }),

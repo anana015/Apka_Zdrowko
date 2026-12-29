@@ -6,12 +6,13 @@
 import * as db from './db.js';
 import { dostepny, otworzTwojRok } from './twoj-rok.js';
 import { ymd } from './obliczenia.js';
-import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
+import { $, h, s, toast, toastCofnij, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { OBSZARY, postepCelu, obliczXP, MIARY, wartoscMiary } from './postepy.js';
 import { otworzPrzeglad } from './tydzien.js';
 import { pasekPoziomu } from './poziom.js';
 import { pasek } from './nawyki.js';
 import { konfetti } from './animacje.js';
+import { renderPiksele } from './piksele.js';
 
 export const tytul = 'Rok';
 
@@ -51,6 +52,7 @@ export async function render() {
     })));
   renderOs(dane, cele);
   renderKwartaly(dane, dzis);
+  renderPiksele($('#rok-piksele'), dane, rok);
   const wgObszaru = OBSZARY.map((o) => [o, pozostale.filter((c) => c.area === o.id)]).filter(([, l]) => /** @type {any[]} */ (l).length);
   $('#rok-pozostale').replaceChildren(...(wgObszaru.length
     ? wgObszaru.map(([o, l]) => h('div', { class: 'grupa-celow' }, h('h3', { text: /** @type {any} */ (o).nazwa }), h('div', { class: 'siatka-celow' }, /** @type {any[]} */ (l).map(karta))))
@@ -241,7 +243,7 @@ export async function otworzCel(c, domyslne = {}) {
   const dodajK = h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: '+ Kamień milowy', on: { click: () => { kamienie.push({ title: '', due_date: null, done_at: null }); rysujK(); /** @type {HTMLInputElement|null} */ (listaK.querySelector('li:last-child input[type=text]'))?.focus(); } } });
 
   const usunBtn = c ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń cel' })) : null;
-  if (c && usunBtn) dwaDotkniecia(usunBtn, async () => { await db.usun('goals', c.id); dialog?.close(); toast('Cel usunięty. Nawyki i projekty zostały, bez przypięcia.'); }, 'Usunąć cel i kamienie?');
+  if (c && usunBtn) dwaDotkniecia(usunBtn, async () => { const przywroc = await db.usunZCofnieciem([['goals', c.id]]); dialog?.close(); toastCofnij('Cel usunięty. Nawyki i projekty zostały, bez przypięcia.', przywroc); }, 'Usunąć cel i kamienie?');
 
   pokazDialog(c ? 'Edytuj cel' : 'Nowy cel', [
     pole('cel-tytul', 'Cel', tytulP),
@@ -291,7 +293,7 @@ async function otworzProjekt(p) {
   const cel = /** @type {HTMLSelectElement} */ (h('select', { id: 'pr-cel' }, h('option', { value: '', text: '— bez celu —' }),
     cele.map((c) => h('option', { value: c.id, text: c.title, selected: c.id === p?.goal_id }))));
   const usunBtn = p ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń projekt' })) : null;
-  if (p && usunBtn) dwaDotkniecia(usunBtn, async () => { await db.usun('projects', p.id); dialog?.close(); toast('Projekt usunięty'); });
+  if (p && usunBtn) dwaDotkniecia(usunBtn, async () => { const przywroc = await db.usunZCofnieciem([['projects', p.id]]); dialog?.close(); toastCofnij('Projekt usunięty', przywroc); });
   pokazDialog(p ? 'Edytuj projekt' : 'Nowy projekt', [
     pole('pr-tytul', 'Nazwa', tytulP),
     h('div', { class: 'pola-2' }, pole('pr-od', 'Od', od), pole('pr-do', 'Do', do_)),

@@ -5,7 +5,7 @@
  * Cel: wpis w < 30 s i ≤ 3 dotknięcia (poprzedni dzień jako podpowiedź, bez wstawiania wartości – od 0.17.0).
  */
 import * as db from './db.js';
-import { $, $$, h, ikona, toast, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen } from './utils.js';
+import { $, $$, h, ikona, toast, toastCofnij, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen } from './utils.js';
 import {
   ymd, dodajDni, formatDzien, formatKrotki, zbudujCzasySnu, godzinySnu, formatGodziny, hhmm,
   poprzedniWpis, dawkiNaDzien, dzienEpizodu, nazwaEpizodu, czasNaDate, parsujLiczbe, roznicaDni, parsujSenZeSchowka, parsujNoceZeSchowka, czyBol, czyBolGlowy, liczbaPL,
@@ -24,6 +24,7 @@ import { dostepny } from './twoj-rok.js';
 import { przyciskTwojRok } from './rok.js';
 import { bezPlanu, wlaczony as dzialWlaczony } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
+import { renderTydzienNaDzis } from './twoj-tydzien.js';
 import { obliczXP, seriaAplikacji } from './postepy.js';
 
 export const tytul = 'Dziś';
@@ -388,6 +389,7 @@ export async function odswiez() {
   // „Twój rok” na Dziś w grudniu (bieżący rok).
   const r = Number(ymd().slice(0, 4));
   $('#dzis-twoj-rok').replaceChildren(data === ymd() && dostepny(r) && Number(ymd().slice(5, 7)) === 12 ? przyciskTwojRok(r) : '');
+  renderTydzienNaDzis($('#dzis-twoj-tydzien'), data);
   renderBol(dane);
   renderLeki(dane);
   renderEpizody(dane);
@@ -476,7 +478,7 @@ function renderLeki({ leki, przyjecia, epizody }) {
     const lek = lekPoId.get(p.medication_id);
     const ep = p.episode_id ? epizody.find((e) => e.id === p.episode_id) : null;
     const usun = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Usuń', 'aria-label': `Usuń przyjęcie ${lek?.name ?? ''} o ${hhmm(p.taken_at)}` }));
-    dwaDotkniecia(usun, () => db.usun('medication_intakes', p.id), 'Na pewno?');
+    dwaDotkniecia(usun, async () => toastCofnij('Usunięto przyjęcie.', await db.usunZCofnieciem([['medication_intakes', p.id]])), 'Na pewno?');
     return h('li', {},
       h('div', { class: 'lista__tresc' },
         h('p', { class: 'lista__tytul', text: `${hhmm(p.taken_at)} ${lek?.name ?? 'Usunięty lek'}` }),

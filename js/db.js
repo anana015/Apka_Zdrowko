@@ -174,6 +174,33 @@ export async function usun(tabela, id) {
   powiadom(tabela);
 }
 
+/**
+ * Usunięcie z możliwością cofnięcia (0.26.0): zapamiętuje rekordy razem z powiązanymi (logi, kamienie, przypięcia),
+ * usuwa je i zwraca funkcję, która wstawia je z powrotem (z nowym updated_at, więc trafią też na serwer).
+ * @param {[Tabela, string][]} lista pary [tabela, id] — usuwane po kolei
+ * @returns {Promise<() => Promise<void>>}
+ */
+export async function usunZCofnieciem(lista) {
+  /** @type {[Tabela, Record<string, any>][]} */ const kopia = [];
+  for (const [tabela, id] of lista) {
+    const r = await pobierz(tabela, id);
+    if (!r) continue;
+    kopia.push([tabela, r]);
+    for (const [t, kol] of POWIAZANIA[tabela] ?? []) {
+      for (const p of (await wszystkie(t)).filter((x) => x[kol] === id)) kopia.push([t, p]);
+    }
+  }
+  for (const [tabela, id] of lista) await usun(tabela, id);
+  return async () => {
+    const teraz = new Date().toISOString();
+    const tabele = [...new Set(kopia.map(([t]) => t))];
+    await transakcja([...tabele, 'outbox'], 'readwrite', (tx) => {
+      for (const [t, r] of kopia) { tx.objectStore(t).put({ ...r, updated_at: teraz }); doKolejki(tx, t, r.id, 'upsert', teraz); }
+    });
+    tabele.forEach(powiadom);
+  };
+}
+
 /** Dane celów i nawyków (ekrany Nawyki, Rok, Dziś). */
 export async function wczytajPostepy() {
   const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki, cytaty, wdziecznosc] = await Promise.all([

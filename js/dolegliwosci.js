@@ -4,7 +4,7 @@
  * „Zaczął się ból” zapisuje początek jednym dotknięciem; resztę uzupełnia się później.
  */
 import * as db from './db.js';
-import { $, h, toast, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen, uuid } from './utils.js';
+import { $, h, toast, toastCofnij, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen, uuid } from './utils.js';
 import { doDatetimeLocal, zDatetimeLocal, hhmm, ymd, czasNaDate, nazwaEpizodu, formatKrotki, parsujLiczbe, liczbaPL, czyBol } from './obliczenia.js';
 import { FLAGI, sprawdzEpizod, OBSZARY_RODZAJU, NAZWY_OBSZAROW, PROG_GORACZKI } from './flagi.js';
 import { TEMAT_RODZAJU } from './wiedza.js';
@@ -151,9 +151,9 @@ export function zainicjujEpizody() {
   form.addEventListener('submit', (e) => { e.preventDefault(); zapisz(); });
   resetUsun = dwaDotkniecia(/** @type {HTMLButtonElement} */ ($('#ep-usun')), async () => {
     if (!edytowany || edytowany.nowy) return;
-    await db.usun('symptom_episodes', edytowany.id);
+    const przywroc = await db.usunZCofnieciem([['symptom_episodes', edytowany.id]]);
     dialog().close();
-    toast('Usunięto dolegliwość.');
+    toastCofnij('Usunięto dolegliwość.', przywroc);
   }, 'Na pewno usunąć?');
 }
 

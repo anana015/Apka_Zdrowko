@@ -28,6 +28,7 @@ import { zainicjujSzukanie } from './szukaj.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
+import { wczytajPore } from './pory-roku.js';
 
 /** @type {Record<string, { init?: () => void, render: (p: URLSearchParams) => Promise<void>|void, odswiez?: () => Promise<void>|void, tytul: string }>} */
 const EKRANY = { dzis, nawyki, tydzien, rok, ksiazki, kolo, tablica, historia, wykresy, leki, badania, ustawienia, wiedza };
@@ -228,6 +229,7 @@ async function start() {
   }
   for (const el of $$('[data-zastrzezenie]')) el.textContent = ZASTRZEZENIE;
   zastosujMotyw((await db.meta('motyw', 'system')) ?? 'system');
+  wczytajPore();
   await wczytajTryb();
   zbudujPodnawigacje();
   poprawLinkiMenu();

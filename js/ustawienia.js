@@ -13,6 +13,7 @@ import { synchronizuj, usunDaneZSerwera } from './synchronizacja.js';
 import { ustawienia, zapiszTryb, zdarzeniaTrybu } from './tryb.js';
 import { formularzCoSledze, pytaniaNaStart } from './start.js';
 import { uruchomSamouczek } from './samouczek.js';
+import { zastosujPore, poraRoku, NAZWY_POR } from './pory-roku.js';
 import { stanKopii, wlaczKopie, wylaczKopie, zrobKopie, listaKopii, odczytajKopie, solKopii, MIN_HASLO, ILE_KOPII } from './kopie.js';
 
 export const tytul = 'Ustawienia';
@@ -44,6 +45,12 @@ export function init() {
       await db.ustawMeta('motyw', m);
     });
   }
+
+  $('#ust-pora').addEventListener('change', async (e) => {
+    const wl = /** @type {HTMLInputElement} */ (e.target).checked;
+    await db.ustawMeta('poraRoku', wl);
+    zastosujPore(wl);
+  });
 
   $('#ust-samouczek').addEventListener('click', () => uruchomSamouczek());
   $('#ust-ankieta').addEventListener('click', () => pytaniaNaStart({ wymus: true }));
@@ -124,6 +131,8 @@ export async function render() {
     ? ''
     : `To urządzenie używa strefy ${urz}. W tej wersji daty dni liczone są według strefy urządzenia.`;
   ustawRadio($('#ekran-ustawienia'), 'motyw', (await db.meta('motyw', 'system')) ?? 'system');
+  /** @type {HTMLInputElement} */ ($('#ust-pora')).checked = (await db.meta('poraRoku', true)) !== false;
+  $('#ust-pora-opis').textContent = `(teraz: ${NAZWY_POR[poraRoku()]} — delikatne tło i drobinki; bez ruchu przy „ogranicz ruch”)`;
 
   const tagi = await pobierzTagi();
   $('#ustawienia-tagi').replaceChildren(...(tagi.length ? tagi.map((t) => h('li', {},

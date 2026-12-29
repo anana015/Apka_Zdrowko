@@ -5,7 +5,7 @@
  * Przed zapisem: walidacja i podgląd (ryzyko błędnie wpisanej wartości).
  */
 import * as db from './db.js';
-import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, dwaDotkniecia } from './utils.js';
+import { $, h, toast, toastCofnij, bezPowtorzen, otworzDialog, pokazBlad, dwaDotkniecia } from './utils.js';
 import { ymd, formatKrotki, formatPelny, liczbaPL, parsujLiczbe, walidujWynik, rozdzielZnak, wartoscWyniku, pozaZakresemWyniku } from './obliczenia.js';
 import { wykresBadania } from './wykresy.js';
 import { initDokumenty, renderDokumenty, listaDokumentow, nazwaDokumentu, otworzDokument, wyslijPlik, moznaWyslac } from './dokumenty.js';
@@ -63,9 +63,9 @@ export function init() {
   form.addEventListener('submit', (e) => { e.preventDefault(); etapPodgladu ? zapiszRaz() : sprawdz(); });
   resetUsun = dwaDotkniecia(/** @type {HTMLButtonElement} */ ($('#bad-usun')), async () => {
     if (!edytowany) return;
-    await db.usun('lab_results', edytowany.id);
+    const przywroc = await db.usunZCofnieciem([['lab_results', edytowany.id]]);
     /** @type {HTMLDialogElement} */ ($('#dialog-badanie')).close();
-    toast('Usunięto wynik.');
+    toastCofnij('Usunięto wynik.', przywroc);
   }, 'Na pewno usunąć?');
 }
 

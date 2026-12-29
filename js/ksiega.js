@@ -8,7 +8,7 @@
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
 import { zmienStan, zdarzenia } from './czytanie.js';
-import { sekcjaCytatow, usunCytatyKsiazki } from './cytaty.js';
+import { sekcjaCytatow, usunKsiazke } from './cytaty.js';
 import { h, toast, bezPowtorzen, dwaDotkniecia } from './utils.js';
 import { wartosciNawyku } from './postepy.js';
 import { ustawWartosc } from './nawyki.js';
@@ -221,10 +221,7 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     const b = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly ksiega__usun', 'aria-label': `Usuń książkę: ${k.title}`, text: '🗑 Usuń' }));
     dwaDotkniecia(b, async () => {
       await zamknij(false);
-      await usunOkladke(k.cover_path);
-      await usunCytatyKsiazki(k.id);
-      await db.usun('books', k.id);
-      toast(`Usunięto: ${k.title}`);
+      await usunKsiazke(k, usunOkladke);
     }, 'Na pewno usunąć?');
     return b;
   }
@@ -275,6 +272,17 @@ export async function otworzKsiege(k, zrodlo, akcje) {
   if (lot) { ksiega.style.opacity = '0'; tlo.style.opacity = '0'; }
   document.body.append(scena);
   document.body.classList.add('bez-przewijania');
+  // Komputer (0.26.0): prawa strona zamiast przewijania dostaje kartki, jeśli jej treść się nie mieści.
+  // Sprawdzamy przy otwarciu, po doczytaniu cytatów i po rozwinięciu opisu albo cytatów — wtedy książka od razu
+  // przewraca się na kartkę z rozwiniętą treścią.
+  const kartkujGdyTrzeba = (/** @type {Element|null} */ rozwiniety = null) => {
+    if (waski || prawa.classList.contains('ksiega__strona--kartki') || prawa.scrollHeight <= prawa.clientHeight + 8) return;
+    const idzDo = stronicuj(prawa, null);
+    if (rozwiniety) requestAnimationFrame(() => idzDo(rozwiniety));
+  };
+  kartkujGdyTrzeba();
+  setTimeout(() => kartkujGdyTrzeba(), 700); // cytaty doczytują się chwilę później
+  if (!waski) prawa.addEventListener('toggle', (e) => { if (/** @type {HTMLDetailsElement} */ (e.target).open) kartkujGdyTrzeba(/** @type {Element} */ (e.target)); }, true);
   const powrot = /** @type {HTMLElement|null} */ (document.activeElement);
 
   // 1. Grzbiet wysuwa się z półki.
@@ -361,15 +369,16 @@ export function kartkujKafelek(kafelek) {
 /**
  * Dzieli prawą stronę otwartej książki na kartki (telefon): 1. tytuł, postęp i przyciski; 2. „Co zostało w Tobie?”
  * i historia; 3. cytaty; 4. opis i link. Każda kartka mieści się na ekranie; kolejna to przewrócenie kartki.
- * @param {HTMLElement} prawa @param {HTMLElement} lewa
+ * @param {HTMLElement} prawa @param {HTMLElement|null} lewa null na komputerze (lewa strona zostaje obok)
  */
 function stronicuj(prawa, lewa) {
+  // Komputer (0.26.0): lewa strona zostaje na miejscu, kartkujemy tylko prawą — gdy jej treść się nie mieści.
   const wez = (/** @type {string} */ sel) => /** @type {HTMLElement[]} */ ([...prawa.querySelectorAll(`:scope > ${sel}`)]);
   const opis = wez('.ksiega__opis');
   opis.forEach((d) => d.setAttribute('open', ''));
   const tresci = [
-    { nazwa: 'Książka', el: wez('.ksiega__tytul, .ksiega__autor, .ksiega__seria, .ksiega__przeczytana, .ksiega__postep, .ksiega__plusy, .ksiega__tempo, .ksiega__akcje') },
-    { nazwa: 'Co zostało w Tobie', el: [lewa, ...wez('.ksiega__historia')] },
+    { nazwa: 'Książka', el: wez(`.ksiega__tytul, .ksiega__autor, .ksiega__seria, .ksiega__przeczytana, .ksiega__postep, .ksiega__plusy, .ksiega__tempo, .ksiega__akcje${lewa ? '' : ', .ksiega__historia'}`) },
+    { nazwa: 'Co zostało w Tobie', el: lewa ? [lewa, ...wez('.ksiega__historia')] : [] },
     { nazwa: 'Cytaty', el: wez('.ksiega__cytaty-miejsce') },
     { nazwa: 'Opis', el: [...opis, ...wez('.ksiega__link, .ksiega__formularz-linku, form, .ksiega__dol-mobilny ~ *').filter((x) => !x.classList.contains('ksiega__dol-mobilny'))] },
   ].filter((x) => x.el.length);
@@ -392,9 +401,10 @@ function stronicuj(prawa, lewa) {
     wstecz.disabled = i === 0; dalej.disabled = i === kartki.length - 1;
     brzegL.hidden = i === 0; brzegP.hidden = i === kartki.length - 1;
   };
-  const idz = async (/** @type {number} */ kier) => {
-    const nowa = i + kier;
-    if (trwa || nowa < 0 || nowa >= kartki.length) return;
+  const idz = async (/** @type {number} */ kier, /** @type {number|null} */ cel = null) => {
+    const nowa = cel ?? i + kier;
+    if (cel != null) kier = Math.sign(cel - i) || 1;
+    if (trwa || nowa === i || nowa < 0 || nowa >= kartki.length) return;
     trwa = true;
     const stara = kartki[i], nastepna = kartki[nowa];
     nastepna.hidden = false;
@@ -423,4 +433,50 @@ function stronicuj(prawa, lewa) {
   });
   prawa.addEventListener('keydown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('input, textarea, select')) return; if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1); });
   pokaz();
+  requestAnimationFrame(rozbijDlugiOpis);
+
+  /**
+   * Długi opis nie przewija się w okienku, tylko przechodzi na kolejne kartki (0.26.0): akapity (a w razie potrzeby zdania)
+   * trafiają na następną kartkę, gdy ta się zapełni. Link i formularz zostają na ostatniej kartce opisu.
+   */
+  function rozbijDlugiOpis() {
+    const p = prawa.querySelector('.kartka-mobilna .ksiega__opis p');
+    const kartka = /** @type {HTMLElement|null} */ (p?.closest('.kartka-mobilna'));
+    if (!p || !kartka || !prawa.isConnected) return;
+    const ukryta = kartka.hidden;
+    kartka.hidden = false; kartka.style.visibility = ukryta ? 'hidden' : '';
+    const przepelniona = () => kartka.scrollHeight > kartka.clientHeight + 4;
+    if (!przepelniona()) { kartka.hidden = ukryta; kartka.style.visibility = ''; return; }
+    // Bez „lookbehind” w wyrażeniu — starsze Safari go nie znają.
+    const kawalki = ((p.textContent ?? '').match(/[\s\S]*?(?:\n\n|[.!?…]\s+|$)/g) ?? []).filter((x) => x.length);
+    const reszta = [...kartka.children].filter((e) => !e.contains(p) && e.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING);
+    reszta.forEach((e) => e.remove());
+    /** @type {HTMLElement[]} */ const nowe = [];
+    let biezaca = kartka, biezacyP = /** @type {HTMLElement} */ (p);
+    biezacyP.textContent = '';
+    for (const kawalek of kawalki) {
+      const przed = biezacyP.textContent;
+      biezacyP.textContent = przed + kawalek;
+      if (biezaca.scrollHeight > biezaca.clientHeight + 4 && przed.trim()) {
+        biezacyP.textContent = przed.trimEnd();
+        biezacyP = h('p', { class: 'ksiega__opis-ciag', text: kawalek.trimStart() });
+        biezaca = h('section', { class: 'kartka-mobilna' }, biezacyP);
+        biezaca.style.visibility = 'hidden';
+        stos.insertBefore(biezaca, brzegL);
+        nowe.push(biezaca);
+      }
+    }
+    biezaca.append(...reszta);
+    kartka.hidden = ukryta; kartka.style.visibility = '';
+    if (!nowe.length) return;
+    const j = kartki.indexOf(kartka);
+    nowe.forEach((k) => { k.hidden = true; k.style.visibility = ''; });
+    kartki.splice(j + 1, 0, ...nowe);
+    tresci.splice(j + 1, 0, ...nowe.map(() => ({ nazwa: `${tresci[j].nazwa} (ciąg dalszy)`, el: [] })));
+    kartki.forEach((k, x) => k.setAttribute('aria-label', `Strona ${x + 1} z ${kartki.length}: ${tresci[x].nazwa}`));
+    pokaz();
+  }
+
+  /** Przewraca na kartkę z danym elementem. @param {Element} el */
+  return (el) => { const j = kartki.findIndex((k) => k.contains(el)); if (j >= 0) idz(0, j); };
 }

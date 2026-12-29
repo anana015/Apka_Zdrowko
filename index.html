@@ -107,6 +107,7 @@
       <div class="dzis-kol dzis-kol--plan">
       <div id="dzis-poziom" class="pasek-poziomu"></div>
       <div id="dzis-twoj-rok"></div>
+      <div id="dzis-twoj-tydzien"></div>
 
       <div id="dzis-bol" class="strefa-bolu" data-el="dolegliwosci"></div>
 
@@ -273,6 +274,7 @@
       <div id="nawyki-poziom" class="pasek-poziomu"></div>
       <div id="nawyki-ogrod"></div>
       <p class="drobny">Odhaczasz je na ekranie Dziś. Jeden opuszczony dzień nie przerywa serii, dopiero dwa z rzędu.</p>
+      <div id="nawyki-gotowe"></div>
       <div id="nawyki-lista"></div>
     </section>
 
@@ -322,6 +324,7 @@
         <div id="rok-pozostale"></div>
         <div id="rok-porzucone"></div>
       </section>
+      <section class="sekcja piksele" id="rok-piksele" aria-labelledby="piksele-tytul" hidden></section>
       <section class="sekcja" aria-labelledby="rok-kwartaly-tytul">
         <h2 id="rok-kwartaly-tytul">Przeglądy kwartalne</h2>
         <div class="kwartaly" id="rok-kwartaly"></div>
@@ -585,6 +588,7 @@
           <input type="radio" name="motyw" id="motyw-ciemny" value="ciemny">
           <label for="motyw-ciemny">Ciemny</label>
         </fieldset>
+        <label class="opcja opcja--mala ust-pora"><input type="checkbox" id="ust-pora" checked> <span>Wygląd pory roku <span class="drobny" id="ust-pora-opis"></span></span></label>
       </section>
 
       <section class="sekcja" aria-labelledby="sledze-tytul">

@@ -2012,3 +2012,155 @@ button.chip:hover, button.chip:focus-visible { border-color: var(--noc); }
 /* .okladka (półka) ma stałe 4,5 × 6,5 rem; jawne wymiary wygrywały z inset: 0, więc w czasie lotu i otwierania
    widać było miniaturkę w rogu, a pod nią gotowe kartki. Teraz okładka zakrywa całą stronę i rośnie razem z książką. */
 .ksiega__okladka > .ksiega__front { width: auto; height: auto; inset: 0; margin: 0; }
+
+/* ---------- 0.26.0: Rok w pikselach ---------- */
+.piksele { --p-pusty: var(--powierzchnia-2); --p-roz-1: #B8481F; --p-roz-2: #E08B62; --p-roz-3: #CFC9D9; --p-roz-4: #9A80DA; --p-roz-5: #5A3DAE;
+  --p-sek-1: #A890E0; --p-sek-2: #8B6CD3; --p-sek-3: #6E4FC0; --p-sek-4: #5537A3; --p-sek-5: #3D2580; }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) .piksele { --p-roz-1: #E99A72; --p-roz-2: #A8512E; --p-roz-3: #4F4766; --p-roz-4: #6A4EC2; --p-roz-5: #BBA6EC;
+  --p-sek-1: #6A4EC2; --p-sek-2: #8669D2; --p-sek-3: #A287E0; --p-sek-4: #BEA8EC; --p-sek-5: #DACCF7; } }
+:root[data-motyw="ciemny"] .piksele { --p-roz-1: #E99A72; --p-roz-2: #A8512E; --p-roz-3: #4F4766; --p-roz-4: #6A4EC2; --p-roz-5: #BBA6EC;
+  --p-sek-1: #6A4EC2; --p-sek-2: #8669D2; --p-sek-3: #A287E0; --p-sek-4: #BEA8EC; --p-sek-5: #DACCF7; }
+.piksele__tryby { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; }
+.piksele__siatka { display: grid; grid-template-columns: 1.4rem repeat(12, minmax(0, 1fr)); gap: 2px; max-width: 34rem; }
+.piksele__mies, .piksele__nr { font-size: 0.68rem; color: var(--tekst-2); text-align: center; line-height: 1; align-self: center; }
+.piksele__mies { padding-bottom: 0.2rem; }
+.piksel { display: block; height: 0.85rem; border: 0; padding: 0; border-radius: 3px; background: var(--p-pusty); min-width: 0; }
+.piksel--brak { background: transparent; }
+.piksel--przyszly { opacity: 0.45; }
+button.piksel { cursor: pointer; position: relative; }
+button.piksel::after { content: ''; position: absolute; inset: -2px; }
+button.piksel:focus-visible { outline: 2px solid var(--noc); outline-offset: 1px; z-index: 1; }
+.piksel--dzis { box-shadow: 0 0 0 2px var(--tekst); }
+.piksele--roz .piksel--p1 { background: var(--p-roz-1); } .piksele--roz .piksel--p2 { background: var(--p-roz-2); }
+.piksele--roz .piksel--p3 { background: var(--p-roz-3); } .piksele--roz .piksel--p4 { background: var(--p-roz-4); }
+.piksele--roz .piksel--p5 { background: var(--p-roz-5); }
+.piksele--sek .piksel--p1 { background: var(--p-sek-1); } .piksele--sek .piksel--p2 { background: var(--p-sek-2); }
+.piksele--sek .piksel--p3 { background: var(--p-sek-3); } .piksele--sek .piksel--p4 { background: var(--p-sek-4); }
+.piksele--sek .piksel--p5 { background: var(--p-sek-5); }
+.piksele__legenda { list-style: none; padding: 0; margin: 0.75rem 0 0.25rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--tekst-2); }
+.piksele__legenda li { display: flex; align-items: center; gap: 0.35rem; }
+.piksele__legenda .piksel { width: 0.9rem; height: 0.9rem; }
+.piksele__info { min-height: 1.4em; }
+@media (min-width: 1024px) { .piksel { height: 1rem; } }
+
+/* ---------- 0.26.0: Twój tydzień ---------- */
+.twoj-tydzien-wejscie { display: grid; justify-items: end; }
+.twoj-tydzien-wejscie .twoj-rok-wejscie { margin-bottom: 0.25rem; }
+.twoj-rok-wejscie--tydzien { background: linear-gradient(135deg, #3E2F7A, #6A4FB6); }
+.twoj-tydzien-wejscie__ukryj { margin: 0 0 0.5rem; }
+
+/* ---------- 0.26.0: wygląd pory roku ---------- */
+.ust-pora { margin-top: 0.75rem; }
+body.pora--zima { --tlo-pora: radial-gradient(48rem 30rem at 50% -8%, rgb(214 230 255 / 0.75) 0%, transparent 62%); }
+body.pora--wiosna { --tlo-pora: radial-gradient(48rem 30rem at 85% -6%, rgb(255 214 232 / 0.7) 0%, transparent 60%); }
+body.pora--lato { --tlo-pora: radial-gradient(44rem 28rem at 90% -10%, rgb(255 228 160 / 0.7) 0%, transparent 60%); }
+body.pora--jesien { --tlo-pora: radial-gradient(48rem 30rem at 10% -8%, rgb(255 205 160 / 0.65) 0%, transparent 60%); }
+:root[data-motyw="ciemny"] body[class*="pora--"] { --tlo-pora: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-motyw="jasny"]) body[class*="pora--"] { --tlo-pora: none; } }
+body[class*="pora--"] { background-image: var(--tlo-pora, none), var(--tlo-obraz); }
+.pora-roku { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: -1; }
+.pora-roku__drobinka { position: absolute; top: -2rem; left: var(--x); font-size: var(--rozmiar); line-height: 1; opacity: 0.7; will-change: transform;
+  animation: pora-spada var(--czas) linear var(--opoznienie) infinite; }
+.pora-roku--zima .pora-roku__drobinka { color: #9DB8E8; }
+.pora-roku--lato .pora-roku__drobinka { color: #E8B54A; animation-name: pora-unosi; top: auto; bottom: -2rem; }
+.pora-roku--wiosna .pora-roku__drobinka, .pora-roku--jesien .pora-roku__drobinka { opacity: 0.45; }
+:root[data-motyw="ciemny"] .pora-roku--zima .pora-roku__drobinka { color: #C9D8F5; }
+@keyframes pora-spada { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(var(--dryf), 110vh) rotate(320deg); } }
+@keyframes pora-unosi { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.6; } 85% { opacity: 0.4; } 100% { transform: translate(var(--dryf), -110vh); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pora-roku__drobinka { animation: none; top: calc(var(--rozmiar) * 8 + 4vh); opacity: 0.25; }
+  .pora-roku--lato .pora-roku__drobinka { bottom: auto; }
+}
+@media print { .pora-roku { display: none; } }
+
+/* ---------- 0.26.0: kartki prawej strony na komputerze ---------- */
+.ksiega-scena:not(.ksiega-scena--waska) .kartka-mobilna { border-radius: 0 10px 0 0; padding: 1.75rem 1.75rem 1rem; }
+.ksiega-scena:not(.ksiega-scena--waska) .kartki-nav { border-radius: 0 0 10px 0; }
+.ksiega-scena:not(.ksiega-scena--waska) .kartki-brzeg--lewy { display: none; }
+
+/* ---------- 0.26.0: 16 nowych scen nawyków ---------- */
+.sc-bieznia, .sc-trawa { stroke: #C9A27E; stroke-width: 2; stroke-linecap: round; } .sc-trawa { stroke: #6CC283; }
+.sc-slupek { stroke: #8A8299; stroke-width: 1.6; } .sc-meta { fill: none; stroke: #E5484D; stroke-width: 2; stroke-linecap: round; }
+.sc-biegacz { fill: none; stroke: #4B3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .sc-biegacz circle { fill: #4B3F6B; }
+.sc-boja { fill: #8A8299; opacity: 0.25; } .sc-boja--jest { fill: #E5484D; opacity: 1; }
+.sc-plywak { fill: #F2A27A; } .sc-ramie { fill: none; stroke: #F2A27A; stroke-width: 3; stroke-linecap: round; }
+.sc-fala { fill: none; stroke: #4A90D9; stroke-width: 2.2; stroke-linecap: round; } .sc-fala--2 { stroke: #8EC5FF; } .sc-krople { fill: #8EC5FF; }
+.sc-tancerka circle { fill: #4B3F6B; } .sc-sukienka { fill: #E07FA8; } .sc-konczyny { fill: none; stroke: #4B3F6B; stroke-width: 2; stroke-linecap: round; }
+.sc-nuta { fill: #9C7AD9; font: 700 10px sans-serif; }
+.sc-smycz { fill: none; stroke: #E5484D; stroke-width: 1.6; } .sc-pies-cialo { fill: #C8936A; } .sc-pies-ucho { fill: #8A5A35; } .sc-pies-nos { fill: #2B2340; }
+.sc-pies-nogi, .sc-pies-ogon { fill: none; stroke: #C8936A; stroke-width: 3; stroke-linecap: round; } .sc-lapka { fill: #8A8299; opacity: 0.6; }
+.sc-okno-niebo { fill: color-mix(in oklch, #FFD3A0 calc(var(--u, 0) * 100%), #3A3078); }
+.sc-parapet { fill: #F3E3C7; } .sc-szprosy { stroke: #F3E3C7; stroke-width: 1.6; }
+.sc-budzik circle { fill: #E5484D; } .sc-budzik .sc-dzwonek { fill: #C9303A; } .sc-wskazowki { fill: none; stroke: #FFFFFF; stroke-width: 1.6; stroke-linecap: round; }
+.sc-podkladka { fill: #E8C77A; } .sc-klips { fill: #8A8299; } .sc-pole { fill: #FFFFFF; stroke: #8A5A35; stroke-width: 1; }
+.sc-linia-planu { stroke: #FFF9EC; stroke-width: 2; stroke-linecap: round; } .sc-ptaszek { fill: none; stroke: #2E7D5B; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sc-punkt--zrobiony .sc-linia-planu { opacity: 0.55; }
+.sc-papierek { fill: #F48FB1; } .sc-cukierek-srodek { fill: #E07FA8; } .sc-jablko-owoc { fill: #E5484D; } .sc-jablko-ogonek { fill: none; stroke: #8A5A35; stroke-width: 1.4; }
+.sc-kieliszek, .sc-szklanka { fill: rgb(230 242 250 / 0.6); stroke: #8A8299; stroke-width: 1.4; stroke-linejoin: round; } .sc-wino { fill: #9B2C4A; }
+.sc-woda-szklanka { fill: #8EC5FF; opacity: 0.8; } .sc-cytryna circle { fill: #F7DC5A; stroke: #E8B54A; stroke-width: 1; } .sc-cytryna path { stroke: #FFF6C8; stroke-width: 0.8; } .sc-babelek { fill: #FFFFFF; }
+.sc-popielniczka { fill: #B8B2C6; } .sc-papieros { fill: #FFFFFF; stroke: #C9C3D3; stroke-width: 0.6; } .sc-zar { fill: #F2A23A; } .sc-dym { fill: none; stroke: #B8B2C6; stroke-width: 1.4; stroke-linecap: round; opacity: 0.7; }
+.sc-wieczko rect { fill: #9C7AD9; } .sc-sloik { fill: #F6E9F4; stroke: #D6C3E6; stroke-width: 1.2; } .sc-etykieta { fill: #E6DCF8; }
+.sc-zab { fill: #FFFFFF; stroke: #C9C3D3; stroke-width: 1.4; } .sc-blysk--zab { fill: #8EC5FF; } .sc-szczoteczka-raczka { fill: #4A90D9; } .sc-szczoteczka-wlosie { fill: #E6F2FA; stroke: #8EC5FF; stroke-width: 0.8; }
+.sc-dymek { fill: #E6DCF8; stroke: #9C7AD9; stroke-width: 1.2; } .sc-dymek--2 { fill: #FBE3EC; stroke: #E07FA8; } .sc-kropki-dymka { stroke: #6B4F9E; stroke-width: 2.6; stroke-linecap: round; } .sc-serce { fill: #E5484D; }
+.sc-chmura { fill: #FFFFFF; stroke: #C9D8F5; stroke-width: 1; } .sc-pien { stroke: #8A5A35; stroke-width: 3; stroke-linecap: round; } .sc-korona { fill: #4F9A62; }
+.sc-swinka { fill: #F4A7C7; stroke: #E07FA8; stroke-width: 1.2; } .sc-swinka path { fill: #F4A7C7; stroke-linecap: round; stroke-width: 3; } .sc-ryjek { fill: #E98DB4; } .sc-szczelina { fill: #8A5A35; stroke: none; } .sc-oko { fill: #2B2340; stroke: none; }
+.sc-moneta { fill: #F7C948; stroke: #C08A2E; stroke-width: 1; } .sc-moneta-znak { stroke: #C08A2E; stroke-width: 1.4; } .sc-moneta-spada { opacity: 0; }
+.sc-palak { fill: none; stroke: #4B3F6B; stroke-width: 3; stroke-linecap: round; } .sc-nauszka { fill: #9C7AD9; } .sc-fala-dzwieku { fill: none; stroke: #E07FA8; stroke-width: 1.8; stroke-linecap: round; }
+.sc-szalik { fill: #E5484D; } .sc-pasek-szalika { stroke: #FFE3C2; stroke-width: 1.6; } .sc-klebek circle { fill: #9C7AD9; } .sc-klebek path { fill: none; stroke: #6B4F9E; stroke-width: 1; } .sc-druty { stroke: #C9A27E; stroke-width: 2; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .scena--podcast.scena--gotowa .sc-fala-dzwieku { animation: sc-fala 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 0.3s); }
+  .scena--taniec.scena--gotowa .sc-nuta { animation: sc-nuta 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.6s); }
+  .nawyk--pop .scena--bieganie .sc-biegacz { animation: sc-bieg 0.35s ease-in-out 3; }
+  .nawyk--pop .scena--bieganie .sc-iskry { animation: sc-blysk 0.6s ease-out both; }
+  .nawyk--pop .scena--plywanie .sc-ramie { animation: sc-mach 0.6s ease-in-out 2; transform-origin: 0% 100%; }
+  .nawyk--pop .scena--plywanie .sc-krople { animation: sc-blysk 0.6s ease-out both; }
+  .nawyk--pop .scena--taniec .sc-tancerka { animation: sc-piruet 0.9s cubic-bezier(0.4, 0, 0.3, 1); transform-origin: 50% 50%; }
+  .nawyk--pop .scena--pies .sc-pies-ogon { animation: sc-merda 0.25s ease-in-out 6 alternate; transform-origin: 100% 100%; }
+  .nawyk--pop .scena--pies .sc-piesek { animation: sc-podskok 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .nawyk--pop .scena--wstawanie .sc-budzik { animation: sc-dzwoni 0.12s linear 6 alternate; transform-origin: 50% 80%; }
+  .nawyk--pop .scena--wstawanie .sc-slonce { animation: sc-wschod 1s cubic-bezier(0.3, 1.3, 0.5, 1); }
+  .nawyk--pop .scena--planowanie .sc-punkt--zrobiony:last-of-type .sc-ptaszek, .nawyk--pop .scena--planowanie .sc-ptaszek { animation: sc-stempel 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .nawyk--pop .scena--slodycze .sc-jablko { animation: sc-wpada 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .nawyk--pop .scena--alkohol .sc-cytryna { animation: sc-wpada 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .nawyk--pop .scena--papierosy .sc-kielek { animation: sc-rosnie 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; transform-origin: 50% 100%; }
+  .nawyk--pop .scena--krem .sc-wieczko { animation: sc-podnies 0.8s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .nawyk--pop .scena--krem .sc-blysk, .nawyk--pop .scena--zeby .sc-blysk { animation: sc-blysk 0.7s ease-out both; }
+  .nawyk--pop .scena--zeby .sc-szczoteczka { animation: sc-szczotkuje 0.15s linear 6 alternate; }
+  .nawyk--pop .scena--kontakt .sc-serce { animation: sc-serce 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) both; transform-origin: center; }
+  .nawyk--pop .scena--powietrze .sc-korona { animation: sc-kolys 0.9s ease-in-out 2; transform-origin: 50% 100%; }
+  .nawyk--pop .scena--powietrze .sc-slonce { animation: sc-zapal 0.8s ease; }
+  .nawyk--pop .scena--oszczedzanie .sc-moneta-spada { animation: sc-moneta 0.8s cubic-bezier(0.5, 0, 0.7, 1.2); }
+  .nawyk--pop .scena--podcast .sc-fala-dzwieku { animation: sc-fala 0.8s ease-out 2; animation-delay: calc(var(--i) * 0.12s); }
+  .nawyk--pop .scena--robotki .sc-klebek { animation: sc-obrot 0.9s ease-in-out; transform-origin: center; }
+}
+@keyframes sc-bieg { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes sc-mach { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+@keyframes sc-piruet { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+@keyframes sc-merda { from { transform: rotate(-12deg); } to { transform: rotate(18deg); } }
+@keyframes sc-podskok { 0% { transform: translateY(0); } 40% { transform: translateY(-5px); } 100% { transform: translateY(0); } }
+@keyframes sc-dzwoni { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+@keyframes sc-szczotkuje { from { transform: translateX(-2px); } to { transform: translateX(3px); } }
+@keyframes sc-serce { 0% { transform: scale(0); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes sc-kolys { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 70% { transform: rotate(5deg); } }
+@keyframes sc-moneta { 0% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; transform: translateY(14px) scaleX(0.6); } 100% { opacity: 0; transform: translateY(15px) scaleX(0.3); } }
+@keyframes sc-fala { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.25); } }
+@keyframes sc-nuta { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-4px); opacity: 0.6; } }
+
+/* ---------- 0.26.0: gotowe nawyki z animacją ---------- */
+.gotowe-sekcja { margin: 0.75rem 0 1rem; }
+.gotowe-sekcja > summary { cursor: pointer; }
+.gotowe__grupa { margin-top: 0.75rem; }
+.gotowe__tytul { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tekst-2); margin: 0 0 0.4rem; }
+.gotowe__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: 0.5rem; }
+.gotowy { position: relative; width: 100%; min-height: 6.5rem; display: grid; justify-items: center; align-content: center; gap: 0.35rem; padding: 0.6rem 0.4rem;
+  border: 1px solid var(--linia, #E2DAF0); border-radius: var(--r-sredni, 14px); background: var(--powierzchnia-pelna); color: var(--tekst); font: inherit; font-size: 0.8rem; line-height: 1.2; text-align: center; cursor: pointer; }
+.gotowy:hover { border-color: var(--noc); }
+.gotowy .scena { width: 2.9rem; height: 2.9rem; }
+.gotowy__emoji { font-size: 2rem; line-height: 2.9rem; }
+.gotowy--masz { opacity: 0.7; }
+.gotowy__masz { position: absolute; top: 0.3rem; right: 0.4rem; font-weight: 800; color: #2E7D5B; }
+.naw-gotowe { margin: 0.25rem 0 1rem; }
+.dialog--gotowe .gotowe__lista { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); }
+@media (prefers-reduced-motion: no-preference) { .gotowy:hover .scena, .gotowy:focus-visible .scena { animation: sc-podskok 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); } }
+.kartka-mobilna .ksiega__opis p, .ksiega__opis-ciag { max-height: none; overflow: visible; }
+.ksiega__opis-ciag { white-space: pre-line; font-size: 0.9375rem; line-height: 1.55; color: #3F3655; margin-top: 0; }

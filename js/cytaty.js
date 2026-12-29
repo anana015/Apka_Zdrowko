@@ -5,13 +5,18 @@
  * w otwartej książce, a jeden „cytat dnia” na ekranie Dziś.
  */
 import * as db from './db.js';
-import { h, toast, dwaDotkniecia } from './utils.js';
+import { h, toast, toastCofnij, dwaDotkniecia } from './utils.js';
 import { okno, zamknijOkno } from './okno.js';
 import { hashuj } from './ksiega.js';
 
-/** Usuwa cytaty książki (przy usuwaniu książki; na serwerze robi to klucz obcy). @param {string} bookId */
-export async function usunCytatyKsiazki(bookId) {
-  for (const c of await cytatyKsiazki(bookId)) await db.usun('book_quotes', c.id);
+/**
+ * Usunięcie książki z cytatami i „Cofnij” (0.26.0). Okładka w chmurze znika dopiero, gdy minie czas na cofnięcie.
+ * @param {Record<string, any>} k @param {(sciezka: string|null|undefined) => any} usunOkladke
+ */
+export async function usunKsiazke(k, usunOkladke) {
+  const cytaty = await cytatyKsiazki(k.id);
+  const przywroc = await db.usunZCofnieciem([...cytaty.map((c) => /** @type {[any, string]} */ (['book_quotes', c.id])), ['books', k.id]]);
+  toastCofnij(`Usunięto: ${k.title}`, przywroc, { poCzasie: () => usunOkladke(k.cover_path) });
 }
 
 /** Cytaty książki, od najnowszego. @param {string} bookId */
@@ -54,7 +59,7 @@ export function otworzCytat(ksiazka, c = null, poZapisie) {
     }
   });
   const usun = c ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-niebezpieczny', text: 'Usuń' })) : null;
-  if (c && usun) dwaDotkniecia(usun, async () => { await db.usun('book_quotes', c.id); zamknijOkno(); toast('Usunięto cytat.'); poZapisie?.(); }, 'Na pewno usunąć?');
+  if (c && usun) dwaDotkniecia(usun, async () => { const przywroc = await db.usunZCofnieciem([['book_quotes', c.id]]); zamknijOkno(); poZapisie?.(); toastCofnij('Usunięto cytat.', przywroc, { poCofnieciu: poZapisie }); }, 'Na pewno usunąć?');
   okno(c ? 'Cytat' : `Cytat z „${ksiazka.title}”`, [
     blad,
     h('div', { class: 'pole' }, h('label', { for: 'cyt-tekst', text: 'Cytat' }), tekst),

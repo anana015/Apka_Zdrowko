@@ -5,7 +5,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
+import { $, h, s, toast, toastCofnij, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP, odpuszczone, odpuszczonyWTygodniu } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
 import { plynnie, dymekXP, dzbanek, rozblysk, konfetti } from './animacje.js';
@@ -37,6 +37,7 @@ import { rysujOgrod, zaplanujPodlewanie, zaplanujOpadanie, zaplanujRozkwit } fro
 import { kartkujKafelek, nawykCzytania, ustawStrone } from './ksiega.js';
 import { okno, zamknijOkno } from './okno.js';
 import { rodzajSceny, scenaNawyku, SCENY } from './sceny-nawykow.js';
+import { galeriaGotowych, WSZYSTKIE } from './katalog-nawykow.js';
 
 /** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
 let ostatnioDotkniety = '';
@@ -306,10 +307,10 @@ export async function render() {
   const aktywne = dane.nawyki.filter((n) => n.active !== false).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const wstrzymane = dane.nawyki.filter((n) => n.active === false);
   const lista = $('#nawyki-lista');
+  renderGotowe(dane.nawyki);
   if (!dane.nawyki.length) {
     lista.replaceChildren(h('div', { class: 'pusty' },
-      h('p', { text: 'Zacznij od jednego, małego nawyku. Łatwiej utrzymać jeden niż pięć naraz.' }),
-      h('div', { class: 'szablony' }, SZABLONY.map((s) => h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: `${s.icon} ${s.name}`, on: { click: () => otworzEdycje(null, s) } })))));
+      h('p', { text: 'Zacznij od jednego, małego nawyku. Łatwiej utrzymać jeden niż pięć naraz. Wybierz z gotowych powyżej albo dodaj własny.' })));
     return;
   }
   const wiersz = (/** @type {any} */ n) => {
@@ -354,6 +355,23 @@ function dzienAutomatyzmu(n, dzis) {
 
 // ---------- Okno edycji ----------
 /** @type {HTMLDialogElement|null} */ let dialog = null;
+
+/** Sekcja „Gotowe nawyki z animacją” na ekranie Nawyki (0.26.0); otwarta, dopóki nie masz żadnego nawyku. @param {any[]} nawyki */
+function renderGotowe(nawyki) {
+  const miejsce = $('#nawyki-gotowe');
+  const otwarte = miejsce.querySelector('details')?.open ?? !nawyki.length;
+  miejsce.replaceChildren(h('details', { class: 'rozwijane gotowe-sekcja', open: otwarte },
+    h('summary', {}, h('strong', { text: `🎬 Gotowe nawyki z animacją (${WSZYSTKIE.length})` }), h('span', { class: 'drobny', text: ' — dotknij, aby dodać' })),
+    galeriaGotowych((sz) => otworzEdycje(null, sz), nawyki)));
+}
+
+/** Okno z galerią gotowych nawyków (z formularza „Nowy nawyk”). */
+async function otworzGotowe() {
+  dialog?.close();
+  const nawyki = await db.wszystkie('habits');
+  okno('Gotowe nawyki z animacją', [h('p', { class: 'drobny', text: 'Wybierz nawyk — formularz wypełni się sam, a cel i częstotliwość możesz zmienić.' }),
+    galeriaGotowych((sz) => { zamknijOkno(); otworzEdycje(null, sz); }, nawyki)], null, { klasa: 'dialog--gotowe' });
+}
 
 /** @param {any|null} n @param {Record<string, any>} [szablon] */
 export async function otworzEdycje(n, szablon) {
@@ -407,15 +425,14 @@ export async function otworzEdycje(n, szablon) {
   });
 
   const usunBtn = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń nawyk' }));
-  if (n) dwaDotkniecia(usunBtn, async () => { await db.usun('habits', n.id); /** @type {HTMLDialogElement} */ (dialog).close(); toast('Nawyk usunięty razem z historią.'); }, 'Usunąć z całą historią?');
+  if (n) dwaDotkniecia(usunBtn, async () => { const przywroc = await db.usunZCofnieciem([['habits', n.id]]); /** @type {HTMLDialogElement} */ (dialog).close(); toastCofnij('Nawyk usunięty razem z historią.', przywroc); }, 'Usunąć z całą historią?');
 
   dialog = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'dialog', 'aria-labelledby': 'naw-tytul' },
     h('form', { class: 'dialog__tresc', novalidate: true, on: { submit: (/** @type {Event} */ e) => { e.preventDefault(); zapisz(); } } },
       h('div', { class: 'dialog__naglowek' }, h('h2', { id: 'naw-tytul', text: n ? 'Edytuj nawyk' : 'Nowy nawyk' }),
         h('button', { type: 'button', class: 'przycisk-ikona', 'data-zamknij': '', 'aria-label': 'Zamknij', text: '✕' })),
-      n ? null : h('div', { class: 'szablony' }, SZABLONY.map((s) => h('button', {
-        type: 'button', class: 'btn btn-drugorzedny btn-maly', text: `${s.icon} ${s.name}`, on: { click: () => otworzEdycje(null, s) },
-      }))),
+      n || szablon ? null : h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly naw-gotowe', text: `🎬 Wybierz z gotowych nawyków z animacją (${WSZYSTKIE.length})`,
+        on: { click: () => otworzGotowe() } }),
       h('div', { class: 'pola-2 pola-2--nazwa' }, pole('naw-ikona', 'Ikona', ikonaPole), pole('naw-nazwa', 'Nazwa', nazwa)),
       h('div', { class: 'pola-2' }, pole('naw-typ', 'Jak często', typ), pole('naw-kolor', 'Kolor', kolor)),
       dni, razyPole,

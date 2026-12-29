@@ -29,6 +29,7 @@ const ROZDZIALY = {
     { ekran: 'dzis', sel: '#ekran-dzis .naglowek-dnia', tytul: 'Twój dzień', tekst: 'Ekran Dziś zbiera wszystko na dziś. Strzałkami cofniesz się do wczoraj, jeśli chcesz coś uzupełnić.' },
     { ekran: 'dzis', sel: '#dzis-poziom', tytul: 'Poziom i roślinka', tekst: 'Za nawyki, zadania, książki i cele dostajesz punkty XP. Dotknij poziomu, żeby zobaczyć swoją roślinkę i jak będzie rosła.', warunek: () => !bezPlanu() },
     { ekran: 'dzis', sel: '#dzis-twoj-rok .twoj-rok-wejscie', tytul: 'Twój rok', tekst: 'W grudniu tu czeka podsumowanie roku w kartach. Każdą kartę możesz zapisać jako obrazek.' },
+    { ekran: 'dzis', sel: '#dzis-twoj-tydzien .twoj-rok-wejscie', tytul: 'Twój tydzień', tekst: 'W niedzielę i poniedziałek tu czeka krótkie podsumowanie tygodnia. W Tygodniu otworzysz je dla każdego tygodnia.' },
     { ekran: 'dzis', sel: '.sekcja--nawyki-dnia', tytul: 'Nawyki na dziś', tekst: 'Dotknij nawyku, żeby go odhaczyć. Nawyki z liczbą (np. strony, szklanki wody) mają przyciski + i −. Raz w tygodniu możesz „Odpuść dziś” bez utraty serii.', warunek: dz('nawyki') },
     { ekran: 'dzis', sel: '.sekcja--kolo-karta', tytul: 'Nowy kwartał', tekst: 'Na początku kwartału przypomnę o kole życia. „Później” chowa kartę do następnego kwartału.', warunek: dz('kolo') },
     { ekran: 'dzis', sel: '.sekcja--cytat', tytul: 'Cytat dnia', tekst: 'Codziennie jeden z cytatów zapisanych w Twoich książkach.', warunek: dz('ksiazki') },
@@ -43,6 +44,7 @@ const ROZDZIALY = {
   ],
   nawyki: [
     { ekran: 'nawyki', sel: '#nawyki-dodaj', tytul: 'Nowy nawyk', tekst: 'Dodaj nawyk: codziennie, kilka razy w tygodniu albo w wybrane dni. Może mieć liczbę, np. 8 szklanek wody.' },
+    { ekran: 'nawyki', sel: '#nawyki-gotowe', tytul: 'Gotowe nawyki z animacją', tekst: 'Ponad 30 gotowych nawyków, każdy z własną animacją na ekranie Dziś. Dotknij, a formularz wypełni się sam.' },
     { ekran: 'nawyki', sel: '#nawyki-ogrod', tytul: 'Twój ogród', tekst: 'Każdy nawyk to roślina. Rośnie, gdy go wykonujesz. Ogród zmienia się z porą dnia, pogodą i porą roku.' },
     { ekran: 'nawyki', sel: '#nawyki-lista', tytul: 'Lista nawyków', tekst: 'Seria, skuteczność z 30 dni i kalendarz. Dotknij nawyku, żeby go zmienić albo zarchiwizować.' },
   ],
@@ -56,6 +58,7 @@ const ROZDZIALY = {
     { ekran: 'rok', sel: '#rok-podsumowanie .twoj-rok-wejscie', tytul: 'Twój rok', tekst: 'Podsumowanie roku w kartach. Za poprzednie lata dostępne zawsze: przełącz rok strzałkami u góry.' },
     { ekran: 'rok', sel: '#rok-dodaj-cel', tytul: 'Cele na rok', tekst: 'Wybierz 3 najważniejsze cele. Postęp liczy się sam: z kamieni milowych, nawyków, książek albo danych o zdrowiu.' },
     { ekran: 'rok', sel: '#rok-os', tytul: 'Oś czasu', tekst: 'Projekty i kamienie milowe na tle roku. Osiągnięty kamień zatyka flagę.' },
+    { ekran: 'rok', sel: '#rok-piksele', tytul: 'Rok w pikselach', tekst: 'Każdy dzień roku jako kratka w kolorze nastroju, energii, snu albo nawyków. Dotknij kratki, żeby zobaczyć ten dzień.' },
     { ekran: 'rok', sel: '#rok-kwartaly', tytul: 'Przeglądy kwartalne', tekst: 'Raz na kwartał krótkie podsumowanie: co działa i co zmienić.' },
   ],
   tablica: [

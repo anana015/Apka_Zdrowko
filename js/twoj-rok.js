@@ -17,12 +17,12 @@ import { bezRuchu, konfetti } from './animacje.js';
 /** Czy podsumowanie roku jest już dostępne. @param {number} rok @param {string} [dzis] */
 export const dostepny = (rok, dzis = ymd()) => rok < Number(dzis.slice(0, 4)) || (rok === Number(dzis.slice(0, 4)) && Number(dzis.slice(5, 7)) === 12);
 
-const tys = (/** @type {number} */ x) => Math.round(x).toLocaleString('pl-PL');
+export const tys = (/** @type {number} */ x) => Math.round(x).toLocaleString('pl-PL');
 const wRoku = (/** @type {any} */ x, /** @type {number} */ rok) => String(x ?? '').startsWith(String(rok));
-const odm = (/** @type {number} */ n, /** @type {[string, string, string]} */ [j, m, w]) => (n === 1 ? j : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? m : w);
+export const odm = (/** @type {number} */ n, /** @type {[string, string, string]} */ [j, m, w]) => (n === 1 ? j : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? m : w);
 
 /** Dane do policzenia XP do końca dnia `d` (włącznie). @param {any} p @param {string} d */
-function doDnia(p, d) {
+export function doDnia(p, d) {
   const dataZ = (/** @type {any} */ t) => (t ? ymd(new Date(t)) : null);
   return {
     ...p,
@@ -167,8 +167,8 @@ function wiersze(c, t, szer) {
   return w;
 }
 
-/** Karta jako obrazek PNG 1080 × 1350 (rysowana na płótnie, bez zewnętrznych bibliotek). @param {Karta} k @param {number} rok */
-export async function obrazekKarty(k, rok) {
+/** Karta jako obrazek PNG 1080 × 1350 (rysowana na płótnie, bez zewnętrznych bibliotek). @param {Karta} k @param {string} stopka np. „Mój rok · 2026” */
+export async function obrazekKarty(k, stopka) {
   const [od, doKol, kolor, akcent] = MOTYWY[k.motyw] ?? MOTYWY.noc;
   const W = 1080, H = 1350, M = 96;
   const p = document.createElement('canvas');
@@ -213,7 +213,7 @@ export async function obrazekKarty(k, rok) {
   c.font = `500 40px ${bez}`; c.fillStyle = kolor;
   for (const linia of k.linie) for (const l of wiersze(c, linia, W - 2 * M - (k.roslina != null ? 340 : 0))) { if (y > H - M - 60) break; c.fillText(l, M, y); y += 56; }
   c.globalAlpha = 0.75; c.font = `600 30px ${bez}`; c.fillStyle = kolor;
-  c.fillText(`Mój rok · ${rok}`, M, H - M + 20);
+  c.fillText(stopka, M, H - M + 20);
   c.globalAlpha = 1;
   return /** @type {Promise<Blob>} */ (new Promise((r, e) => p.toBlob((b) => (b ? r(b) : e(new Error('Nie udało się zapisać obrazka.'))), 'image/png')));
 }
@@ -231,8 +231,8 @@ async function zapiszObrazek(blob, nazwa) {
   toast('Zapisano obrazek.');
 }
 
-/** Karta na ekranie. @param {Karta} k @param {number} rok @param {number} i @param {number} ile */
-function kartaEl(k, rok, i, ile) {
+/** Karta na ekranie. @param {Karta} k @param {{ stopka: string, plik: string }} o @param {number} i @param {number} ile */
+function kartaEl(k, o, i, ile) {
   const [od, doKol, kolor, akcent] = MOTYWY[k.motyw] ?? MOTYWY.noc;
   const el = h('section', { class: `rok-karta rok-karta--${k.id}${k.cytat ? ' rok-karta--cytat' : ''}`, 'aria-roledescription': 'karta', 'aria-label': `${i + 1} z ${ile}: ${k.nad}` },
     h('p', { class: 'rok-karta__nad', text: k.nad }),
@@ -245,7 +245,7 @@ function kartaEl(k, rok, i, ile) {
         on: { click: async (/** @type {Event} */ e) => {
           const b = /** @type {HTMLButtonElement} */ (e.currentTarget);
           b.disabled = true;
-          try { await zapiszObrazek(await obrazekKarty(k, rok), `moj-rok-${rok}-${k.id}.png`); } catch (err) { toast(/** @type {Error} */ (err).message); } finally { b.disabled = false; }
+          try { await zapiszObrazek(await obrazekKarty(k, o.stopka), `${o.plik}-${k.id}.png`); } catch (err) { toast(/** @type {Error} */ (err).message); } finally { b.disabled = false; }
         } } }));
   el.style.setProperty('--od', od); el.style.setProperty('--do', doKol); el.style.setProperty('--kolor', kolor); el.style.setProperty('--akcent', akcent);
   return el;
@@ -253,13 +253,21 @@ function kartaEl(k, rok, i, ile) {
 
 /** Otwiera „Twój rok”. @param {number} rok */
 export async function otworzTwojRok(rok) {
-  const karty = await kartyRoku(rok);
-  const tasma = h('div', { class: 'rok-karty', tabindex: 0, 'aria-label': `Twój rok ${rok}, karty do przewijania` }, ...karty.map((k, i) => kartaEl(k, rok, i, karty.length)));
+  otworzKarty({ tytul: `Twój rok ${rok}`, karty: await kartyRoku(rok), stopka: `Mój rok · ${rok}`, plik: `moj-rok-${rok}`, konfetti: true });
+}
+
+/**
+ * Okno z kartami do przewijania (Twój rok, Twój tydzień).
+ * @param {{ tytul: string, karty: Karta[], stopka: string, plik: string, konfetti?: boolean }} o
+ */
+export function otworzKarty(o) {
+  const { karty, tytul } = o;
+  const tasma = h('div', { class: 'rok-karty', tabindex: 0, 'aria-label': `${tytul}, karty do przewijania` }, ...karty.map((k, i) => kartaEl(k, o, i, karty.length)));
   const kropki = h('div', { class: 'rok-kropki', 'aria-hidden': 'true' }, ...karty.map(() => h('span')));
   const wstecz = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Wstecz' }));
   const dalej = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: 'Dalej' }));
-  const d = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'twoj-rok', 'aria-label': `Twój rok ${rok}` },
-    h('div', { class: 'twoj-rok__gora' }, h('h2', { class: 'twoj-rok__tytul', text: `Twój rok ${rok}` }),
+  const d = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'twoj-rok', 'aria-label': tytul },
+    h('div', { class: 'twoj-rok__gora' }, h('h2', { class: 'twoj-rok__tytul', text: tytul }),
       h('button', { type: 'button', class: 'przycisk-ikona', 'aria-label': 'Zamknij', text: '✕', on: { click: () => d.close() } })),
     tasma, h('div', { class: 'twoj-rok__dol' }, wstecz, kropki, dalej)));
   let i = 0;
@@ -279,5 +287,5 @@ export async function otworzTwojRok(rok) {
   d.showModal();
   odswiez();
   dalej.focus();
-  if (!bezRuchu()) setTimeout(() => konfetti(40), 300);
+  if (o.konfetti && !bezRuchu()) setTimeout(() => konfetti(40), 300);
 }
