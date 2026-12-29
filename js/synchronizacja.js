@@ -31,7 +31,7 @@ let ponownie = false;
 function opisBledu(e) {
   if (e?.code === '42501') return 'baza odrzuciła dostęp. Administrator musi uruchomić w Supabase migrację 0009_logowanie_samym_haslem.sql. Wpisy na tym urządzeniu są bezpieczne.';
   if (e?.code === 'PGRST205' || e?.code === '42P01') return 'brak nowych tabel w bazie. Administrator musi uruchomić w Supabase migracje 0010_cele_i_nawyki.sql, 0011_tydzien.sql, 0012_ksiazki_i_kolo.sql i 0013_tablica_i_audyt.sql. Dane zdrowotne synchronizują się normalnie, nowe dane zostają na tym urządzeniu.';
-  if (e?.code === 'PGRST204' || e?.code === '42703') return 'w bazie brakuje nowych kolumn. Administrator musi uruchomić w Supabase migrację 0013_tablica_i_audyt.sql. Dane zostają na tym urządzeniu.';
+  if (e?.code === 'PGRST204' || e?.code === '42703') return 'w bazie brakuje nowych kolumn. Administrator musi uruchomić w Supabase migracje 0013_tablica_i_audyt.sql i 0016_ksiazki_okladki.sql. Dane zostają na tym urządzeniu.';
   if (e?.code === '23514') return 'baza odrzuciła nowy rodzaj danych (np. koło życia albo cel czytelniczy). Administrator musi uruchomić w Supabase migrację 0012_ksiazki_i_kolo.sql. Dane zostają na tym urządzeniu.';
   return e?.message ?? String(e);
 }

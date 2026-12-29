@@ -11,6 +11,7 @@ import { h, toast, bezPowtorzen } from './utils.js';
 import { wartosciNawyku } from './postepy.js';
 import { ustawWartosc } from './nawyki.js';
 import { bezRuchu } from './animacje.js';
+import { adresZdjecia } from './tablica.js';
 
 /** Kolory okładek: [główny, ciemniejszy, akcent]. */
 export const OKLADKI = Object.freeze({
@@ -26,14 +27,26 @@ export const hashuj = (s) => { let x = 0; for (const c of String(s)) x = (x * 31
 /** Kolor książki (z zapisu albo stały z id). @param {any} k @returns {keyof typeof OKLADKI} */
 export function kolor(k) {
   if (k.color && k.color in OKLADKI) return k.color;
+  if (/^#[0-9a-f]{6}$/i.test(k.color ?? '')) return /** @type {any} */ (k.color);
   const klucze = /** @type {(keyof typeof OKLADKI)[]} */ (Object.keys(OKLADKI));
   return klucze[hashuj(k.id ?? k.title) % klucze.length];
 }
 
 /** Ustawia zmienne kolorów książki. @param {HTMLElement} el @param {any} k */
 export function barwy(el, k) {
-  const [a, b, c] = OKLADKI[kolor(k)];
+  const [a, b, c] = /^#[0-9a-f]{6}$/i.test(k.color ?? '') ? barwyZHex(k.color) : OKLADKI[kolor(k)];
   el.style.setProperty('--k1', a); el.style.setProperty('--k2', b); el.style.setProperty('--k3', c);
+}
+
+/**
+ * Trzy odcienie z koloru odczytanego z okładki: główny, ciemniejszy (cień grzbietu) i jasny albo ciemny tekst.
+ * @param {string} hex
+ */
+export function barwyZHex(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const ciemniej = `#${[r, g, b].map((x) => Math.round(x * 0.72).toString(16).padStart(2, '0')).join('')}`;
+  const jasnosc = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return [hex, ciemniej, jasnosc > 0.6 ? '#2B2340' : '#FFF4D6'];
 }
 
 /** Wzór okładki (0–3) z id: pasy, ramka, koło, fala. @param {any} k */
@@ -46,6 +59,15 @@ export function okladka(k, klasa = 'okladka') {
     h('span', { class: 'okladka__tytul', text: k.title }),
     k.author ? h('span', { class: 'okladka__autor', text: k.author }) : null);
   barwy(el, k);
+  // Zdjęcie okładki (0.19.0) przykrywa rysowaną okładkę, gdy się wczyta; bez internetu zostaje rysowana.
+  if (k.cover_path) {
+    adresZdjecia(k.cover_path).then((u) => {
+      if (!u) return;
+      const img = /** @type {HTMLImageElement} */ (h('img', { class: 'okladka__zdjecie', alt: '', src: u, decoding: 'async' }));
+      img.addEventListener('load', () => el.classList.add('okladka--ze-zdjeciem'), { once: true });
+      el.append(img);
+    });
+  }
   return el;
 }
 
@@ -152,6 +174,8 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     h('div', { class: 'ksiega__postep' }, liczbaStron, suwak),
     razem && k.status !== 'done' ? h('div', { class: 'ksiega__plusy' }, plus(5), plus(10), plus(25)) : null,
     tempoEl,
+    k.description ? h('details', { class: 'ksiega__opis' }, h('summary', { text: 'Opis książki' }), h('p', { text: k.description })) : null,
+    k.url ? h('a', { class: 'ksiega__link', href: k.url, target: '_blank', rel: 'noopener noreferrer', text: 'Lubimyczytać ↗' }) : null,
     h('div', { class: 'ksiega__akcje' }, k.status === 'done' ? null : skonczBtn,
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', on: { click: () => { zamknij(); akcje.onEdytuj(k); } } })),
     // Na wąskim ekranie lewa strona (notatka) pokazuje się tu, pod spodem.

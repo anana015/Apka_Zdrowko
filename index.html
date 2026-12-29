@@ -320,15 +320,18 @@
       <div id="tab-siatka"></div>
     </section>
 
-    <section class="ekran" id="ekran-ksiazki" data-ekran="ksiazki" aria-labelledby="ks-tytul" hidden>
+    <section class="ekran" id="ekran-ksiazki" data-ekran="ksiazki" aria-labelledby="ksiazki-tytul" hidden>
       <div class="sekcja__naglowek">
-        <h1 id="ks-tytul" class="tytul-roku" tabindex="-1">Twoja <em>półka</em></h1>
+        <h1 id="ksiazki-tytul" class="tytul-roku" tabindex="-1">Twoja <em>półka</em></h1>
         <button type="button" class="btn btn-glowny btn-maly" id="ks-dodaj">+ Książka</button>
       </div>
       <div id="ks-cel"></div>
       <div class="ks-uklad">
         <section class="sekcja ks-teraz" aria-labelledby="ks-teraz-tytul">
-          <h2 id="ks-teraz-tytul">Czytam teraz</h2>
+          <div class="sekcja__naglowek">
+            <h2 id="ks-teraz-tytul">Czytam teraz</h2>
+            <button type="button" class="btn btn-drugorzedny btn-maly" id="ks-dodaj-czytam" aria-label="Dodaj książkę, którą czytasz">+ Dodaj</button>
+          </div>
           <div id="ks-teraz"></div>
         </section>
         <section class="sekcja ks-polka" aria-labelledby="ks-polka-tytul">
@@ -343,7 +346,10 @@
           <div id="ks-polka"></div>
         </section>
         <section class="sekcja ks-chce" aria-labelledby="ks-chce-tytul">
-          <h2 id="ks-chce-tytul">Chcę przeczytać</h2>
+          <div class="sekcja__naglowek">
+            <h2 id="ks-chce-tytul">Chcę przeczytać</h2>
+            <button type="button" class="btn btn-drugorzedny btn-maly" id="ks-dodaj-chce" aria-label="Dodaj książkę do listy Chcę przeczytać">+ Dodaj</button>
+          </div>
           <div id="ks-chce"></div>
           <div id="ks-odlozone"></div>
         </section>

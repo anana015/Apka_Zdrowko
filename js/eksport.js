@@ -21,7 +21,7 @@ export const KOLUMNY = Object.freeze({
   habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
   tasks: ['id', 'title', 'due_date', 'due_time', 'duration_min', 'done_at', 'goal_id', 'note', 'created_at', 'updated_at'],
   vision_items: ['id', 'kind', 'title', 'body', 'author', 'storage_path', 'area', 'goal_id', 'color', 'sort', 'created_at', 'updated_at'],
-  books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'created_at', 'updated_at'],
+  books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'cover_path', 'url', 'description', 'created_at', 'updated_at'],
   reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
 

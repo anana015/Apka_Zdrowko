@@ -1,6 +1,6 @@
 // Plik generowany przez scripts/generuj-precache.mjs — nie edytuj ręcznie.
 self.PRECACHE = {
-  "wersja": "a4812a008ea6",
+  "wersja": "7ea6d910d762",
   "pliki": [
     "./",
     "./css/style.css",

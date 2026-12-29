@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.19.0 (2026-12-29) — Półka: okładki, Lubimyczytać, czytelne grzbiety, „Chcę przeczytać”
+**Najpierw:** uruchom `supabase/migrations/0016_ksiazki_okladki.sql` w SQL Editor (wynik: `nowe_kolumny = 3`).
+
+**Funkcja „ksiazka-z-linku” (do pobierania danych z Lubimyczytać), jednorazowo:**
+1. Panel Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Nazwa funkcji: `ksiazka-z-linku` (dokładnie tak).
+3. Usuń przykładowy kod i wklej całą zawartość pliku `supabase/functions/ksiazka-z-linku/index.ts`.
+4. Kliknij **Deploy**. Weryfikację JWT zostaw włączoną (domyślnie): funkcję może wywołać tylko zalogowana osoba z aplikacji.
+Bez funkcji wszystko inne działa; przycisk „Pobierz dane” pokaże komunikat, że funkcja nie jest wdrożona.
+
+### Naprawiono
+- **Dodawanie do „Chcę przeczytać”:** w oknie książki na samej górze jest wybór Chcę przeczytać / Czytam / Przeczytana / Odłożona (domyślnie „Chcę przeczytać”), a w sekcjach „Czytam teraz” i „Chcę przeczytać” są osobne przyciski „+ Dodaj”.
+- **Długie tytuły na grzbietach** są czytelne: czcionka dopasowuje się do długości tytułu, a na grubszych grzbietach tytuł przechodzi do dwóch linii (łamany tylko między słowami). Grzbiety długich tytułów są nieco wyższe i grubsze.
+- Roślinka na półce narysowana od nowa (doniczka z rantem, liście z jednego miejsca).
+- Zduplikowany identyfikator nagłówka „Twoja półka” (etykieta „Tytuł” w oknie książki wskazywała nagłówek).
+
+### Dodano
+- **Zdjęcie okładki** (z telefonu albo pobrane z Lubimyczytać): na półce frontem, w „Czytam teraz”, w otwartej książce. Kolor grzbietu dobiera się z okładki. Zdjęcie jest zmniejszane i bez danych EXIF, trafia do prywatnego bucketu `tablica`.
+- **Link do Lubimyczytać + „Pobierz dane”:** uzupełnia tytuł, autora, liczbę stron, opis i okładkę. Opis widać w otwartej książce („Opis książki”), link otwiera stronę książki.
+
 ## 0.18.0 (2026-12-29) — Nowa półka, więcej animacji, szyfrowane kopie
 **Najpierw migracja:** `supabase/migrations/0015_storage_kopie.sql` (wynik: `bucket = 1`, `polityki = 3`), potem pliki.
 
