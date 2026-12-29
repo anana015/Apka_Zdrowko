@@ -7,7 +7,7 @@
 import * as db from './db.js';
 import { h, toast } from './utils.js';
 import { ymd } from './obliczenia.js';
-import { obliczXP, poziom, wartosciNawyku, zaplanowany, odpuszczone } from './postepy.js';
+import { obliczXP, poziom, najdluzszaSeria } from './postepy.js';
 import { statystykiRoku } from './statystyki-czytania.js';
 import { rysujRosline, etapRosliny } from './poziom.js';
 import { wlaczony } from './tryb.js';
@@ -18,7 +18,6 @@ import { bezRuchu, konfetti } from './animacje.js';
 export const dostepny = (rok, dzis = ymd()) => rok < Number(dzis.slice(0, 4)) || (rok === Number(dzis.slice(0, 4)) && Number(dzis.slice(5, 7)) === 12);
 
 const tys = (/** @type {number} */ x) => Math.round(x).toLocaleString('pl-PL');
-const przesun = (/** @type {string} */ d, /** @type {number} */ n) => { const t = new Date(`${d}T12:00`); t.setDate(t.getDate() + n); return ymd(t); };
 const wRoku = (/** @type {any} */ x, /** @type {number} */ rok) => String(x ?? '').startsWith(String(rok));
 const odm = (/** @type {number} */ n, /** @type {[string, string, string]} */ [j, m, w]) => (n === 1 ? j : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? m : w);
 
@@ -37,19 +36,8 @@ function doDnia(p, d) {
   };
 }
 
-/** Najdłuższa seria nawyku w roku (dni z rzędu, odpuszczone dni nie przerywają). @param {any} n @param {any[]} logi @param {number} rok */
-function seriaWRoku(n, logi, rok) {
-  if ((n.frequency?.type ?? 'daily') === 'weekly') return 0;
-  const w = wartosciNawyku(logi, n.id);
-  const odp = odpuszczone(logi, n.id);
-  const cel = Number(n.target ?? 1);
-  let naj = 0, s = 0;
-  for (let d = `${rok}-01-01`; d <= `${rok}-12-31`; d = przesun(d, 1)) {
-    if (!zaplanowany(n, d) || odp.has(d)) continue;
-    if ((w.get(d) ?? 0) >= cel) { s++; naj = Math.max(naj, s); } else s = 0;
-  }
-  return naj;
-}
+/** Najdłuższa seria nawyku w roku. @param {any} n @param {any[]} logi @param {number} rok */
+const seriaWRoku = (n, logi, rok) => najdluzszaSeria(n, logi, `${rok}-01-01`, `${rok}-12-31`);
 
 /**
  * @typedef {{ id: string, motyw: string, nad: string, tytul: string, duza?: string, podpis?: string, linie: string[], cytat?: boolean, roslina?: number, prywatna?: boolean }} Karta
@@ -89,7 +77,7 @@ export async function kartyRoku(rok) {
       for (const l of wykonane) ile.set(l.habit_id, (ile.get(l.habit_id) ?? 0) + 1);
       const [ulubiony, razy] = [...ile.entries()].sort((a, b) => b[1] - a[1])[0];
       const serie = p.nawyki.map((n) => ({ n, s: seriaWRoku(n, p.logi, rok) })).sort((a, b) => b.s - a.s);
-      const rosliny = p.nawyki.filter((n) => n.special !== 'water' && (n.active !== false || ile.has(n.id))).length;
+      const rosliny = p.nawyki.filter((n) => n.active !== false || ile.has(n.id)).length;
       karty.push({ id: 'nawyki', motyw: 'ogrod', nad: 'Nawyki i ogród', tytul: 'Odhaczone nawyki', duza: tys(wykonane.length), podpis: odm(wykonane.length, ['raz', 'razy', 'razy']),
         linie: [`Najczęściej: ${poId.get(ulubiony)?.name} (${razy} ${odm(razy, ['raz', 'razy', 'razy'])})`, serie[0]?.s >= 3 ? `Najdłuższa seria: ${serie[0].s} dni — ${serie[0].n.name}` : '',
           rosliny ? `W ogrodzie rośnie ${rosliny} ${odm(rosliny, ['roślina', 'rośliny', 'roślin'])}` : ''].filter(Boolean) });

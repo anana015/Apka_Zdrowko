@@ -5,6 +5,7 @@ import { h, toast } from './utils.js';
 import { poziom, XP } from './postepy.js';
 import { plynnie, konfetti, bezRuchu } from './animacje.js';
 import { s } from './utils.js';
+import { odznaki, noweOdznaki, postep, NAZWY_GRUP } from './odznaki.js';
 
 /** @param {number} x */
 const tys = (x) => x.toLocaleString('pl-PL');
@@ -72,6 +73,15 @@ export function pasekPoziomu(el, wynik, { dzienEtykieta = 'dziś' } = {}) {
 }
 
 let sprawdzanie = Promise.resolve();
+
+/** Gratulacje za nowe odznaki (0.23.0); przy pierwszym uruchomieniu krótka informacja, ile już jest. */
+async function gratulujOdznak() {
+  const { nowe, pierwszyRaz, ile } = await noweOdznaki();
+  if (pierwszyRaz) { if (ile) toast(`🏅 Masz już ${ile} ${ile === 1 ? 'odznakę' : ile < 5 ? 'odznaki' : 'odznak'}. Dotknij poziomu → Osiągnięcia.`); return; }
+  if (!nowe.length) return;
+  toast(nowe.length === 1 ? `🏅 Nowa odznaka: ${nowe[0].nazwa}` : `🏅 Nowe odznaki (${nowe.length}): ${nowe.map((o) => o.nazwa).join(', ')}`);
+  if (!bezRuchu()) setTimeout(() => konfetti(30), 200);
+}
 /** Komunikat, gdy poziom wzrósł od ostatniego razu (zapamiętany na urządzeniu). @param {number} L @param {HTMLElement} el */
 function sprawdzAwans(L, el) {
   sprawdzanie = sprawdzanie.then(async () => {
@@ -82,7 +92,7 @@ function sprawdzAwans(L, el) {
       el.querySelector('.poziom__odznaka')?.classList.add('poziom__odznaka--awans');
       scenaAwansu(byl, L);
     }
-  }).catch(() => {});
+  }).then(gratulujOdznak).catch(() => {});
 }
 
 /**
@@ -113,7 +123,7 @@ export function scenaAwansu(stary, nowy) {
  * i ścieżka wzrostu: etapy osiągnięte w kolorze, następne jako zarysy.
  * @param {{ suma: number, wDniu: number }} wynik
  */
-export function pokazRosline(wynik) {
+export function pokazRosline(wynik, { zakladka = 'roslinka' } = {}) {
   const p = poziom(wynik.suma);
   const etap = etapRosliny(p.poziom);
   const sciezka = h('ol', { class: 'roslinka__sciezka', 'aria-label': 'Ścieżka wzrostu' },
@@ -129,20 +139,54 @@ export function pokazRosline(wynik) {
   const pasek = h('span', { class: 'poziom__pasek', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': p.naPoziom, 'aria-valuenow': p.wPoziomie,
     'aria-label': `${tys(p.wPoziomie)} z ${tys(p.naPoziom)} XP do poziomu ${p.poziom + 1}` }, h('span'));
   /** @type {HTMLElement} */ (pasek.firstChild).style.width = `${Math.round(p.ulamek * 100)}%`;
+  // Zakładki (0.23.0): Roślinka | Osiągnięcia.
+  const panelOdznak = h('div', { class: 'roslinka__dol', id: 'roslinka-panel-odznaki', role: 'tabpanel', 'aria-labelledby': 'roslinka-tab-odznaki', hidden: true },
+    h('p', { class: 'drobny', text: 'Liczę odznaki…' }));
+  const tab = (/** @type {string} */ id, /** @type {string} */ tekst) => h('button', { type: 'button', role: 'tab', id: `roslinka-tab-${id}`, class: 'roslinka__tab', 'aria-controls': `roslinka-panel-${id}`, text: tekst });
+  const tabRoslinka = tab('roslinka', 'Roślinka');
+  const tabOdznaki = tab('odznaki', 'Osiągnięcia');
+  const zakladki = h('div', { class: 'roslinka__zakladki', role: 'tablist', 'aria-label': 'Poziom' }, tabRoslinka, tabOdznaki);
   const d = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'roslinka', 'aria-labelledby': 'roslinka-tytul' },
+    zakladki,
     h('div', { class: 'roslinka__scena' },
       h('div', { class: 'roslinka__swiatlo', 'aria-hidden': 'true' }),
       rysujRosline(etap, 'rosl', 'roslinka__duza'),
       h('p', { class: 'awans__napis', text: `Poziom ${p.poziom}` }),
       h('h2', { id: 'roslinka-tytul', class: 'awans__nazwa', text: p.nazwa })),
-    h('div', { class: 'roslinka__dol' },
+    h('div', { class: 'roslinka__dol', id: 'roslinka-panel-roslinka', role: 'tabpanel', 'aria-labelledby': 'roslinka-tab-roslinka' },
       pasek,
       h('p', { class: 'roslinka__xp' }, h('strong', { text: `${tys(p.wPoziomie)} / ${tys(p.naPoziom)} XP` }), ` · do poziomu ${p.poziom + 1} brakuje ${tys(p.naPoziom - p.wPoziomie)} XP`),
       nastepnyEtap ? h('p', { class: 'drobny', text: `Roślinka urośnie na poziomie ${nastepnyEtap} (jeszcze ${tys(doEtapu)} XP). Razem masz ${tys(wynik.suma)} XP.` })
         : h('p', { class: 'drobny', text: `Twoja roślinka jest w pełnym rozkwicie. Razem masz ${tys(wynik.suma)} XP.` }),
       h('h3', { class: 'roslinka__naglowek', text: 'Jak rośnie' }),
-      sciezka,
-      h('div', { class: 'dialog__stopka' }, h('button', { type: 'button', class: 'btn btn-glowny', text: 'Zamknij', on: { click: () => d.close() } })))));
+      sciezka),
+    panelOdznak,
+    h('div', { class: 'roslinka__stopka' }, h('button', { type: 'button', class: 'btn btn-glowny', text: 'Zamknij', on: { click: () => d.close() } }))));
+  const scena = /** @type {HTMLElement} */ (d.querySelector('.roslinka__scena'));
+  const panelRosliny = /** @type {HTMLElement} */ (d.querySelector('#roslinka-panel-roslinka'));
+  const pokaz = (/** @type {string} */ z) => {
+    const odz = z === 'odznaki';
+    tabRoslinka.setAttribute('aria-selected', String(!odz)); tabOdznaki.setAttribute('aria-selected', String(odz));
+    tabRoslinka.tabIndex = odz ? -1 : 0; tabOdznaki.tabIndex = odz ? 0 : -1;
+    scena.hidden = odz; panelRosliny.hidden = odz; panelOdznak.hidden = !odz;
+  };
+  tabRoslinka.addEventListener('click', () => pokaz('roslinka'));
+  tabOdznaki.addEventListener('click', () => pokaz('odznaki'));
+  zakladki.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const z = tabRoslinka.getAttribute('aria-selected') === 'true' ? 'odznaki' : 'roslinka'; pokaz(z); (z === 'odznaki' ? tabOdznaki : tabRoslinka).focus(); } });
+  pokaz(zakladka === 'odznaki' ? 'odznaki' : 'roslinka');
+  odznaki().then((lista) => {
+    const ile = lista.filter((o) => o.zdobyta).length;
+    tabOdznaki.textContent = `Osiągnięcia ${ile}/${lista.length}`;
+    const grupy = [...new Set(lista.map((o) => o.grupa))];
+    panelOdznak.replaceChildren(
+      h('p', { class: 'odznaki__podsumowanie' }, h('strong', { text: `${ile} z ${lista.length}` }), ' odznak zdobytych. Odznaki nie dają XP, to pamiątka po tym, co już masz za sobą.'),
+      ...grupy.map((g) => h('section', { class: 'odznaki__grupa' }, h('h3', { text: NAZWY_GRUP[g] ?? g }),
+        h('ul', { class: 'odznaki' }, ...lista.filter((o) => o.grupa === g).map((o) => h('li', { class: `odznaka${o.zdobyta ? ' odznaka--zdobyta' : ''}`, title: o.opis },
+          h('span', { class: 'odznaka__medal', 'aria-hidden': 'true', text: o.ikona }),
+          h('span', { class: 'odznaka__nazwa', text: o.nazwa }),
+          h('span', { class: 'odznaka__opis', text: o.zdobyta ? o.opis : postep(o) }),
+          o.zdobyta ? h('span', { class: 'sr-only', text: 'Zdobyta.' }) : h('span', { class: 'odznaka__pasek', 'aria-hidden': 'true' }, (() => { const x = h('span'); x.style.width = `${Math.round(Math.min(1, o.wartosc / o.prog) * 100)}%`; return x; })())))))));
+  }).catch(() => { panelOdznak.replaceChildren(h('p', { class: 'drobny', text: 'Nie udało się policzyć odznak.' })); });
   d.addEventListener('close', () => d.remove());
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   document.body.append(d);

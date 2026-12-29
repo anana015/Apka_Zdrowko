@@ -41,6 +41,8 @@ export function init() {
   $('#ks-poprzedni').addEventListener('click', () => { rok--; render(); });
   $('#ks-nastepny').addEventListener('click', () => { rok++; render(); });
   $('#ks-regal').addEventListener('click', () => { regal = !regal; render(); });
+  // Grzbiety mają inny rozmiar na komputerze: po przejściu przez 1024 px (obrót tabletu, zmiana okna) półka rysuje się od nowa.
+  window.matchMedia?.('(min-width: 1024px)').addEventListener?.('change', () => { if (location.hash.split('?')[0] === '#ksiazki') render(); });
 }
 
 export async function render() {
@@ -299,27 +301,23 @@ function grzbiet(k) {
   k.status === 'reading' ? h('span', { class: 'grzbiet__wstazka', 'aria-hidden': 'true' }) : null);
   barwy(el, k);
   const L = k.title.length;
-  const szer = Math.round(Math.min(52, Math.max(26, 16 + strony / 20 + (L > 22 ? 8 : L > 14 ? 4 : 0))));
-  const wys = Math.round(Math.min(132, Math.max(96, 92 + (hashuj(k.title) % 5) * 6 + strony / 80 + Math.min(12, L / 2))));
+  // Na komputerze (od 1024 px) półka jest szersza, a grzbiety o 1/4 większe, żeby tytuły były czytelne (0.23.0).
+  const duzy = !!window.matchMedia?.('(min-width: 1024px)').matches;
+  const skala = duzy ? 1.25 : 1;
+  const szer = Math.round(skala * Math.min(52, Math.max(26, 16 + strony / 20 + (L > 22 ? 8 : L > 14 ? 4 : 0))));
+  const wys = Math.round(skala * Math.min(132, Math.max(96, 92 + (hashuj(k.title) % 5) * 6 + strony / 80 + Math.min(12, L / 2))));
   el.style.width = `${szer}px`;
   el.style.height = `${wys}px`;
-  // Nazwisko autora: poziomo, jeśli zmieści się w szerokości grzbietu; inaczej pionowo, jak tytuł (0.19.1).
+  // Nazwisko autora zawsze poziomo, na szerokość grzbietu: czcionka zmniejsza się do długości nazwiska,
+  // a gdy musiałaby być mniejsza niż 6 px (nieczytelna), autora na grzbiecie nie ma (0.23.0).
   const autorEl = /** @type {HTMLElement|null} */ (el.querySelector('.grzbiet__autor'));
   let miejsceAutora = 0;
   if (autorEl) {
-    const n = autorEl.textContent?.length ?? 0;
-    const poziomo = (szer - 6) / (n * 0.74);
-    if (poziomo >= 6.5) {
-      autorEl.style.fontSize = `${Math.min(8.5, poziomo).toFixed(1)}px`;
-      miejsceAutora = 16;
-    } else {
-      autorEl.classList.add('grzbiet__autor--pion');
-      const rozmiar = Math.max(6.5, Math.min(8, (szer - 10) / 1.2));
-      autorEl.style.fontSize = `${rozmiar.toFixed(1)}px`;
-      miejsceAutora = Math.min(wys * 0.4, n * rozmiar * 0.68 + 8);
-    }
+    const rozmiar = rozmiarAutora(autorEl.textContent ?? '', szer, duzy ? 10.5 : 8.5);
+    if (rozmiar == null) autorEl.remove();
+    else { autorEl.style.fontSize = `${rozmiar.toFixed(1)}px`; miejsceAutora = rozmiar + 10; }
   }
-  dopasujTytul(/** @type {HTMLElement} */ (el.querySelector('.grzbiet__tytul')), L, wys - 30 - miejsceAutora, szer, Math.max(...k.title.split(/\s+/).map((/** @type {string} */ w) => w.length)));
+  dopasujTytul(/** @type {HTMLElement} */ (el.querySelector('.grzbiet__tytul')), L, wys - 30 - miejsceAutora, szer, Math.max(...k.title.split(/\s+/).map((/** @type {string} */ w) => w.length)), duzy ? 15 : 12);
   if (nowoOdlozona === k.id) nowoOdlozona = '';
   return el;
 }
@@ -329,17 +327,28 @@ function grzbiet(k) {
  * do dwóch linii, jeśli grzbiet jest dość gruby. Czcionka nie schodzi poniżej 7 px.
  * @param {HTMLElement} el @param {number} L liczba znaków @param {number} miejsce dostępna wysokość (px) @param {number} szer szerokość grzbietu (px) @param {number} [najdluzszeSlowo]
  */
-export function dopasujTytul(el, L, miejsce, szer, najdluzszeSlowo = L) {
+export function dopasujTytul(el, L, miejsce, szer, najdluzszeSlowo = L, maks = 12) {
   const naZnak = 0.56; // średnia szerokość znaku względem rozmiaru czcionki (szeryfowa, pogrubiona)
-  let rozmiar = Math.min(12, miejsce / (L * naZnak));
+  let rozmiar = Math.min(maks, miejsce / (L * naZnak));
   let linie = 1;
   if (rozmiar < 9 && szer >= 30 && L > najdluzszeSlowo) {
     // Dwie linie łamane tylko między słowami: najdłuższe słowo musi zmieścić się w jednej linii.
-    const dwie = Math.min(11, (2 * miejsce) / (L * naZnak) * 0.9, (szer - 8) / 2.3, miejsce / (najdluzszeSlowo * naZnak));
+    const dwie = Math.min(maks - 1, (2 * miejsce) / (L * naZnak) * 0.9, (szer - 8) / 2.3, miejsce / (najdluzszeSlowo * naZnak));
     if (dwie > rozmiar) { rozmiar = dwie; linie = 2; }
   }
   el.style.fontSize = `${Math.max(7, rozmiar).toFixed(1)}px`;
   el.classList.toggle('grzbiet__tytul--2', linie === 2);
+}
+
+/**
+ * Rozmiar czcionki nazwiska na grzbiecie (wielkie litery, poziomo) albo null, gdy byłoby nieczytelne (< 6 px).
+ * @param {string} tekst @param {number} szer szerokość grzbietu (px) @param {number} maks największy rozmiar
+ */
+export function rozmiarAutora(tekst, szer, maks) {
+  const n = tekst.length;
+  if (!n) return null;
+  const rozmiar = Math.min(maks, (szer - 6) / (n * 0.68)); // 0,68 em: średnia szerokość wielkiej litery
+  return rozmiar >= 6 ? rozmiar : null;
 }
 
 /** Ulubiona książka postawiona okładką do przodu. @param {any} k */

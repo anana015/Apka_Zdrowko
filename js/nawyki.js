@@ -210,17 +210,18 @@ export async function renderNawykiDnia(kontener, data) {
   const aktywne = nawyki.filter((n) => n.active !== false && zaplanowany(n, data)).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const woda = aktywne.find((n) => n.special === 'water');
   const reszta = aktywne.filter((n) => n !== woda);
-  const zrobione = reszta.filter((n) => (wartosciNawyku(logi, n.id).get(data) ?? 0) >= Number(n.target ?? 1)).length;
-  $('#dzis-nawyki-postep').textContent = reszta.length ? `${zrobione} z ${reszta.length}` : '';
+  // Woda liczy się jak każdy nawyk (0.23.0), choć ma swoją dużą szklankę.
+  const zrobione = aktywne.filter((n) => (wartosciNawyku(logi, n.id).get(data) ?? 0) >= Number(n.target ?? 1)).length;
+  $('#dzis-nawyki-postep').textContent = aktywne.length ? `${zrobione} z ${aktywne.length}` : '';
   if (!aktywne.length) {
     kontener.replaceChildren(h('p', { class: 'pusty pusty--maly' }, 'Nie masz jeszcze nawyków. ', h('a', { href: '#nawyki', text: 'Dodaj pierwszy' }), ' albo ',
       h('button', { type: 'button', class: 'link', text: 'włącz licznik wody', on: { click: () => zapiszNawyk({ ...SZABLONY[0] }) } }), '.'));
     return;
   }
   const ogrod = h('div');
-  rysujOgrod(ogrod, nawyki.filter((n) => n.active !== false && n.special !== 'water'), logi, { maly: true });
+  rysujOgrod(ogrod, nawyki.filter((n) => n.active !== false), logi, { maly: true });
   kontener.replaceChildren(...[
-    reszta.length ? ogrod : null,
+    ogrod,
     woda ? szklanka(woda, wartosciNawyku(logi, woda.id), data) : null,
     reszta.length ? (() => {
       const siatka = h('div', { class: `siatka-nawykow${falaWszystko ? ' siatka-nawykow--fala' : ''}` }, reszta.map((n, i) => {
@@ -252,7 +253,7 @@ export async function render() {
   const dane = await db.wczytajPostepy();
   const dzis = ymd();
   pasekPoziomu($('#nawyki-poziom'), obliczXP(dane));
-  rysujOgrod($('#nawyki-ogrod'), dane.nawyki.filter((n) => n.active !== false && n.special !== 'water'), dane.logi);
+  rysujOgrod($('#nawyki-ogrod'), dane.nawyki.filter((n) => n.active !== false), dane.logi);
   const aktywne = dane.nawyki.filter((n) => n.active !== false).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const wstrzymane = dane.nawyki.filter((n) => n.active === false);
   const lista = $('#nawyki-lista');

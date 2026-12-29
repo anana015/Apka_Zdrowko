@@ -59,6 +59,26 @@ export function odpuszczonyWTygodniu(odp, d) {
   return null;
 }
 
+/**
+ * Najdłuższa seria nawyku w okresie: dni z rzędu (zaplanowane), odpuszczone dni nie przerywają (0.23.0).
+ * Dla „X razy w tygodniu” — 0 (serie liczą się tam w tygodniach).
+ * @param {Nawyk} n @param {WpisNawyku[]} logi @param {string} od @param {string} do_
+ */
+export function najdluzszaSeria(n, logi, od, do_) {
+  if ((n.frequency?.type ?? 'daily') === 'weekly') return 0;
+  const w = wartosciNawyku(logi, n.id);
+  if (!w.size) return 0;
+  const odp = odpuszczone(logi, n.id);
+  const daty = [...w.keys()].filter((d) => d >= od && d <= do_).sort();
+  if (!daty.length) return 0;
+  let naj = 0, s = 0;
+  for (let d = daty[0], i = 0; d <= daty[daty.length - 1] && i < 4000; d = przesun(d, 1), i++) {
+    if (!zaplanowany(n, d) || odp.has(d)) continue;
+    if ((w.get(d) ?? 0) >= cel(n)) { s++; naj = Math.max(naj, s); } else s = 0;
+  }
+  return naj;
+}
+
 /** Czy nawyk jest zaplanowany na dany dzień (dla „X razy w tygodniu” — każdy dzień tygodnia). @param {Nawyk} n @param {string} d */
 export function zaplanowany(n, d) {
   if (d < poczatek(n)) return false;

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 (2026-12-29) — osiągnięcia, woda w ogrodzie, półka na komputerze
+Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
+
+### Dodano
+- **Osiągnięcia:** w oknie poziomu (dotknięcie poziomu) druga zakładka z odznakami, liczonymi z Twoich danych: passa (3, 7, 10, 21, 30, 50, 100, 365 dni z rzędu), utrzymany nawyk (jeden nawyk wykonany 30, 66, 100, 250, 365 razy), odhaczenia, XP (100–10 000), książki i cel czytelniczy, wpisy dnia, cele i kamienie milowe, zadania, koło życia, tablica marzeń. Niezdobyte pokazują postęp (np. 28 / 50). Odznaki nie dają XP. Grupy wyłączonych działów są ukryte.
+- **Gratulacje** przy nowej odznace (komunikat i konfetti).
+- **Woda jako nawyk:** liczy się do „X z Y” na ekranie Dziś i ma w ogrodzie własną roślinę: staw z lilią wodną (kałuża → liście na wodzie → pąk → kwiat lotosu → kwitnący staw). Duża szklanka zostaje.
+
+### Zmieniono
+- **Półka na komputerze (od 1024 px):** na pełną szerokość, grzbiety o 1/4 większe, większe tytuły. „Czytam teraz” i „Chcę przeczytać” obok siebie pod półką.
+- **Autor na grzbiecie zawsze poziomo:** czcionka zmniejsza się do długości nazwiska; jeśli musiałaby być mniejsza niż 6 px, autora na grzbiecie nie ma (jest w opisie książki po dotknięciu).
+
 ## 0.22.0 (2026-12-29) — książki, koło życia, nawyki, „Twój rok”
 **Kolejność wgrywania:**
 1. Migracja `supabase/migrations/0019_ksiazki_cytaty_odpuszczenie.sql` (SQL Editor → wklej całość → Run; wynik kontrolny: `kolumny_ksiazek = 3`, `tabela_cytatow = 1`, `bez_rls = 0`, `odpuszczenie = 1`).

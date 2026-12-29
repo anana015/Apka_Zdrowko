@@ -11,6 +11,7 @@ import { seria, wartosciNawyku, zaplanowany } from './postepy.js';
 /** Próg serii dla kolejnych etapów wzrostu. */
 const ETAPY = [0, 1, 3, 7, 30, 66];
 const NAZWY_ETAPOW = ['nasiono', 'kiełek', 'listki', 'pąk', 'kwiat', 'kwitnący krzew'];
+const NAZWY_WODNE = ['kałuża', 'pierwszy liść', 'liście na wodzie', 'pąk lilii', 'kwiat lotosu', 'kwitnący staw'];
 /** @param {number} sr */
 export const etapRosliny = (sr) => ETAPY.reduce((e, prog, i) => (sr >= prog ? i : e), 0);
 
@@ -99,6 +100,29 @@ function rysujRosline(etap) {
 }
 
 /**
+ * Roślina nawyku picia wody (0.23.0): staw z lilią wodną. Rośnie jak inne: kałuża, liście na wodzie, pąk, kwiat lotosu.
+ * @param {number} etap
+ */
+function rysujWodna(etap) {
+  const g = s('g', { class: 'roslina__wnetrze roslina--wodna' });
+  const r = [7, 10, 12, 13, 14, 15][etap];
+  g.append(s('ellipse', { class: 'staw', cx: 0, cy: -1, rx: r, ry: r * 0.32 }), s('ellipse', { class: 'staw__blask', cx: -r * 0.35, cy: -1.6, rx: r * 0.3, ry: 0.7 }));
+  const lisc = (/** @type {number} */ x, /** @type {number} */ w) => s('path', { class: 'lisc-wodny', d: `M${x} -1.5 m${-w} 0 a${w} ${w * 0.38} 0 1 0 ${w * 2} 0 l${-w} 0 z` });
+  if (etap >= 1) g.append(lisc(-4, 4));
+  if (etap >= 2) g.append(lisc(5, 3.4));
+  if (etap >= 5) g.append(lisc(-10, 3), s('path', { class: 'lodyga', d: 'M11 -1 C 11 -10 13 -16 12 -24' }), s('ellipse', { class: 'palka', cx: 12, cy: -25, rx: 1.4, ry: 3.6 }));
+  if (etap === 3) g.append(s('path', { class: 'lodyga', d: 'M0 -2 C -1 -6 1 -9 0 -12' }), s('ellipse', { class: 'platek', cx: 0, cy: -14, rx: 2.6, ry: 4 }));
+  if (etap >= 4) {
+    const lotos = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k) => s('g', { class: 'lotos', transform: `translate(${x} ${y}) scale(${k})` },
+      ...[-50, -25, 0, 25, 50].map((kat) => s('ellipse', { class: 'lotos__platek', cx: 0, cy: -4, rx: 2.2, ry: 5, transform: `rotate(${kat})` })),
+      s('circle', { class: 'lotos__srodek', cx: 0, cy: -1.5, r: 1.6 }));
+    g.append(lotos(0, -2.5, 1));
+    if (etap >= 5) g.append(lotos(-8, -1.5, 0.7));
+  }
+  return g;
+}
+
+/**
  * Rysuje ogród w kontenerze.
  * @param {HTMLElement} kontener @param {any[]} nawyki aktywne nawyki @param {any[]} logi @param {{ maly?: boolean }} [o]
  */
@@ -152,7 +176,7 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
     const g = s('g', {
       class: `roslina roslina--${n.color ?? 'lawenda'}${zwiedla ? ' roslina--zwiedla' : ''}${nowa ? ' roslina--nowa' : ''}${podlej === n.id ? ' roslina--podlana' : ''}${opada === n.id ? ' roslina--opada' : ''}`,
       transform: `translate(${(start + i * krok).toFixed(1)} ${Y + 2}) scale(${maly ? 0.9 : 1.15})`,
-    }, s('title', { text: `${n.name}: ${NAZWY_ETAPOW[etap]}, seria ${sr}` }), rysujRosline(etap));
+    }, s('title', { text: `${n.name}: ${n.special === 'water' ? NAZWY_WODNE[etap] : NAZWY_ETAPOW[etap]}, seria ${sr}` }), n.special === 'water' ? rysujWodna(etap) : rysujRosline(etap));
     g.style.setProperty('--t', `${4 + (i % 4) * 0.7}s`);
     g.style.setProperty('--i', String(i));
     svg.append(g);
@@ -162,7 +186,7 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
   const najwyzsza = [...lista].sort((a, b) => b.sr - a.sr)[0];
   const opis = !lista.length
     ? 'Każdy nawyk zasadzi tu roślinę, która rośnie razem z serią.'
-    : `${lista.length} ${lista.length === 1 ? 'roślina' : lista.length < 5 ? 'rośliny' : 'roślin'}. ${najwyzsza.sr ? `Najwyżej rośnie ${najwyzsza.n.name} (${NAZWY_ETAPOW[najwyzsza.etap]}, seria ${najwyzsza.sr}).` : 'Pierwsze wykonanie zamieni nasiono w kiełek.'}`
+    : `${lista.length} ${lista.length === 1 ? 'roślina' : lista.length < 5 ? 'rośliny' : 'roślin'}. ${najwyzsza.sr ? `Najwyżej rośnie ${najwyzsza.n.name} (${najwyzsza.n.special === 'water' ? NAZWY_WODNE[najwyzsza.etap] : NAZWY_ETAPOW[najwyzsza.etap]}, seria ${najwyzsza.sr}).` : 'Pierwsze wykonanie zamieni nasiono w kiełek.'}`
       + (lista.some((x) => x.zwiedla) ? ' Część roślin trochę przywiędła — wystarczy jeden dzień, żeby odżyły.' : '');
   kontener.replaceChildren(h('figure', { class: `ogrod${maly ? ' ogrod--maly' : ''}`, 'aria-label': `Ogród nawyków. ${opis}` },
     maly ? '' : h('p', { class: 'ogrod__podpis', 'aria-hidden': 'true' }, 'Twój ', h('em', { text: 'ogród' })),
