@@ -123,41 +123,6 @@ function rysujWodna(etap) {
 }
 
 /**
- * Okno rośliny nawyku: obecny etap, seria, dni do następnego etapu i ścieżka wzrostu (0.24.0).
- * @param {any} n @param {number} sr seria @param {number} etap @param {boolean} zwiedla
- */
-export function pokazRoslineNawyku(n, sr, etap, zwiedla) {
-  const woda = n.special === 'water';
-  const nazwy = woda ? NAZWY_WODNE : NAZWY_ETAPOW;
-  const rysuj = (/** @type {number} */ e) => s('svg', { viewBox: '-26 -52 52 58', class: 'roslina-okno__rys', 'aria-hidden': 'true' },
-    s('g', { class: `roslina roslina--${n.color ?? 'lawenda'}` }, woda ? rysujWodna(e) : rysujRosline(e)));
-  const nastepny = ETAPY[etap + 1];
-  const tygodniowy = n.frequency?.type === 'weekly';
-  // Mianownik („seria 3 dni”) i dopełniacz („brakuje 1 dnia”, „od 7 dni”).
-  const [mian, dop] = tygodniowy ? [['tydzień', 'tygodnie', 'tygodni'], ['tygodnia', 'tygodni', 'tygodni']] : [['dzień', 'dni', 'dni'], ['dnia', 'dni', 'dni']];
-  const forma = (/** @type {string[]} */ f, /** @type {number} */ x) => (x === 1 ? f[0] : [2, 3, 4].includes(x % 10) && ![12, 13, 14].includes(x % 100) ? f[1] : f[2]);
-  const odm = (/** @type {number} */ x) => forma(mian, x);
-  const odmD = (/** @type {number} */ x) => forma(dop, x);
-  const d = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'roslina-okno', 'aria-labelledby': 'roslina-okno-tytul' },
-    h('div', { class: 'roslina-okno__scena' }, rysuj(etap)),
-    h('div', { class: 'roslina-okno__tresc' },
-      h('h2', { id: 'roslina-okno-tytul', text: `${n.icon ?? ''} ${n.name}`.trim() }),
-      h('p', { class: 'roslina-okno__etap' }, 'Etap: ', h('strong', { text: nazwy[etap] }), ` · seria ${sr} ${odm(sr)}`),
-      zwiedla ? h('p', { class: 'drobny', text: 'Roślina trochę przywiędła po dwóch dniach przerwy. Wystarczy jedno wykonanie, żeby odżyła.' }) : null,
-      nastepny ? h('p', {}, 'Do etapu „', h('strong', { text: nazwy[etap + 1] }), `” brakuje `, h('strong', { text: `${nastepny - sr} ${odmD(nastepny - sr)}` }), ' serii.')
-        : h('p', { text: 'To najwyższy etap. Pilnuj serii, żeby roślina dalej kwitła.' }),
-      nastepny ? (() => { const p = h('span', { class: 'poziom__pasek', role: 'progressbar', 'aria-valuemin': ETAPY[etap], 'aria-valuemax': nastepny, 'aria-valuenow': sr, 'aria-label': `Postęp do etapu ${nazwy[etap + 1]}` }, h('span'));
-        /** @type {HTMLElement} */ (p.firstChild).style.width = `${Math.round(((sr - ETAPY[etap]) / (nastepny - ETAPY[etap])) * 100)}%`; return p; })() : null,
-      h('ol', { class: 'roslina-okno__sciezka', 'aria-label': 'Etapy rośliny' }, ...ETAPY.map((prog, e) => h('li', { class: `roslina-okno__krok${e < etap ? ' za' : e === etap ? ' teraz' : ' przed'}`, 'aria-current': e === etap ? 'step' : null },
-        rysuj(e), h('span', { class: 'roslina-okno__nazwa', text: nazwy[e] }), h('span', { class: 'roslina-okno__od', text: prog ? `od ${prog} ${odmD(prog)}` : 'start' })))),
-      h('div', { class: 'dialog__stopka' }, h('button', { type: 'button', class: 'btn btn-glowny', text: 'Zamknij', on: { click: () => d.close() } })))));
-  d.addEventListener('close', () => d.remove());
-  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
-  document.body.append(d);
-  d.showModal();
-}
-
-/**
  * Rysuje ogród w kontenerze.
  * @param {HTMLElement} kontener @param {any[]} nawyki aktywne nawyki @param {any[]} logi @param {{ maly?: boolean }} [o]
  */
@@ -182,7 +147,7 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
   });
 
   const gradId = `niebo-${maly ? 'm' : 'd'}`;
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMax slice', role: 'group', 'aria-label': 'Rośliny nawyków: dotknij rośliny, żeby zobaczyć jej etap',
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false',
     class: `ogrod__scena ogrod--${pora} ogrod--${rokPora} ogrod--${pogodaDnia}${rozkwit ? ' ogrod--rozkwit' : ''}` },
     s('defs', {}, s('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: '0', class: 'niebo-1' }), s('stop', { offset: '1', class: 'niebo-2' }))),
     s('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${gradId})` }),
@@ -211,12 +176,7 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
     const g = s('g', {
       class: `roslina roslina--${n.color ?? 'lawenda'}${zwiedla ? ' roslina--zwiedla' : ''}${nowa ? ' roslina--nowa' : ''}${podlej === n.id ? ' roslina--podlana' : ''}${opada === n.id ? ' roslina--opada' : ''}`,
       transform: `translate(${(start + i * krok).toFixed(1)} ${Y + 2}) scale(${maly ? 0.9 : 1.15})`,
-      role: 'button', tabindex: 0, 'aria-label': `${n.name}: ${(n.special === 'water' ? NAZWY_WODNE : NAZWY_ETAPOW)[etap]}, seria ${sr}. Pokaż etap rośliny.`,
-    }, s('title', { text: `${n.name}: ${n.special === 'water' ? NAZWY_WODNE[etap] : NAZWY_ETAPOW[etap]}, seria ${sr}` }),
-    s('rect', { class: 'roslina__cel', x: -18, y: -58, width: 36, height: 62 }), n.special === 'water' ? rysujWodna(etap) : rysujRosline(etap));
-    // Dotknięcie rośliny (0.24.0): okno z etapem, serią i tym, ile brakuje do następnego etapu.
-    g.addEventListener('click', () => pokazRoslineNawyku(n, sr, etap, zwiedla));
-    g.addEventListener('keydown', (e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Enter' || /** @type {KeyboardEvent} */ (e).key === ' ') { e.preventDefault(); pokazRoslineNawyku(n, sr, etap, zwiedla); } });
+    }, s('title', { text: `${n.name}: ${n.special === 'water' ? NAZWY_WODNE[etap] : NAZWY_ETAPOW[etap]}, seria ${sr}` }), n.special === 'water' ? rysujWodna(etap) : rysujRosline(etap));
     g.style.setProperty('--t', `${4 + (i % 4) * 0.7}s`);
     g.style.setProperty('--i', String(i));
     svg.append(g);
