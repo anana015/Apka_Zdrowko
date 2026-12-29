@@ -114,11 +114,73 @@ export async function render() {
     return;
   }
   const ruch = !bezRuchu();
-  $('#tab-siatka').replaceChildren(h('div', { class: 'wizja-siatka' }, widoczne.map((k, i) => {
+  const siatka = h('div', { class: 'wizja-siatka korkowa' }, widoczne.map((k, i) => {
     const el = kafelek(k, cele);
-    if (ruch) el.style.animationDelay = `${Math.min(i, 12) * 50}ms`;
+    el.dataset.id = k.id;
+    if (ruch && !pierwszeRysowanie.has(k.id)) el.style.animationDelay = `${Math.min(i, 12) * 70}ms`;
+    else el.classList.add('wizja--bez-wejscia');
+    pierwszeRysowanie.add(k.id);
     return el;
-  })));
+  }));
+  przeciaganie(siatka);
+  $('#tab-siatka').replaceChildren(siatka, kafelki.length > 1 ? h('p', { class: 'drobny tablica-wskazowka', text: 'Przytrzymaj kafelek i przeciągnij, żeby zmienić kolejność.' }) : '');
+}
+
+/** Kafelki już przypięte (animacja przypinania tylko przy pierwszym pojawieniu się). */
+const pierwszeRysowanie = new Set();
+/** Po przeciągnięciu nie otwieramy podglądu. */
+let poPrzeciagnieciu = false;
+
+/**
+ * Zmiana kolejności przytrzymaniem i przeciągnięciem (myszą i palcem). Kafelek „odpina się”, przesuwa w siatce
+ * i po puszczeniu przypina w nowym miejscu; kolejność zapisuje się w polu sort.
+ * @param {HTMLElement} siatka
+ */
+function przeciaganie(siatka) {
+  /** @type {HTMLElement|null} */ let chwycony = null;
+  /** @type {ReturnType<typeof setTimeout>|undefined} */ let zegar;
+  let x0 = 0, y0 = 0;
+  const pusc = async () => {
+    clearTimeout(zegar);
+    if (!chwycony) return;
+    const el = chwycony; chwycony = null;
+    el.classList.remove('wizja--chwycona'); el.classList.add('wizja--przypieta');
+    setTimeout(() => el.classList.remove('wizja--przypieta'), 600);
+    poPrzeciagnieciu = true; setTimeout(() => { poPrzeciagnieciu = false; }, 50);
+    const ids = [.../** @type {NodeListOf<HTMLElement>} */ (siatka.querySelectorAll('.wizja'))].map((x) => x.dataset.id);
+    const wszystkie = await db.wszystkie('vision_items');
+    const poId = new Map(wszystkie.map((k) => [k.id, k]));
+    const stareSort = ids.map((id) => poId.get(id)?.sort ?? 0).sort((a, b) => a - b);
+    for (const [i, id] of ids.entries()) {
+      const k = poId.get(id);
+      const nowy = stareSort[i] === stareSort[i - 1] ? (stareSort[i - 1] ?? 0) + i : stareSort[i];
+      if (k && k.sort !== nowy) await db.zapisz('vision_items', { ...k, sort: nowy });
+    }
+  };
+  siatka.addEventListener('pointerdown', (e) => {
+    const k = /** @type {HTMLElement} */ (e.target).closest('.wizja');
+    if (!k || e.button > 0) return;
+    x0 = e.clientX; y0 = e.clientY;
+    zegar = setTimeout(() => {
+      chwycony = /** @type {HTMLElement} */ (k);
+      chwycony.classList.add('wizja--chwycona');
+      navigator.vibrate?.(12);
+    }, 380);
+  });
+  siatka.addEventListener('pointermove', (e) => {
+    if (!chwycony) { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) clearTimeout(zegar); return; }
+    e.preventDefault();
+    const pod = /** @type {HTMLElement|undefined} */ (document.elementsFromPoint(e.clientX, e.clientY).find((x) => x instanceof HTMLElement && x.classList.contains('wizja') && x !== chwycony));
+    if (!pod) return;
+    const lista = [...siatka.children];
+    if (lista.indexOf(pod) < lista.indexOf(chwycony)) pod.before(chwycony); else pod.after(chwycony);
+  });
+  // iOS: po chwyceniu blokujemy przewijanie strony, żeby palec przesuwał kafelek.
+  siatka.addEventListener('touchmove', (e) => { if (chwycony) e.preventDefault(); }, { passive: false });
+  siatka.addEventListener('pointerup', pusc);
+  siatka.addEventListener('pointercancel', pusc);
+  siatka.addEventListener('contextmenu', (e) => { if (chwycony || zegar) e.preventDefault(); });
+  siatka.addEventListener('click', (e) => { if (poPrzeciagnieciu) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 /** Kafelek na tablicy. @param {any} k @param {any[]} cele */

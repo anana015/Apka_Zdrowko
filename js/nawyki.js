@@ -8,12 +8,33 @@ import { ymd } from './obliczenia.js';
 import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
-import { plynnie, dymekXP, dzbanek, rozblysk } from './animacje.js';
+import { plynnie, dymekXP, dzbanek, rozblysk, konfetti } from './animacje.js';
+
+/**
+ * Rodzaj ruchu ikony (0.18.0): z ikony albo nazwy nawyku. @param {any} n
+ * @returns {'woda'|'kroki'|'joga'|'sen'|'medytacja'|'czytanie'|'inne'}
+ */
+export function rodzajIkony(n) {
+  const t = `${n.icon ?? ''} ${n.name ?? ''} ${n.unit ?? ''}`.toLowerCase();
+  if (/💧|🥤|🚰|wod|pić/.test(t)) return 'woda';
+  if (/📖|📚|czyt|książ|ksiaz|stron/.test(t)) return 'czytanie';
+  if (/😴|🌙|🛏|sen\b|spa[ćc]|spanie/.test(t)) return 'sen';
+  if (/medyt|oddech|uważn/.test(t)) return 'medytacja';
+  if (/🧘|joga|yoga|rozciąg|stretch/.test(t)) return 'joga';
+  if (/👟|🚶|🏃|spacer|krok|bieg|chodz/.test(t)) return 'kroki';
+  return 'inne';
+}
+/** Progi serii, przy których płomień wybucha iskrami. */
+const PROGI_SERII = [7, 14, 21, 30, 50, 66, 100, 200, 365];
+/** Zdarzenia do pokazania po przerysowaniu kafelków. */
+let cofnietyNawyk = '';
+let falaWszystko = false;
 
 /** Chwila ostatniego „+ Szklanka”: woda w szklance podnosi się dopiero, gdy dzbanek zacznie lać. */
 let nalanoO = 0;
 const KOLOR_PLATKOW = { lawenda: '#8C86E0', mieta: '#4FA97A', brzoskwinia: '#E0824F', niebo: '#5B97CF', roz: '#D2658F', piasek: '#C9A23E' };
-import { rysujOgrod } from './ogrod.js';
+import { rysujOgrod, zaplanujPodlewanie, zaplanujOpadanie, zaplanujRozkwit } from './ogrod.js';
+import { kartkujKafelek } from './ksiega.js';
 
 /** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
 let ostatnioDotkniety = '';
@@ -60,6 +81,7 @@ function kafelek(n, w, data) {
   const wartosc = w.get(data) ?? 0;
   const gotowe = wartosc >= cel;
   const dniSerii = seria(n, w, ymd());
+  const rodzaj = rodzajIkony(n);
   const plan = n.frequency?.type === 'weekly' ? `${wykonaniaWTygodniu(w, n, data)}/${n.frequency.times ?? 1} w tym tygodniu` : null;
   const etykieta = cel === 1
     ? `${n.name}: ${gotowe ? 'zrobione' : 'do zrobienia'}`
@@ -70,6 +92,15 @@ function kafelek(n, w, data) {
     on: { click: bezPowtorzen(async (/** @type {Event} */ e) => {
       const nowa = cel === 1 ? (gotowe ? 0 : 1) : wartosc + 1;
       const miejsce = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
+      const kafel = /** @type {HTMLElement} */ (e.currentTarget).closest('.nawyk');
+      const ukonczone = nowa >= cel && wartosc < cel;
+      if (ukonczone) {
+        zaplanujPodlewanie(n.id);
+        const pozostale = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#dzis-nawyki .nawyk'))].filter((x) => !x.classList.contains('nawyk--gotowe') && x !== kafel).length;
+        if (!pozostale) { falaWszystko = true; zaplanujRozkwit(); }
+      }
+      if (nowa < cel && wartosc >= cel) { cofnietyNawyk = n.id; zaplanujOpadanie(n.id); }
+      if (rodzaj === 'czytanie' && nowa > wartosc && kafel) kartkujKafelek(/** @type {HTMLElement} */ (kafel));
       await ustawWartosc(n, data, nowa);
       if (nowa > wartosc) {
         ostatnioDotkniety = n.id;
@@ -78,19 +109,34 @@ function kafelek(n, w, data) {
       }
     }, 250) },
   },
-  h('span', { class: 'nawyk__ikona', 'aria-hidden': 'true', text: n.icon || '✓' }),
+  h('span', { class: `nawyk__ikona nawyk__ikona--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'nawyk__emoji', text: n.icon || '✓' }),
+    rodzaj === 'sen' ? h('span', { class: 'nawyk__zzz', text: 'z' }) : null, rodzaj === 'woda' ? h('span', { class: 'nawyk__chlup' }) : null),
   h('span', { class: 'nawyk__nazwa', text: n.name }),
   h('span', { class: 'nawyk__stan', text: cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
   cel > 1 ? pasek(wartosc / cel, 'nawyk__pasek', `nawyk:${n.id}:${data}`) : null,
-  gotowe ? s('svg', { class: 'nawyk__ptaszek', viewBox: '0 0 26 26', 'aria-hidden': 'true' }, s('circle', { cx: 13, cy: 13, r: 13 }), s('path', { d: 'M7.5 13.5l3.6 3.6 7.4-7.6' })) : null,
-  h('span', { class: 'nawyk__seria', text: [dniSerii ? `seria ${dniSerii}` : null, plan].filter(Boolean).join(' · ') || '\u00a0' }));
+  gotowe || cofnietyNawyk === n.id ? s('svg', { class: `nawyk__ptaszek${gotowe ? '' : ' nawyk__ptaszek--znika'}`, viewBox: '0 0 26 26', 'aria-hidden': 'true' }, s('circle', { cx: 13, cy: 13, r: 13 }), s('path', { d: 'M7.5 13.5l3.6 3.6 7.4-7.6' })) : null,
+  h('span', { class: 'nawyk__seria' }, dniSerii ? plomien(dniSerii, gotowe && ostatnioDotkniety === n.id && PROGI_SERII.includes(dniSerii)) : null,
+    [dniSerii ? `seria ${dniSerii}` : null, plan].filter(Boolean).join(' · ') || '\u00a0'));
   const pop = ostatnioDotkniety === n.id;
   if (pop) ostatnioDotkniety = '';
-  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}` }, glowny,
+  const cofniety = cofnietyNawyk === n.id;
+  if (cofniety) cofnietyNawyk = '';
+  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}${cofniety ? ' nawyk--cofniety' : ''}` }, glowny,
     cel > 1 && wartosc > 0 ? h('button', {
       type: 'button', class: 'nawyk__minus', 'aria-label': `Odejmij 1: ${n.name}`, text: '−1',
       on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc - 1), 250) },
     }) : null);
+}
+
+/**
+ * Płomień serii: rośnie z liczbą dni (do 66), przy progach wybucha iskrami.
+ * @param {number} dni @param {boolean} iskry
+ */
+function plomien(dni, iskry) {
+  const el = h('span', { class: `plomien${iskry ? ' plomien--iskry' : ''}`, 'aria-hidden': 'true' }, h('span', { class: 'plomien__ogien', text: '🔥' }),
+    ...(iskry ? Array.from({ length: 8 }, (_, i) => { const x = h('span', { class: 'plomien__iskra' }); x.style.setProperty('--a', `${i * 45}deg`); return x; }) : []));
+  el.style.setProperty('--s', String(0.8 + Math.min(dni, 66) / 66 * 0.7));
+  return el;
 }
 
 /** Pasek postępu; szerokość przez CSSOM (CSP blokuje atrybut style), płynnie od poprzedniej wartości. @param {number} ulamek @param {string} [klasa] @param {string} [klucz] */
@@ -161,7 +207,15 @@ export async function renderNawykiDnia(kontener, data) {
   kontener.replaceChildren(...[
     reszta.length ? ogrod : null,
     woda ? szklanka(woda, wartosciNawyku(logi, woda.id), data) : null,
-    reszta.length ? h('div', { class: 'siatka-nawykow' }, reszta.map((n) => kafelek(n, wartosciNawyku(logi, n.id), data))) : null,
+    reszta.length ? (() => {
+      const siatka = h('div', { class: `siatka-nawykow${falaWszystko ? ' siatka-nawykow--fala' : ''}` }, reszta.map((n, i) => {
+        const k = kafelek(n, wartosciNawyku(logi, n.id), data);
+        k.style.setProperty('--i', String(i));
+        return k;
+      }));
+      if (falaWszystko) { falaWszystko = false; setTimeout(() => { toast('Wszystko na dziś zrobione! Ogród rozkwita 🌸'); konfetti(50); }, 350); }
+      return siatka;
+    })() : null,
   ].filter((x) => x != null));
 }
 

@@ -5,7 +5,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
+import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { OBSZARY, postepCelu, obliczXP, MIARY, wartoscMiary } from './postepy.js';
 import { otworzPrzeglad } from './tydzien.js';
 import { pasekPoziomu } from './poziom.js';
@@ -56,6 +56,31 @@ export async function render() {
     h('ul', { class: 'punkty' }, porzucone.map((c) => h('li', {}, h('button', { type: 'button', class: 'link', text: c.title, on: { click: () => otworzCel(c) } }))))) : '');
 }
 
+/** Kamień milowy zaliczony przed chwilą (animacja ścieżki i flagi po przerysowaniu). */
+let swiezyKamien = '';
+
+/**
+ * Ścieżka do celu: kamienie jako punkty, przebyta część narysowana, flaga na ostatnim zaliczonym, gwiazda na końcu.
+ * Świeżo zaliczony kamień: ostatni odcinek rysuje się na oczach, flaga wbija się w punkt.
+ * @param {any[]} kamienie posortowane
+ */
+function sciezka(kamienie) {
+  const n = kamienie.length, W = 220, Y = 26;
+  const x = (/** @type {number} */ i) => 14 + (i * (W - 40)) / Math.max(1, n);
+  const ostatni = kamienie.map((k) => Boolean(k.done_at)).lastIndexOf(true);
+  const swiezy = kamienie.findIndex((k) => k.id === swiezyKamien && k.done_at);
+  if (swiezy >= 0) swiezyKamien = '';
+  const fala = (/** @type {number} */ a, /** @type {number} */ b) => `M${x(a)} ${Y} C ${x(a) + 12} ${Y - 10} ${x(b) - 12} ${Y + 10} ${x(b)} ${Y}`;
+  const el = s('svg', { class: 'sciezka', viewBox: `0 0 ${W} 44`, 'aria-hidden': 'true' },
+    s('path', { class: 'sciezka__cala', d: Array.from({ length: n }, (_, i) => fala(i, i + 1)).join(' ') }),
+    ...kamienie.map((k, i) => (i <= ostatni && i > 0 ? s('path', { class: `sciezka__przebyta${i === swiezy ? ' sciezka__przebyta--nowa' : ''}`, d: fala(i - 1, i) }) : null)).filter((e) => e != null),
+    ...kamienie.map((k, i) => s('circle', { class: `sciezka__punkt${k.done_at ? ' sciezka__punkt--zaliczony' : ''}${i === swiezy ? ' sciezka__punkt--nowy' : ''}`, cx: x(i), cy: Y, r: 5 })),
+    s('text', { class: 'sciezka__meta', x: x(n), y: Y + 6, 'text-anchor': 'middle', text: '★' }),
+    ostatni >= 0 ? s('g', { class: `sciezka__flaga${swiezy === ostatni ? ' sciezka__flaga--nowa' : ''}`, transform: `translate(${x(ostatni)} ${Y - 4})` },
+      s('line', { x1: 0, y1: 0, x2: 0, y2: -20 }), s('path', { d: 'M0 -20 L13 -15 L0 -10 Z' })) : null);
+  return el;
+}
+
 /** @param {any} c @param {Awaited<ReturnType<typeof db.wczytajPostepy>>} dane @param {string} dzis */
 function kartaCelu(c, dane, dzis) {
   const p = postepCelu(c, dane.kamienie, dane.nawyki, dane.logi, dzis, { wpisy: dane.wpisy, epizody: dane.epizody, ksiazki: dane.ksiazki });
@@ -64,8 +89,9 @@ function kartaCelu(c, dane, dzis) {
   const kamienie = dane.kamienie.filter((k) => k.goal_id === c.id).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const nawyki = dane.nawyki.filter((n) => n.goal_id === c.id && n.active !== false);
   const przelacz = (/** @type {any} */ k) => bezPowtorzen(async () => {
+    if (!k.done_at) swiezyKamien = k.id;
     await db.zapisz('milestones', { ...k, done_at: k.done_at ? null : new Date().toISOString() });
-    if (!k.done_at) { toast('Kamień milowy zaliczony: +50 XP'); konfetti(14); }
+    if (!k.done_at) { toast('Kamień milowy zaliczony: +50 XP'); setTimeout(() => konfetti(14), 700); }
   });
   return h('article', { class: `karta-celu obszar--${c.area}${c.status === 'done' ? ' karta-celu--osiagniety' : ''}` },
     h('div', { class: 'karta-celu__gora' },
@@ -76,6 +102,7 @@ function kartaCelu(c, dane, dzis) {
     miara ? h('p', { class: 'drobny', text: `${miara.nazwa}: ${wartosc == null ? 'za mało wpisów (min. 7 w 30 dniach)' : `${String(wartosc).replace('.', ',')} ${miara.jednostka}`} · cel ${miara.wiecej ? '≥' : '≤'} ${String(c.metric_target).replace('.', ',')} ${miara.jednostka}` }) : null,
     p == null ? (miara ? null : h('p', { class: 'drobny', text: c.progress_mode === 'habits' ? 'Przypnij nawyki, aby liczyć postęp.' : 'Dodaj kamienie milowe, aby widzieć postęp.' }))
       : h('div', { class: 'karta-celu__postep' }, pasek(p, 'pasek-celu', `cel:${c.id}`), h('span', { class: 'drobny', text: `${Math.round(p * 100)}%` })),
+    kamienie.length ? sciezka(kamienie) : null,
     kamienie.length ? h('ul', { class: 'kamienie' }, kamienie.map((k) => h('li', {},
       h('label', { class: 'kamien' }, h('input', { type: 'checkbox', checked: Boolean(k.done_at), on: { change: przelacz(k) } }),
         h('span', { text: k.title }), k.due_date ? h('span', { class: 'drobny', text: krotko(k.due_date) }) : null)))) : null,

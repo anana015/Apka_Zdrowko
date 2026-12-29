@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.0 (2026-12-29) — Nowa półka, więcej animacji, szyfrowane kopie
+**Najpierw migracja:** `supabase/migrations/0015_storage_kopie.sql` (wynik: `bucket = 1`, `polityki = 3`), potem pliki.
+
+### Naprawiono
+- **Wczytanie kopii przywraca stan naprawdę:** dane, których nie ma w kopii, są usuwane także z serwera (wcześniej wracały przy synchronizacji). Przed wczytaniem aplikacja zgrywa się z serwerem; wpis dzienny z tej samej daty przejmuje istniejący identyfikator, więc nic nie znika przypadkiem. Dotyczy tylko rodzajów danych zawartych w kopii.
+
+### Dodano
+- **Szyfrowane kopie zapasowe w koncie** (Ustawienia → Twoje dane): raz w tygodniu po synchronizacji, szyfrowane na urządzeniu (AES-256-GCM, klucz z hasła kopii przez PBKDF2-SHA256, 600 000 iteracji), w prywatnym buckecie `kopie`; 8 ostatnich; każda kopia od razu pobierana i odszyfrowywana na próbę. Hasło podajesz raz, urządzenie pamięta nieodczytywalny klucz. Przywracanie z listy kopii; na nowym urządzeniu wystarczy podać to samo hasło. „Usuń moje dane z serwera” usuwa też kopie.
+- **Nowa półka:** biblioteka z drewnianymi deskami, grzbiety ze złoceniami i nazwiskiem autora, część ulubionych książek okładką do przodu, pochylona książka z podpórką, roślinki, kaktus i świeczka; czytana książka ma wstążkę-zakładkę.
+- **Otwieranie książki:** grzbiet wysuwa się z półki, książka obraca się okładką i leci na środek, okładka otwiera się jak w prawdziwej książce. Rozkładówka: okładka, % przeczytane i „Co zostało w Tobie?” po lewej; suwak stron, **+5 / +10 / +25** z przewracaniem kartek, tempo („Przy 20 dziennie skończysz 12 stycznia”) i „Skończona!” po prawej. Zamknięcie odstawia książkę na miejsce. Na telefonie strony są jedna pod drugą.
+- **Nawyki:** ikona ożywa zależnie od rodzaju (krok, rozciąganie, oddech, kartkowanie, „zzz”, chlupnięcie wody); **płomień serii** rośnie z serią i wybucha iskrami przy 7, 14, 21, 30, 50, 66, 100, 200 i 365 dniach; **wszystko na dziś zrobione**: kafelki przechodzą falą, ogród rozkwita, konfetti; **cofnięcie** wymazuje ptaszek, a roślina lekko opada; nawyk czytania pokazuje kartkującą się książeczkę.
+- **Ogród:** **konewka** podlewa roślinę po odhaczeniu nawyku i roślina podrasta; **pora dnia** (świt, dzień, zachód, noc z gwiazdami i księżycem); **pogoda** (deszcz, śnieg zimą, motyle, świetliki latem nocą); **pory roku** (wiosenne kwiatki, letnia zieleń, jesienne liście, zimowy śnieg).
+- **Rok:** **ścieżka kamieni milowych** z flagą, która wbija się przy zaliczeniu; **scena awansu poziomu** na pełnym ekranie (roślina wyrasta, numer poziomu się obraca); **tablica korkowa** z pinezkami, przypinaniem, lekkim kołysaniem i zmianą kolejności przez przytrzymanie i przeciągnięcie.
+- Przy „ogranicz ruch” w systemie animacje są wyłączone.
+
 ## 0.17.0 (2026-12-29) — Tablica marzeń i poprawki z audytu (priorytety 1–3)
 **Najpierw migracje, po kolei:** `supabase/migrations/0013_tablica_i_audyt.sql` (wynik: `tablica = 1`, `bez_rls = 0`, `nowe_kolumny = 2`), potem `0014_storage_tablica.sql` (wynik: `bucket = 1`, `polityki = 3`). Dopiero potem wgraj pliki.
 

@@ -10,6 +10,7 @@ import { klient, biezacyUzytkownik } from './auth.js';
 import { KOLUMNY } from './eksport.js';
 import { h, toast } from './utils.js';
 import { usunWszystkiePliki } from './dokumenty.js';
+import { usunWszystkieKopie, kopiaJesliPotrzeba } from './kopie.js';
 
 /** Kolejność wysyłki zgodna z kluczami obcymi (najpierw leki i epizody, potem przyjęcia). */
 const TABELE = /** @type {const} */ (['medications', 'symptom_episodes', 'daily_entries', 'medication_intakes', 'lab_results',
@@ -148,6 +149,7 @@ export async function synchronizuj() {
     await wyslij();
     await pobierz();
     ustawStan({ stan: 'ok', czas: new Date().toISOString() });
+    setTimeout(() => { kopiaJesliPotrzeba(); }, 4000); // co tydzień, po udanej synchronizacji (dane są aktualne)
   } catch (e) {
     console.warn('Synchronizacja:', e);
     ustawStan({ stan: 'blad', blad: opisBledu(e) });
@@ -221,6 +223,7 @@ export async function usunDaneZSerwera() {
   if (!u) throw new Error('Najpierw się zaloguj.');
   await usunWszystkiePliki();
   await usunWszystkiePliki('tablica').catch(() => {}); // bucket powstaje w migracji 0014; bez niej nie ma czego usuwać
+  await usunWszystkieKopie().catch(() => {}); // decyzja 29.12: „Usuń moje dane z serwera” usuwa też zaszyfrowane kopie
   { const { error } = await klient.from('documents').delete().eq('user_id', u.id); if (error) throw error; }
   for (const t of [...TABELE].reverse()) {
     const { error } = await klient.from(t).delete().eq('user_id', u.id);

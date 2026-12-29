@@ -11,6 +11,7 @@ import { WERSJA_LISTY, ZWERYFIKOWANO } from './flagi.js';
 import { skonfigurowano, biezacyUzytkownik, wyloguj, LIMIT_NIEAKTYWNOSCI_MIN } from './auth.js';
 import { synchronizuj, usunDaneZSerwera } from './synchronizacja.js';
 import { ustawModulPlanu } from './tryb.js';
+import { stanKopii, wlaczKopie, wylaczKopie, zrobKopie, listaKopii, odczytajKopie, solKopii, MIN_HASLO, ILE_KOPII } from './kopie.js';
 
 export const tytul = 'Ustawienia';
 
@@ -57,7 +58,7 @@ export function init() {
     // Z kontem na serwerze dane przykładowe trafiłyby na konto, więc ich nie oferujemy.
     $('#dane-demo').hidden = true;
     $('#demo-opis').hidden = true;
-    $('#import-opis').textContent = 'Wczytanie kopii zastępuje dane na tym urządzeniu i wysyła je na Twoje konto. Wpisy z serwera, których nie ma w kopii, zostaną.';
+    $('#import-opis').textContent = 'Wczytanie kopii przywraca stan z kopii na tym urządzeniu i na Twoim koncie: dane, których nie ma w kopii, zostaną usunięte (dotyczy tylko rodzajów danych zawartych w kopii).';
     $('#dane-usun').textContent = 'Usuń dane z tego urządzenia';
   }
 
@@ -130,6 +131,7 @@ export async function render() {
     ? `Zgoda na przechowywanie danych: ${formatPelny(ymd(new Date(profil.privacy_accepted_at)))}, ${hhmm(profil.privacy_accepted_at)}.`
     : '';
   pokazOstatniaKopie();
+  renderKopie();
   renderPrzypomnienie();
   $('#wersja').textContent = `Wersja aplikacji ${WERSJA_APLIKACJI}. Lista sytuacji alarmowych ${WERSJA_LISTY}${ZWERYFIKOWANO ? '' : ', wersja robocza przed weryfikacją medyczną'}.`;
 }
@@ -185,7 +187,9 @@ async function wczytajPlik(e) {
       Object.assign(nowaMeta, { profil: { ...obecny, display_name: meta.profil.display_name ?? obecny.display_name ?? null } });
     }
     try {
-      await db.zastapWszystko(dane, nowaMeta, tabele);
+      // Najpierw zgranie z serwerem, żeby urządzenie znało wszystkie rekordy i mogło usunąć te spoza kopii.
+      if (skonfigurowano && biezacyUzytkownik() && navigator.onLine) await synchronizuj();
+      await db.zastapWszystko(dane, nowaMeta, tabele, { usunNaSerwerze: true });
     } catch (e) {
       stan.textContent = `Nie udało się wczytać kopii: ${/** @type {Error|null} */ (e)?.message ?? 'nieznany błąd'}. Dotychczasowe dane bez zmian.`;
       return;
@@ -235,4 +239,86 @@ function pobierzPrzypomnienie() {
   const godz = /** @type {HTMLInputElement} */ ($('#przyp-godzina')).value || '21:00';
   pobierzPlik('moj-rok-przypomnienie.ics', plikICS(godz, 'Mój rok: wpis dnia', 'Sen, nastrój, leki i nawyki. Zajmie mniej niż minutę.'), 'text/calendar;charset=utf-8');
   $('#przyp-stan').textContent = 'Otwórz pobrany plik i dodaj wydarzenie do kalendarza. Przypomnienie przyjdzie codziennie o tej godzinie z kalendarza telefonu.';
+}
+
+/** Pole hasła (bez autouzupełniania loginu). @param {string} id @param {string} etykieta */
+const poleHasla = (id, etykieta) => {
+  const we = /** @type {HTMLInputElement} */ (h('input', { id, type: 'password', autocomplete: 'new-password', minlength: MIN_HASLO, maxlength: 200 }));
+  return { we, el: h('div', { class: 'pole' }, h('label', { for: id, text: etykieta }), we) };
+};
+
+/** Data i godzina kopii. @param {string|null} iso */
+const kiedyKopii = (iso) => (iso ? `${formatPelny(ymd(new Date(iso)))}, ${hhmm(iso)}` : '—');
+
+/** Sekcja „Kopie zapasowe w koncie” (0.18.0). */
+async function renderKopie() {
+  const el = $('#kopie-konto');
+  if (!skonfigurowano || !biezacyUzytkownik()) { el.replaceChildren(); return; }
+  const s = await stanKopii();
+  const blad = await db.meta('kopieBlad', null);
+  const stan = h('p', { class: 'drobny', role: 'status' });
+  const naglowek = h('h3', { text: 'Kopie zapasowe w koncie' });
+  if (!s.wlaczone) {
+    const h1 = poleHasla('kopie-haslo', `Hasło kopii (min. ${MIN_HASLO} znaków)`);
+    const h2 = poleHasla('kopie-haslo2', 'Powtórz hasło');
+    const wlacz = h('button', { type: 'button', class: 'btn btn-glowny', text: 'Włącz kopie co tydzień', on: { click: async () => {
+      if (h1.we.value.length < MIN_HASLO) { stan.textContent = `Hasło musi mieć co najmniej ${MIN_HASLO} znaków.`; h1.we.focus(); return; }
+      if (h1.we.value !== h2.we.value) { stan.textContent = 'Hasła się różnią.'; h2.we.focus(); return; }
+      stan.textContent = 'Przygotowuję klucz i robię pierwszą kopię…';
+      try {
+        // To samo hasło co w istniejących kopiach (np. nowe urządzenie): używamy ich soli, żeby jedno hasło otwierało wszystkie.
+        const lista = await listaKopii().catch(() => []);
+        const sol = lista.length ? await solKopii(lista[0].sciezka).catch(() => null) : null;
+        await wlaczKopie(h1.we.value, sol);
+        if (lista.length) await odczytajKopie(lista[0].sciezka, null).catch(async () => { await wylaczKopie(); throw new Error('To hasło nie pasuje do kopii, które już są w koncie. Użyj tego samego hasła.'); });
+        await zrobKopie();
+        toast('Kopie włączone. Pierwsza kopia zapisana i sprawdzona.');
+      } catch (e) { stan.textContent = /** @type {Error} */ (e).message; return; }
+      renderKopie(); pokazOstatniaKopie();
+    } } });
+    el.replaceChildren(naglowek,
+      h('p', { class: 'drobny', text: `Raz w tygodniu aplikacja zaszyfruje wszystkie dane na tym urządzeniu i zapisze je w prywatnym miejscu na Twoim koncie (${ILE_KOPII} ostatnich kopii). Każda kopia jest od razu sprawdzana: pobierana z powrotem i odczytywana.` }),
+      h('p', { class: 'podpowiedz', text: 'Hasło kopii to nie hasło do logowania. Nikt go nie zna i nie da się go odzyskać: bez niego kopii nie odczytasz. Zapisz je w menedżerze haseł.' }),
+      h1.el, h2.el, wlacz, stan);
+    return;
+  }
+  const kopie = await listaKopii().catch(() => null);
+  const zrob = h('button', { type: 'button', class: 'btn btn-drugorzedny', text: 'Zrób kopię teraz', on: { click: async (/** @type {Event} */ e) => {
+    const b = /** @type {HTMLButtonElement} */ (e.currentTarget); b.disabled = true; stan.textContent = 'Szyfruję, wysyłam i sprawdzam…';
+    try { const w = await zrobKopie(); stan.textContent = `Gotowe: ${w.rekordy} rekordów, ${Math.round(w.rozmiar / 1024)} KB, kopia sprawdzona.`; await db.ustawMetaCicho('kopieBlad', null); renderKopie(); }
+    catch (er) { stan.textContent = /** @type {Error} */ (er).message; b.disabled = false; }
+  } } });
+  const wylacz = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Zapomnij hasło na tym urządzeniu' }));
+  dwaDotkniecia(wylacz, async () => { await wylaczKopie(); renderKopie(); }, 'Kopie przestaną się robić. Na pewno?');
+  el.replaceChildren(...[naglowek,
+    h('p', { text: s.ostatnia ? `Ostatnia kopia: ${kiedyKopii(s.ostatnia.kiedy)} · ${s.ostatnia.rekordy} rekordów${s.ostatnia.sprawdzona ? ' · sprawdzona ✓' : ''}` : 'Kopie włączone. Pierwsza zrobi się po synchronizacji.' }),
+    blad && (!s.ostatnia || Date.parse(blad.kiedy) > Date.parse(s.ostatnia.kiedy)) ? h('p', { class: 'blad', text: `Ostatnia próba się nie udała: ${blad.opis}` }) : null,
+    h('div', { class: 'przyciski' }, zrob, wylacz),
+    kopie && kopie.length ? h('details', { class: 'rozwijane' }, h('summary', { text: `Przywróć z kopii (${kopie.length})` }),
+      h('ul', { class: 'lista lista--zwarta' }, kopie.map((k) => h('li', {},
+        h('div', { class: 'lista__tresc' }, h('p', { class: 'lista__tytul', text: kiedyKopii(k.kiedy) }), k.rozmiar ? h('p', { class: 'lista__opis', text: `${Math.round(k.rozmiar / 1024)} KB` }) : null),
+        h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Przywróć', on: { click: () => przywrocKopie(k, null, stan) } })))))
+      : null,
+    stan].filter((x) => x != null));
+}
+
+/**
+ * Przywracanie: odczyt (z hasłem na nowym urządzeniu), podsumowanie, potwierdzenie, zastąpienie danych.
+ * @param {{ sciezka: string, kiedy: string|null }} k @param {string|null} haslo @param {HTMLElement} stan
+ */
+async function przywrocKopie(k, haslo, stan) {
+  stan.textContent = 'Pobieram i odszyfrowuję…';
+  let wynik;
+  try { wynik = await odczytajKopie(k.sciezka, haslo); } catch (e) { stan.textContent = /** @type {Error} */ (e).message; return; }
+  const { dane, meta, tabele } = wynik;
+  const przycisk = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny', text: 'Przywróć ten stan' }));
+  dwaDotkniecia(przycisk, async () => {
+    if (navigator.onLine) await synchronizuj();
+    const nowaMeta = {};
+    if (Array.isArray(meta.tagi)) Object.assign(nowaMeta, { tagi: meta.tagi });
+    await db.zastapWszystko(dane, nowaMeta, tabele, { usunNaSerwerze: true });
+    stan.textContent = 'Przywrócono dane z kopii.';
+    toast('Przywrócono dane z kopii.');
+  }, 'Dane spoza kopii zostaną usunięte. Na pewno?');
+  stan.replaceChildren(h('span', { text: `Kopia z ${kiedyKopii(k.kiedy)}: ${dane.daily_entries.length} wpisów, ${dane.symptom_episodes.length} dolegliwości, ${dane.goals?.length ?? 0} celów, ${dane.habits?.length ?? 0} nawyków, ${dane.books?.length ?? 0} książek. ` }), przycisk);
 }

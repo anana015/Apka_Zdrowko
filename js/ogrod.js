@@ -17,6 +17,53 @@ export const etapRosliny = (sr) => ETAPY.reduce((e, prog, i) => (sr >= prog ? i 
 /** Rośliny, które już widziano (żeby nowa roślina „wyrosła” tylko raz). */
 const widziane = new Set();
 
+/** Zdarzenia do pokazania przy najbliższym rysowaniu (widoki przerysowują się po zapisie). */
+const zaplanowane = { podlej: '', opada: '', rozkwit: false };
+/** Po odhaczeniu nawyku: konewka nad jego rośliną i podrastanie. @param {string} id */
+export const zaplanujPodlewanie = (id) => { zaplanowane.podlej = id; };
+/** Po cofnięciu: roślina lekko opada. @param {string} id */
+export const zaplanujOpadanie = (id) => { zaplanowane.opada = id; };
+/** Wszystko na dziś zrobione: ogród na chwilę rozkwita. */
+export const zaplanujRozkwit = () => { zaplanowane.rozkwit = true; };
+
+/** @param {string} s */
+const hash = (s) => { let x = 7; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+
+/** Pora dnia z godziny. @param {number} g */
+export const poraDnia = (g) => (g >= 5 && g < 8 ? 'swit' : g >= 8 && g < 17 ? 'dzien' : g >= 17 && g < 20 ? 'zachod' : 'noc');
+/** Pora roku z miesiąca (1–12). @param {number} m */
+export const poraRoku = (m) => (m >= 3 && m <= 5 ? 'wiosna' : m >= 6 && m <= 8 ? 'lato' : m >= 9 && m <= 11 ? 'jesien' : 'zima');
+/** Pogoda dnia (stała dla daty): ok. 1 dzień na 5 opady (zimą śnieg), poza tym pogodnie. @param {string} data @param {string} pora */
+export const pogoda = (data, pora) => (hash(data) % 5 === 0 ? (pora === 'zima' ? 'snieg' : 'deszcz') : pora === 'zima' && hash(data) % 3 === 0 ? 'snieg' : 'pogodnie');
+
+/** Krople, płatki śniegu, liście, motyle albo świetliki (czysto dekoracyjne). @param {string} rodzaj @param {number} W @param {number} H @param {number} ile */
+function czastki(rodzaj, W, H, ile) {
+  const g = s('g', { class: `czastki czastki--${rodzaj}` });
+  for (let i = 0; i < ile; i++) {
+    const x = ((i * 97 + 13) % W), opoznienie = `${((i * 37) % 30) / 10}s`, czas = `${2 + ((i * 53) % 20) / 10}s`;
+    let el;
+    if (rodzaj === 'deszcz') el = s('line', { x1: x, y1: -10, x2: x - 3, y2: -2 });
+    else if (rodzaj === 'snieg') el = s('circle', { cx: x, cy: -4, r: 1.2 + (i % 3) * 0.5 });
+    else if (rodzaj === 'liscie') el = s('ellipse', { cx: x, cy: -6, rx: 3, ry: 1.6, class: `lisc-jesien lisc-jesien--${i % 3}` });
+    else if (rodzaj === 'motyle') el = s('g', { class: 'motyl' }, s('ellipse', { cx: x - 2, cy: 40 + (i * 13) % (H / 3), rx: 2.6, ry: 1.8 }), s('ellipse', { cx: x + 2, cy: 40 + (i * 13) % (H / 3), rx: 2.6, ry: 1.8 }));
+    else el = s('circle', { cx: x, cy: H * 0.45 + ((i * 29) % (H / 3)), r: 1.3, class: 'swietlik' });
+    /** @type {SVGElement} */ (el).style.animationDelay = opoznienie;
+    /** @type {SVGElement} */ (el).style.animationDuration = rodzaj === 'motyle' || rodzaj === 'swietliki' ? `${4 + (i % 3)}s` : czas;
+    g.append(el);
+  }
+  return g;
+}
+
+/** Konewka podlewająca roślinę w (x, y). @param {number} x @param {number} y */
+function konewka(x, y) {
+  return s('g', { class: 'konewka', transform: `translate(${x} ${y})` },
+    s('g', { class: 'konewka__cialo' },
+      s('path', { class: 'konewka__zbiornik', d: 'M-4 -50 h18 l-2 16 h-14 z' }),
+      s('path', { class: 'konewka__dziob', d: 'M-4 -46 L-18 -56 L-20 -53 L-6 -42 z' }),
+      s('path', { class: 'konewka__ucho', d: 'M14 -48 q8 2 2 12' })),
+    ...[0, 1, 2, 3, 4].map((i) => { const k = s('circle', { class: 'konewka__kropla', cx: -18 + (i % 3) * 3, cy: -50, r: 1.4 }); /** @type {SVGElement} */ (k).style.animationDelay = `${0.45 + i * 0.12}s`; return k; }));
+}
+
 /** Liść jako elipsa obrócona względem łodygi. @param {number} x @param {number} y @param {number} kat */
 const lisc = (x, y, kat) => s('ellipse', { class: 'lisc', cx: x, cy: y, rx: 6, ry: 2.8, transform: `rotate(${kat} ${x} ${y})` });
 
@@ -58,8 +105,13 @@ function rysujRosline(etap) {
 export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
   const dzis = ymd();
   const W = 360, H = maly ? 110 : 150, Y = H - 22;
-  const godz = new Date().getHours();
-  const noc = godz < 6 || godz >= 20;
+  const teraz = new Date();
+  const pora = poraDnia(teraz.getHours());
+  const noc = pora === 'noc';
+  const rokPora = poraRoku(teraz.getMonth() + 1);
+  const pogodaDnia = pogoda(dzis, rokPora);
+  const { podlej, opada, rozkwit } = zaplanowane;
+  zaplanowane.podlej = ''; zaplanowane.opada = ''; zaplanowane.rozkwit = false;
   const lista = nawyki.slice(0, 14).map((n) => {
     const w = wartosciNawyku(logi, n.id);
     const sr = seria(n, w, dzis);
@@ -71,15 +123,26 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
   });
 
   const gradId = `niebo-${maly ? 'm' : 'd'}`;
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false' },
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': 'true', focusable: 'false',
+    class: `ogrod__scena ogrod--${pora} ogrod--${rokPora} ogrod--${pogodaDnia}${rozkwit ? ' ogrod--rozkwit' : ''}` },
     s('defs', {}, s('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: '0', class: 'niebo-1' }), s('stop', { offset: '1', class: 'niebo-2' }))),
     s('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${gradId})` }),
-    s('circle', { class: 'slonce', cx: noc ? 300 : 290, cy: maly ? 26 : 34, r: noc ? 11 : 15 }),
+    ...(noc ? Array.from({ length: 16 }, (_, i) => { const g = s('circle', { class: 'gwiazda', cx: (i * 73 + 11) % W, cy: 6 + ((i * 41) % (H / 2.4)), r: i % 4 ? 0.8 : 1.3 }); /** @type {SVGElement} */ (g).style.animationDelay = `${(i % 7) * 0.4}s`; return g; }) : []),
+    s('circle', { class: 'slonce', cx: noc ? 300 : pora === 'swit' ? 60 : pora === 'zachod' ? 310 : 290, cy: pora === 'swit' || pora === 'zachod' ? Y - 30 : maly ? 26 : 34, r: noc ? 11 : 15 }),
+    noc ? s('circle', { class: 'ksiezyc-cien', cx: 305, cy: (maly ? 26 : 34) - 3, r: 10 }) : null,
     s('g', { class: 'chmura' }, s('ellipse', { cx: 40, cy: 30, rx: 22, ry: 7 }), s('ellipse', { cx: 56, cy: 26, rx: 14, ry: 7 })),
     s('g', { class: 'chmura chmura--2' }, s('ellipse', { cx: 150, cy: maly ? 18 : 22, rx: 18, ry: 5.5 })),
     s('path', { class: 'wzgorze-1', d: `M0 ${Y - 22} Q 70 ${Y - 52} 150 ${Y - 26} T 360 ${Y - 30} V ${H} H 0 Z` }),
     s('path', { class: 'wzgorze-2', d: `M0 ${Y - 6} Q 110 ${Y - 30} 220 ${Y - 10} T 360 ${Y - 12} V ${H} H 0 Z` }),
-    s('rect', { class: 'ziemia', x: 0, y: Y, width: W, height: H - Y }));
+    s('rect', { class: 'ziemia', x: 0, y: Y, width: W, height: H - Y }),
+    rokPora === 'wiosna' ? s('g', { class: 'kwiatki' }, ...Array.from({ length: 12 }, (_, i) => s('circle', { cx: (i * 31 + 9) % W, cy: Y - 4 - ((i * 17) % 18), r: 1.4, class: `kwiatek kwiatek--${i % 3}` }))) : null,
+    rokPora === 'zima' ? s('path', { class: 'snieg-warstwa', d: `M0 ${Y - 1} Q 90 ${Y - 5} 180 ${Y - 1} T 360 ${Y - 2} V ${Y + 3} H 0 Z` }) : null);
+  // Pogoda i życie: deszcz albo śnieg; motyle w dzień (wiosna, lato), świetliki nocą latem, liście jesienią.
+  if (pogodaDnia === 'deszcz') svg.append(czastki('deszcz', W, H, maly ? 18 : 28));
+  else if (pogodaDnia === 'snieg') svg.append(czastki('snieg', W, H, maly ? 16 : 26));
+  else if (rokPora === 'jesien') svg.append(czastki('liscie', W, H, maly ? 6 : 10));
+  if (pogodaDnia === 'pogodnie' && !noc && (rokPora === 'wiosna' || rokPora === 'lato')) svg.append(czastki('motyle', W, H, 3));
+  if (noc && rokPora === 'lato') svg.append(czastki('swietliki', W, H, 10));
 
   const krok = lista.length ? Math.min(52, (W - 40) / lista.length) : 0;
   const start = (W - krok * (lista.length - 1)) / 2;
@@ -87,11 +150,13 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
     const nowa = !widziane.has(`${n.id}:${etap}`);
     widziane.add(`${n.id}:${etap}`);
     const g = s('g', {
-      class: `roslina roslina--${n.color ?? 'lawenda'}${zwiedla ? ' roslina--zwiedla' : ''}${nowa ? ' roslina--nowa' : ''}`,
+      class: `roslina roslina--${n.color ?? 'lawenda'}${zwiedla ? ' roslina--zwiedla' : ''}${nowa ? ' roslina--nowa' : ''}${podlej === n.id ? ' roslina--podlana' : ''}${opada === n.id ? ' roslina--opada' : ''}`,
       transform: `translate(${(start + i * krok).toFixed(1)} ${Y + 2}) scale(${maly ? 0.9 : 1.15})`,
     }, s('title', { text: `${n.name}: ${NAZWY_ETAPOW[etap]}, seria ${sr}` }), rysujRosline(etap));
     g.style.setProperty('--t', `${4 + (i % 4) * 0.7}s`);
+    g.style.setProperty('--i', String(i));
     svg.append(g);
+    if (podlej === n.id) svg.append(konewka(start + i * krok + 10, Y - (maly ? 6 : 14)));
   });
 
   const najwyzsza = [...lista].sort((a, b) => b.sr - a.sr)[0];
@@ -101,5 +166,6 @@ export function rysujOgrod(kontener, nawyki, logi, { maly = false } = {}) {
       + (lista.some((x) => x.zwiedla) ? ' Część roślin trochę przywiędła — wystarczy jeden dzień, żeby odżyły.' : '');
   kontener.replaceChildren(h('figure', { class: `ogrod${maly ? ' ogrod--maly' : ''}`, 'aria-label': `Ogród nawyków. ${opis}` },
     maly ? '' : h('p', { class: 'ogrod__podpis', 'aria-hidden': 'true' }, 'Twój ', h('em', { text: 'ogród' })),
-    svg, h('figcaption', { class: 'ogrod__opis', text: opis })));
+    svg, rozkwit ? h('div', { class: 'ogrod__platki', 'aria-hidden': 'true' }, ...Array.from({ length: 14 }, (_, i) => { const p = h('span'); p.style.left = `${(i * 7.3) % 100}%`; p.style.animationDelay = `${(i % 7) * 0.15}s`; return p; })) : '',
+    h('figcaption', { class: 'ogrod__opis', text: opis })));
 }

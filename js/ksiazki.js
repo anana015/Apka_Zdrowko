@@ -6,46 +6,21 @@
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
 import { $, h, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
-import { XP, wartosciNawyku } from './postepy.js';
-import { pasek, ustawWartosc } from './nawyki.js';
+import { XP } from './postepy.js';
+import { pasek } from './nawyki.js';
 import { konfetti, dymekXP, bezRuchu } from './animacje.js';
 import { okno, zamknijOkno, pole } from './okno.js';
 import { otworzCel } from './rok.js';
+import { OKLADKI, NAZWY_KOLOROW, kolor, barwy, okladka, hashuj, otworzKsiege, ustawStrone } from './ksiega.js';
 
 export const tytul = 'Książki';
 
-/** Kolory okładek: nazwa i dwa odcienie (grzbiet, cień). */
-const OKLADKI = Object.freeze({
-  sliwka: ['#6B4F9E', '#55397F'], lawenda: ['#9C8CE0', '#7C6BC4'], roz: ['#D97EA4', '#B85F86'], brzoskwinia: ['#E9976B', '#C9774D'],
-  miod: ['#D8A93F', '#B68A27'], mieta: ['#5FB48C', '#3F936D'], morze: ['#4E8FBF', '#33729F'], grafit: ['#4A4E63', '#33364A'],
-});
-const NAZWY_KOLOROW = { sliwka: 'Śliwka', lawenda: 'Lawenda', roz: 'Róż', brzoskwinia: 'Brzoskwinia', miod: 'Miód', mieta: 'Mięta', morze: 'Morze', grafit: 'Grafit' };
 const STATUSY = [['reading', 'Czytam'], ['want', 'Chcę przeczytać'], ['done', 'Przeczytana'], ['dropped', 'Odłożona']];
 const FORMATY = [['', '—'], ['paper', 'Papier'], ['ebook', 'E-book'], ['audio', 'Audiobook']];
 
 let rok = Number(ymd().slice(0, 4));
 /** Książka, która przed chwilą trafiła na półkę (animacja „wsunięcia”). */
 let nowoOdlozona = '';
-
-/** Kolor książki (z zapisu albo stały z id). @param {any} k */
-function kolor(k) {
-  if (k.color && k.color in OKLADKI) return /** @type {keyof typeof OKLADKI} */ (k.color);
-  const klucze = /** @type {(keyof typeof OKLADKI)[]} */ (Object.keys(OKLADKI));
-  let x = 0;
-  for (const c of String(k.id ?? k.title)) x = (x * 31 + c.charCodeAt(0)) >>> 0;
-  return klucze[x % klucze.length];
-}
-
-/** Okładka (prostokąt w kolorze z tytułem). @param {any} k @param {string} [klasa] */
-function okladka(k, klasa = 'okladka') {
-  const el = h('div', { class: klasa, 'aria-hidden': 'true' }, h('span', { class: 'okladka__tytul', text: k.title }), k.author ? h('span', { class: 'okladka__autor', text: k.author }) : null);
-  const [a, b] = OKLADKI[kolor(k)];
-  el.style.setProperty('--k1', a);
-  el.style.setProperty('--k2', b);
-  return el;
-}
-
-const gwiazdki = (/** @type {number|null} */ n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
 
 export function init() {
   $('#ks-dodaj').addEventListener('click', () => otworzKsiazke(null));
@@ -54,14 +29,13 @@ export function init() {
 }
 
 export async function render() {
-  const [ksiazki, cele, nawyki, logi] = await Promise.all([db.wszystkie('books'), db.wszystkie('goals'), db.wszystkie('habits'), db.wszystkie('habit_logs')]);
+  const [ksiazki, cele] = await Promise.all([db.wszystkie('books'), db.wszystkie('goals')]);
   const dzis = ymd();
   const teraz = ksiazki.filter((k) => k.status === 'reading').sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   const chce = ksiazki.filter((k) => k.status === 'want').sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
   const przeczytane = ksiazki.filter((k) => k.status === 'done' && String(k.finished_on ?? '').startsWith(String(rok)))
     .sort((a, b) => String(a.finished_on).localeCompare(String(b.finished_on)));
   const odlozone = ksiazki.filter((k) => k.status === 'dropped');
-  const habitCzytania = nawyki.find((n) => n.active !== false && !n.special && /^str/i.test(n.unit ?? ''));
 
   // Cel czytelniczy.
   const cel = cele.find((c) => c.progress_mode === 'books' && c.year === rok && c.status !== 'dropped');
@@ -75,26 +49,26 @@ export async function render() {
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Ustaw cel czytelniczy', on: { click: () => otworzCel(null, { year: rok, area: 'rozwoj', progress_mode: 'books', metric_target: 12, title: `Przeczytać 12 książek w ${rok}` }) } })));
 
   // Czytam teraz.
-  $('#ks-teraz').replaceChildren(...(teraz.length ? teraz.map((k) => kartaCzytanej(k, habitCzytania, logi, dzis))
+  $('#ks-teraz').replaceChildren(...(teraz.length ? teraz.map((k) => kartaCzytanej(k))
     : [h('p', { class: 'pusty pusty--maly', text: chce.length ? 'Nic teraz nie czytasz. Wybierz coś z listy „Chcę przeczytać”.' : 'Dodaj książkę, którą czytasz, albo taką, którą chcesz przeczytać.' })]));
 
-  // Półka przeczytanych.
+  // Biblioteka: czytane teraz (z zakładką) i przeczytane w roku, na drewnianych półkach.
   $('#ks-rok').textContent = String(rok);
   const strony = przeczytane.reduce((s, k) => s + Number(k.pages_total ?? 0), 0);
   const oceny = przeczytane.map((k) => k.rating).filter(Boolean);
   $('#ks-statystyki').textContent = przeczytane.length
     ? `${przeczytane.length} ${odmiana(przeczytane.length)}${strony ? ` · ${strony.toLocaleString('pl-PL')} stron` : ''}${oceny.length ? ` · średnia ocena ${(oceny.reduce((a, b) => a + b, 0) / oceny.length).toFixed(1).replace('.', ',')}` : ''}`
     : '';
-  const polka = h('div', { class: 'polka', role: 'list', 'aria-label': `Przeczytane w ${rok}` },
-    ...przeczytane.map((k) => grzbiet(k)),
-    ...Array.from({ length: Math.max(0, (cel ? Number(cel.metric_target) : 0) - przeczytane.length) }, () => h('span', { class: 'grzbiet grzbiet--miejsce', 'aria-hidden': 'true' })).slice(0, 24));
-  $('#ks-polka').replaceChildren(polka, przeczytane.length ? '' : h('p', { class: 'drobny', text: 'Przeczytane książki staną tu na półce.' }));
+  const naPolce = [...(rok === Number(dzis.slice(0, 4)) ? teraz : []), ...przeczytane];
+  const brakuje = Math.max(0, (cel ? Number(cel.metric_target) : 0) - przeczytane.length);
+  $('#ks-polka').replaceChildren(biblioteka(naPolce, Math.min(brakuje, 18)),
+    naPolce.length ? '' : h('p', { class: 'drobny', text: 'Przeczytane książki staną tu na półce. Dotknij książki, żeby ją otworzyć.' }));
 
   // Chcę przeczytać.
   $('#ks-chce').replaceChildren(...(chce.length
     ? [h('ul', { class: 'lista-ksiazek' }, chce.map((k) => h('li', { class: 'ksiazka-wiersz' },
       okladka(k, 'okladka okladka--mala'),
-      h('button', { type: 'button', class: 'ksiazka-wiersz__opis', 'aria-label': `Edytuj: ${k.title}`, on: { click: () => otworzKsiazke(k) } },
+      h('button', { type: 'button', class: 'ksiazka-wiersz__opis', 'aria-label': `Otwórz: ${k.title}`, on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.currentTarget).previousElementSibling)) } },
         h('span', { class: 'ksiazka-wiersz__tytul', text: k.title }), k.author ? h('span', { class: 'drobny', text: k.author }) : null),
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Zaczynam', on: { click: bezPowtorzen(async () => {
         await db.zapisz('books', { ...k, status: 'reading', started_on: k.started_on ?? ymd(), pages_read: k.pages_read ?? 0 });
@@ -120,55 +94,91 @@ function tempo(ile, cel, r, dzis) {
   return ile >= wedlugPlanu ? `Idziesz zgodnie z planem (wg planu ${wedlugPlanu} do dziś).` : `Według planu ${wedlugPlanu} do dziś; brakuje ${wedlugPlanu - ile}. Bez presji.`;
 }
 
-/** Grzbiet na półce: wysokość i grubość z liczby stron. @param {any} k */
+/** Otwiera książkę z animacją z elementu na półce. @param {any} k @param {HTMLElement|null} zrodlo */
+function otworz(k, zrodlo) {
+  otworzKsiege(k, zrodlo, { onEdytuj: (x) => otworzKsiazke(x), onSkonczona: (x, miejsce) => skonczona(x, miejsce) });
+}
+
+/**
+ * Biblioteka: rzędy na deskach, grzbiety różnej wysokości i grubości, co któraś ulubiona książka okładką do przodu,
+ * pochylona książka na końcu rzędu, roślinka i podpórka. Puste miejsca (do celu) jako kontury.
+ * @param {any[]} ksiazki @param {number} puste
+ */
+function biblioteka(ksiazki, puste) {
+  /** @type {HTMLElement[]} */ const elementy = [];
+  ksiazki.forEach((k, i) => {
+    const frontem = k.status === 'done' && (k.rating === 5 ? hashuj(k.id) % 2 === 0 : hashuj(k.id) % 7 === 0);
+    elementy.push(frontem ? okladkaNaPolce(k) : grzbiet(k));
+    if (i === 3 || (i > 3 && (i - 3) % 9 === 0)) elementy.push(ozdoba(i));
+  });
+  for (let i = 0; i < puste; i++) elementy.push(h('span', { class: 'grzbiet grzbiet--miejsce', 'aria-hidden': 'true' }));
+  if (ksiazki.length) {
+    // Ostatnia książka lekko oparta o sąsiadkę, za nią podpórka.
+    const ost = elementy.filter((e) => e.classList.contains('grzbiet') && !e.classList.contains('grzbiet--miejsce')).pop();
+    ost?.classList.add('grzbiet--pochylony');
+    elementy.push(h('span', { class: 'podporka', 'aria-hidden': 'true' }));
+  }
+  if (ksiazki.length < 4) elementy.push(ozdoba(0));
+  const ruch = !bezRuchu();
+  elementy.forEach((e, i) => { if (ruch) e.style.animationDelay = `${Math.min(i, 20) * 40}ms`; });
+  return h('div', { class: 'biblioteka' }, h('div', { class: 'polka', role: 'list', 'aria-label': `Książki w ${rok}` }, ...elementy));
+}
+
+/** Ozdoba półki: roślinka w doniczce albo stosik / świeczka. @param {number} i */
+function ozdoba(i) {
+  const rodzaj = ['roslina', 'kaktus', 'swieca'][i % 3];
+  return h('span', { class: `ozdoba ozdoba--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'ozdoba__a' }), h('span', { class: 'ozdoba__b' }), h('span', { class: 'ozdoba__c' }));
+}
+
+/** Grzbiet: wysokość z długości tytułu i stron, grubość ze stron; pasy i tytuł; zakładka przy czytanej. @param {any} k */
 function grzbiet(k) {
   const strony = Number(k.pages_total) || 280;
   const el = h('button', {
-    type: 'button', role: 'listitem', class: `grzbiet${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}`,
-    'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Szczegóły.`,
-    title: k.title, on: { click: () => otworzKsiazke(k) },
-  }, h('span', { class: 'grzbiet__tytul', text: k.title }), k.rating ? h('span', { class: 'grzbiet__ocena', 'aria-hidden': 'true', text: '★'.repeat(k.rating) }) : null);
-  const [a, b] = OKLADKI[kolor(k)];
-  el.style.setProperty('--k1', a);
-  el.style.setProperty('--k2', b);
-  el.style.width = `${Math.round(Math.min(46, Math.max(24, 18 + strones(strony))))}px`;
-  el.style.height = `${Math.round(Math.min(112, Math.max(84, 80 + (k.title.length % 7) * 4 + strony / 60)))}px`;
+    type: 'button', role: 'listitem', class: `grzbiet grzbiet--w${hashuj(k.id) % 3}${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}${k.status === 'reading' ? ' grzbiet--czytam' : ''}`,
+    'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.status === 'reading' ? ', czytasz teraz' : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Otwórz.`,
+    title: k.title, on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (e.currentTarget)) },
+  }, h('span', { class: 'grzbiet__tytul', text: k.title }),
+  k.author ? h('span', { class: 'grzbiet__autor', text: k.author.split(' ').pop() ?? '' }) : null,
+  k.status === 'reading' ? h('span', { class: 'grzbiet__wstazka', 'aria-hidden': 'true' }) : null);
+  barwy(el, k);
+  el.style.width = `${Math.round(Math.min(48, Math.max(26, 16 + strony / 20)))}px`;
+  el.style.height = `${Math.round(Math.min(128, Math.max(96, 92 + (hashuj(k.title) % 5) * 6 + strony / 80)))}px`;
   if (nowoOdlozona === k.id) nowoOdlozona = '';
   return el;
 }
-/** @param {number} strony */
-const strones = (strony) => strony / 22;
 
-/** Karta „Czytam teraz”. @param {any} k @param {any} habit @param {any[]} logi @param {string} dzis */
-function kartaCzytanej(k, habit, logi, dzis) {
+/** Ulubiona książka postawiona okładką do przodu. @param {any} k */
+function okladkaNaPolce(k) {
+  const el = h('button', {
+    type: 'button', role: 'listitem', class: `na-polce-frontem${nowoOdlozona === k.id ? ' grzbiet--nowy' : ''}`, 'aria-label': `${k.title}${k.author ? `, ${k.author}` : ''}${k.rating ? `, ocena ${k.rating} z 5` : ''}. Otwórz.`,
+    on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (e.currentTarget)) },
+  }, okladka(k, 'okladka okladka--polka'));
+  if (nowoOdlozona === k.id) nowoOdlozona = '';
+  return el;
+}
+
+/** Karta „Czytam teraz”: okładka (otwiera książkę), postęp, szybkie +10. @param {any} k */
+function kartaCzytanej(k) {
   const razem = Number(k.pages_total) || 0;
   const przeczytane = Number(k.pages_read) || 0;
-  const stronaP = /** @type {HTMLInputElement} */ (h('input', { type: 'number', min: 0, max: razem || 9999, inputmode: 'numeric', value: String(przeczytane), 'aria-label': `Na której stronie jesteś: ${k.title}`, class: 'pole-strony' }));
-  const zapiszStrone = bezPowtorzen(async (/** @type {number} */ nowa, /** @type {DOMRect} */ miejsce) => {
-    nowa = Math.max(0, Math.min(razem || 9999, Math.round(nowa)));
-    if (nowa === przeczytane) return;
-    const roznica = nowa - przeczytane;
-    if (razem && nowa >= razem) { await skonczona(k, miejsce, nowa); return; }
-    await db.zapisz('books', { ...k, pages_read: nowa });
-    if (roznica > 0 && habit) {
-      const w = wartosciNawyku(logi, habit.id).get(dzis) ?? 0;
-      await ustawWartosc(habit, dzis, w + roznica);
-      toast(`+${roznica} str. dopisane do nawyku „${habit.name}”`);
-    }
+  const okl = okladka(k);
+  const dodaj = bezPowtorzen(async (/** @type {Event} */ e) => {
+    const miejsce = /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect();
+    if (!bezRuchu()) okl.classList.add('okladka--kartkuje');
+    const { nowa, roznica, nawyk } = await ustawStrone(k, przeczytane + 10);
+    if (roznica) toast(`+${roznica} str.${nawyk ? ` · dopisane do nawyku „${nawyk.name}”` : ''}`);
+    if (razem && nowa >= razem) await skonczona(k, miejsce);
   }, 300);
   return h('article', { class: 'ksiazka-teraz' },
-    okladka(k),
+    h('button', { type: 'button', class: 'ksiazka-teraz__okladka', 'aria-label': `Otwórz: ${k.title}`, on: { click: () => otworz(k, okl) } }, okl),
     h('div', { class: 'ksiazka-teraz__opis' },
       h('h3', { class: 'ksiazka-teraz__tytul', text: k.title }),
       k.author ? h('p', { class: 'drobny', text: k.author }) : null,
       razem ? h('div', { class: 'ksiazka-teraz__postep' }, pasek(przeczytane / razem, 'pasek-celu', `ks:${k.id}`), h('span', { class: 'drobny', text: `${przeczytane} / ${razem} str. · ${Math.round((przeczytane / razem) * 100)}%` }))
         : h('p', { class: 'drobny', text: przeczytane ? `Strona ${przeczytane}` : 'Dodaj liczbę stron, żeby widzieć postęp.' }),
       h('div', { class: 'ksiazka-teraz__akcje' },
-        h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: '+10 str.', on: { click: (/** @type {Event} */ e) => zapiszStrone(przeczytane + 10, /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect()) } }),
-        h('form', { class: 'ksiazka-teraz__strona', on: { submit: (/** @type {Event} */ e) => { e.preventDefault(); zapiszStrone(Number(stronaP.value), stronaP.getBoundingClientRect()); } } },
-          h('span', { class: 'drobny', 'aria-hidden': 'true', text: 'str.' }), stronaP, h('button', { type: 'submit', class: 'btn btn-drugorzedny btn-maly', text: 'OK' })),
-        h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: 'Skończona!', on: { click: (/** @type {Event} */ e) => skonczona(k, /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect()) } }),
-        h('button', { type: 'button', class: 'link', text: 'Edytuj', on: { click: () => otworzKsiazke(k) } }))));
+        h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: '+10 str.', on: { click: dodaj } }),
+        h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: 'Otwórz', on: { click: () => otworz(k, okl) } }))));
 }
 
 /** Książka przeczytana: ocena, potem odstawienie na półkę z animacją. @param {any} k @param {DOMRect} miejsce @param {number} [strona] */
@@ -268,4 +278,3 @@ export function otworzKsiazke(k) {
   tytulP.focus();
 }
 
-export { gwiazdki };

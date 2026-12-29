@@ -1256,3 +1256,310 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
 .znak-wyniku__wiersz { display: flex; gap: 0.25rem; }
 .znak-wyniku__wiersz input { flex: 1; min-width: 0; }
 .znak-wyniku { flex: none; width: 2.5rem; min-height: var(--cel); border-radius: var(--r-maly); border: 1.5px solid var(--linia); background: var(--powierzchnia-2); font-weight: 750; font-size: 1.125rem; cursor: pointer; color: var(--noc); }
+
+/* ---------- 0.18.0: Biblioteka (półka) ---------- */
+body.bez-przewijania { overflow: hidden; }
+.biblioteka { --drewno: #8A5A35; --drewno-j: #B07A4C; --drewno-c: #5E3A1F; border-radius: 14px; padding: 0.75rem 0.75rem 0;
+  background: linear-gradient(180deg, #3B2618, #4A3020 40%, #3B2618);
+  box-shadow: inset 0 0 0 6px var(--drewno), inset 0 0 0 8px var(--drewno-c), 0 14px 30px rgb(40 22 10 / 0.35); }
+.biblioteka .polka { --rzad: 9.25rem; padding: 0 0.625rem; gap: 0 2px; border-radius: 6px; min-height: var(--rzad); overflow: visible; box-shadow: none;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--rzad) - 0.875rem), var(--drewno-j) calc(var(--rzad) - 0.875rem) calc(var(--rzad) - 0.625rem), var(--drewno) calc(var(--rzad) - 0.625rem) calc(var(--rzad) - 0.125rem), rgb(0 0 0 / 0.35) calc(var(--rzad) - 0.125rem) var(--rzad)),
+    radial-gradient(ellipse at 50% 30%, rgb(255 210 150 / 0.16), transparent 70%),
+    linear-gradient(180deg, #2A1A10, #3A2416); }
+.biblioteka .grzbiet { --k1: #6B4F9E; --k2: #4E3878; --k3: #E8C77A; margin-bottom: 0.875rem; border-radius: 3px 3px 2px 2px; padding: 0.625rem 0 0.375rem;
+  background:
+    linear-gradient(180deg, transparent 0.4rem, var(--k3) 0.4rem 0.55rem, transparent 0.55rem 0.7rem, var(--k3) 0.7rem 0.78rem, transparent 0.78rem calc(100% - 1.3rem), var(--k3) calc(100% - 1.3rem) calc(100% - 1.2rem), transparent calc(100% - 1.2rem)),
+    linear-gradient(90deg, var(--k2), var(--k1) 22%, color-mix(in srgb, var(--k1) 75%, #fff) 45%, var(--k1) 62%, var(--k2));
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), 2px 0 3px rgb(0 0 0 / 0.35), inset 1px 0 0 rgb(255 255 255 / 0.18);
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s; transform-origin: bottom center; position: relative; overflow: visible; }
+.biblioteka .grzbiet--w1 { border-radius: 5px 5px 2px 2px; }
+.biblioteka .grzbiet--w2 { background:
+    linear-gradient(180deg, var(--k2) 0 1.1rem, transparent 1.1rem calc(100% - 1.1rem), var(--k2) calc(100% - 1.1rem)),
+    linear-gradient(90deg, var(--k2), var(--k1) 22%, color-mix(in srgb, var(--k1) 75%, #fff) 45%, var(--k1) 62%, var(--k2)); }
+.biblioteka .grzbiet:hover, .biblioteka .grzbiet:focus-visible { transform: translateY(-8px); filter: brightness(1.08); }
+.biblioteka .grzbiet__tytul { color: var(--k3); font-size: 0.75rem; letter-spacing: 0.02em; text-shadow: 0 1px 1px rgb(0 0 0 / 0.3); max-height: calc(100% - 2.4rem); }
+.grzbiet__autor { font-size: 0.5rem; color: color-mix(in srgb, var(--k3) 80%, #fff); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+.grzbiet__wstazka { position: absolute; top: -0.6rem; left: 30%; width: 6px; height: 1.4rem; background: #C9364F; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.biblioteka .grzbiet--pochylony { transform: rotate(-9deg) translateX(4px); transform-origin: bottom right; margin-left: 10px; }
+.biblioteka .grzbiet--pochylony:hover { transform: rotate(-9deg) translate(4px, -8px); }
+.biblioteka .grzbiet--wysuniety { transform: translateY(-22px) scale(1.04) !important; filter: brightness(1.12); z-index: 2; }
+.biblioteka .grzbiet--miejsce { background: none; border: 1.5px dashed rgb(255 220 170 / 0.35); box-shadow: none; height: 100px; width: 30px; }
+.na-polce-frontem { border: 0; padding: 0; background: none; cursor: pointer; margin: 0 4px 0.875rem; transform: rotate(-2deg); transform-origin: bottom center; transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.na-polce-frontem:hover, .na-polce-frontem:focus-visible { transform: rotate(0) translateY(-8px); }
+.na-polce-frontem.grzbiet--wysuniety { transform: translateY(-16px) scale(1.06); }
+.okladka--polka { width: 76px; height: 112px; box-shadow: 3px 4px 8px rgb(0 0 0 / 0.45); }
+.podporka { width: 10px; height: 64px; margin: 0 2px 0.875rem; background: linear-gradient(90deg, #6A6E7E, #B8BCC8 40%, #6A6E7E); border-radius: 2px 2px 0 0; align-self: flex-end; }
+.ozdoba { position: relative; width: 52px; height: 92px; margin: 0 6px 0.875rem; align-self: flex-end; }
+.ozdoba__a, .ozdoba__b, .ozdoba__c { position: absolute; display: block; }
+.ozdoba--roslina .ozdoba__a { bottom: 0; left: 10px; width: 32px; height: 28px; background: linear-gradient(90deg, #B5653A, #D98A55, #B5653A); border-radius: 2px 2px 8px 8px; }
+.ozdoba--roslina .ozdoba__b { bottom: 24px; left: 4px; width: 22px; height: 46px; background: #4F9A62; border-radius: 100% 0; transform: rotate(-24deg); transform-origin: bottom right; }
+.ozdoba--roslina .ozdoba__c { bottom: 24px; left: 24px; width: 22px; height: 54px; background: #6DB77E; border-radius: 0 100%; transform: rotate(18deg); transform-origin: bottom left; }
+.ozdoba--kaktus .ozdoba__a { bottom: 0; left: 12px; width: 28px; height: 22px; background: linear-gradient(90deg, #E3DCCB, #FFF8EA, #E3DCCB); border-radius: 2px 2px 6px 6px; }
+.ozdoba--kaktus .ozdoba__b { bottom: 20px; left: 18px; width: 16px; height: 44px; background: repeating-linear-gradient(90deg, #4F9A62 0 3px, #5FAE72 3px 6px); border-radius: 8px 8px 0 0; }
+.ozdoba--kaktus .ozdoba__c { bottom: 44px; left: 31px; width: 9px; height: 18px; background: #5FAE72; border-radius: 5px 5px 0 0; }
+.ozdoba--swieca .ozdoba__a { bottom: 0; left: 14px; width: 22px; height: 40px; background: linear-gradient(90deg, #EFE6D2, #FFFBF2, #EFE6D2); border-radius: 3px; }
+.ozdoba--swieca .ozdoba__b { bottom: 40px; left: 24px; width: 2px; height: 6px; background: #333; }
+.ozdoba--swieca .ozdoba__c { bottom: 45px; left: 19px; width: 12px; height: 18px; background: radial-gradient(ellipse at 50% 70%, #FFF4B0, #FFB347 55%, transparent 70%); border-radius: 50% 50% 45% 45%; }
+@media (prefers-reduced-motion: no-preference) {
+  .biblioteka .polka > * { animation: ksiazka-staje 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+  .ozdoba--roslina .ozdoba__b, .ozdoba--roslina .ozdoba__c { animation: lisc 4s ease-in-out infinite alternate; }
+  .ozdoba--swieca .ozdoba__c { animation: plomyk 1.4s ease-in-out infinite alternate; transform-origin: bottom center; }
+  .biblioteka .grzbiet--nowy { animation: na-polke 0.9s cubic-bezier(0.3, 1.3, 0.5, 1) both !important; }
+}
+@keyframes ksiazka-staje { from { opacity: 0; transform: translateY(-24px); } }
+@keyframes lisc { from { rotate: -3deg; } to { rotate: 4deg; } }
+@keyframes plomyk { from { transform: scale(0.9, 0.95) rotate(-3deg); } to { transform: scale(1.05, 1.1) rotate(3deg); } }
+
+/* Okładki: kolory książki, ozdobny wzór */
+.okladka { --k1: #6B4F9E; --k2: #4E3878; --k3: #E8C77A; position: relative; overflow: hidden; color: var(--k3);
+  background: linear-gradient(90deg, var(--k2) 0 6%, color-mix(in srgb, var(--k1) 70%, #fff) 6% 7.5%, var(--k1) 7.5%); }
+.okladka__ozdoba { position: absolute; inset: 0; pointer-events: none; }
+.okladka--w0 .okladka__ozdoba { background: linear-gradient(180deg, transparent 62%, var(--k3) 62% 64%, transparent 64% 67%, var(--k3) 67% 68%, transparent 68%); }
+.okladka--w1 .okladka__ozdoba { inset: 8% 8% 8% 14%; border: 1.5px solid var(--k3); border-radius: 2px; opacity: 0.8; }
+.okladka--w2 .okladka__ozdoba { background: radial-gradient(circle at 60% 70%, color-mix(in srgb, var(--k3) 55%, transparent) 0 18%, transparent 19%); }
+.okladka--w3 .okladka__ozdoba { background: repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / 0.07) 10px 20px); }
+.okladka__tytul, .okladka__autor { position: relative; }
+.okladka--mini { width: 3rem; height: 4.4rem; padding: 0.3rem 0.25rem 0.25rem 0.4rem; border-radius: 2px 5px 5px 2px; }
+.okladka--mini .okladka__tytul { font-size: 0.4375rem; -webkit-line-clamp: 3; }
+.okladka--mini .okladka__autor { display: none; }
+.ksiazka-teraz__okladka { border: 0; padding: 0; background: none; cursor: pointer; flex: none; perspective: 600px; }
+.okladka--kartkuje { animation: kartkuje 0.7s ease; }
+@keyframes kartkuje { 30% { transform: rotateY(-25deg); } 60% { transform: rotateY(-8deg); } }
+
+/* ---------- Otwarta książka ---------- */
+.ksiega-scena { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: max(1rem, env(safe-area-inset-top)) 0.5rem max(1rem, env(safe-area-inset-bottom)); }
+.ksiega-tlo { position: absolute; inset: 0; background: rgb(24 16 40 / 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.ksiega-uchwyt { position: relative; perspective: 2000px; }
+.ksiega { --k1: #6B4F9E; --k2: #4E3878; --k3: #E8C77A; --szer: min(880px, 94vw); position: relative; width: var(--szer); height: min(560px, 86dvh); transform-style: preserve-3d; transform: translateX(calc(var(--szer) / -4)); }
+.ksiega-scena--otwarta .ksiega { transform: none; }
+.ksiega__strona { position: absolute; top: 0; bottom: 0; width: 50%; background: #FFFCF4; color: #2B2340; padding: 1.75rem 1.75rem 1.25rem; overflow: auto;
+  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.08), transparent 8%), repeating-linear-gradient(180deg, transparent 0 1.6rem, rgb(120 100 160 / 0.06) 1.6rem calc(1.6rem + 1px)); }
+.ksiega__strona--prawa { left: 50%; border-radius: 0 10px 10px 0; box-shadow: 0 18px 40px rgb(0 0 0 / 0.35), inset 6px 0 12px -6px rgb(0 0 0 / 0.2); }
+.ksiega__strona--lewa { position: static; width: auto; height: 100%; border-radius: 10px 0 0 10px; display: flex; flex-direction: column; gap: 0.5rem;
+  background-image: linear-gradient(270deg, rgb(0 0 0 / 0.1), transparent 8%), repeating-linear-gradient(180deg, transparent 0 1.6rem, rgb(120 100 160 / 0.06) 1.6rem calc(1.6rem + 1px)); }
+.ksiega__okladka { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; transform-origin: left center; transform-style: preserve-3d; z-index: 2; }
+.ksiega-scena--otwarta .ksiega__okladka { transform: rotateY(-180deg); }
+.ksiega__front, .ksiega__odwrot { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ksiega__front { border-radius: 4px 12px 12px 4px; padding: 2.5rem 2rem 2rem 2.75rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 20px 40px rgb(0 0 0 / 0.4); }
+.ksiega__front .okladka__tytul { font-family: var(--font-tytul); font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.1; -webkit-line-clamp: 6; }
+.ksiega__front .okladka__autor { font-size: 1rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ksiega__odwrot { transform: rotateY(180deg); }
+.ksiega__miniatura { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.ksiega__procent { font-weight: 700; color: var(--k2); }
+.ksiega__pytanie { font-family: var(--font-tytul); font-style: italic; font-size: 1.125rem; margin-top: 0.75rem; }
+.ksiega textarea { background: transparent; border: 0; border-bottom: 1.5px solid rgb(120 100 160 / 0.3); border-radius: 0; flex: 1; min-height: 6rem; font-family: var(--font-tytul); font-size: 1.0625rem; line-height: 1.6rem; color: #2B2340; }
+.ksiega__tytul { font-family: var(--font-tytul); font-size: clamp(1.375rem, 3vw, 2rem); line-height: 1.15; margin: 0 2rem 0.25rem 0; }
+.ksiega__autor { color: #6A6280; margin: 0 0 1rem; }
+.ksiega__postep { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.5rem 0 1rem; }
+.ksiega__strony-liczba { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ksiega__suwak { --p: 0%; width: 100%; height: 28px; -webkit-appearance: none; appearance: none; background: transparent; }
+.ksiega__suwak::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--k1) var(--p), #E7E1F2 var(--p)); }
+.ksiega__suwak::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--k1) var(--p), #E7E1F2 var(--p)); }
+.ksiega__suwak::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: #fff; border: 3px solid var(--k1); box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); }
+.ksiega__suwak::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--k1); }
+.ksiega__plusy { display: flex; gap: 0.5rem; }
+.ksiega__plus { flex: 1; min-height: 44px; border-radius: 999px; border: 1.5px solid rgb(120 100 160 / 0.3); background: #fff; font-weight: 750; color: var(--k2); cursor: pointer; transition: transform 0.15s; }
+.ksiega__plus:active { transform: scale(0.92); }
+.ksiega__tempo { margin: 1rem 0; color: #4A4160; }
+.ksiega__akcje { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.ksiega__zamknij { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.9); font-size: 1.25rem; cursor: pointer; z-index: 3; }
+.ksiega__kartki { position: absolute; inset: 0; pointer-events: none; perspective: 1600px; }
+.kartka { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(90deg, #F4EEDF, #FFFCF4 30%); transform-origin: left center; box-shadow: -4px 0 10px rgb(0 0 0 / 0.12); border-radius: 0 10px 10px 0; animation: kartka 0.8s cubic-bezier(0.45, 0.05, 0.3, 1) both; }
+@keyframes kartka { from { transform: rotateY(0deg); opacity: 1; } 70% { opacity: 1; } to { transform: rotateY(-178deg); opacity: 0; } }
+.ksiega__dol-mobilny:empty { display: none; }
+/* Telefon: jedna strona; okładka otwiera się i znika, notatka pod spodem. */
+.ksiega-scena--waska .ksiega { --szer: min(440px, 94vw); transform: none; height: min(640px, 88dvh); }
+.ksiega-scena--waska .ksiega__strona--prawa { left: 0; width: 100%; border-radius: 10px; }
+.ksiega-scena--waska .ksiega__okladka { left: 0; width: 100%; }
+.ksiega-scena--waska.ksiega-scena--otwarta .ksiega__okladka { opacity: 0; pointer-events: none; transition: opacity 0.3s 0.5s; }
+.ksiega-scena--waska .ksiega__strona--lewa { border-radius: 8px; height: auto; margin-top: 1.25rem; background: #F7F1E4; }
+.ksiega-scena--waska .ksiega__front { border-radius: 4px 12px 12px 4px; }
+
+/* Mini-książka nad kafelkiem nawyku czytania */
+.mini-ksiazka { position: fixed; z-index: 95; width: 64px; height: 40px; transform: translate(-50%, -50%); pointer-events: none; perspective: 300px; animation: mini-ksiazka 1.3s ease both; }
+.mini-ksiazka__lewa, .mini-ksiazka__prawa, .mini-ksiazka__kartka { position: absolute; top: 0; width: 32px; height: 40px; background: #FFFCF4; border: 2px solid #6B4F9E; }
+.mini-ksiazka__lewa { left: 0; border-radius: 6px 0 0 6px; } .mini-ksiazka__prawa { left: 32px; border-radius: 0 6px 6px 0; }
+.mini-ksiazka__kartka { left: 32px; border-radius: 0 6px 6px 0; transform-origin: left center; border-left: 0; animation: kartka 0.5s ease both; }
+@keyframes mini-ksiazka { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1); } 85% { opacity: 1; transform: translate(-50%, -80%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -100%) scale(0.9); } }
+.ksiega__przeczytana { color: #8A6A1F; font-weight: 650; margin: -0.5rem 0 1rem; letter-spacing: 0.02em; }
+
+/* ---------- 0.18.0: Ogród — pora dnia, pogoda, pory roku, podlewanie ---------- */
+.ogrod--swit { --niebo-1: #F7C9A9; --niebo-2: #FCE6D3; --slonce: #F9B26B; }
+.ogrod--zachod { --niebo-1: #B86FA8; --niebo-2: #F5A97A; --slonce: #F58A5B; }
+.ogrod--noc { --niebo-1: #1E1843; --niebo-2: #3A2B5E; --slonce: #F4EFD7; --wzgorze-1: #2F4A3C; --wzgorze-2: #3A5C47; --ziemia: #2C4636; }
+.ogrod--noc .chmura { opacity: 0.12; }
+.ksiezyc-cien { fill: var(--niebo-1); }
+.gwiazda { fill: #FFF8DC; }
+.ogrod--jesien { --wzgorze-1: #D9B27A; --wzgorze-2: #C9955A; --ziemia: #A9824F; }
+.ogrod--jesien.ogrod--noc { --wzgorze-1: #4A3B2A; --wzgorze-2: #5A4430; --ziemia: #3E3020; }
+.ogrod--zima { --wzgorze-1: #E4ECF2; --wzgorze-2: #D3DFE8; --ziemia: #C3D2DD; }
+.ogrod--zima.ogrod--noc { --wzgorze-1: #5A6478; --wzgorze-2: #4C566A; --ziemia: #434C5E; }
+.ogrod--lato { --wzgorze-1: #A9D69B; --wzgorze-2: #82C27A; --ziemia: #6FAE66; }
+.ogrod--deszcz { --niebo-1: #A3A9C4; --niebo-2: #CBD0DF; }
+.ogrod--deszcz .slonce { opacity: 0.3; }
+.snieg-warstwa { fill: #fff; opacity: 0.9; }
+.kwiatek--0 { fill: #F7A8C4; } .kwiatek--1 { fill: #FFF3A6; } .kwiatek--2 { fill: #C8B6F2; }
+.czastki--deszcz line { stroke: #7F93C9; stroke-width: 1.2; stroke-linecap: round; opacity: 0.7; }
+.czastki--snieg circle { fill: #fff; }
+.lisc-jesien--0 { fill: #D9773A; } .lisc-jesien--1 { fill: #E3A73B; } .lisc-jesien--2 { fill: #B8562E; }
+.motyl ellipse { fill: #F4A7C7; }
+.swietlik { fill: #FFF59A; }
+.konewka__zbiornik { fill: #7DB6EA; stroke: #2E6EA6; stroke-width: 1.5; }
+.konewka__dziob { fill: #7DB6EA; stroke: #2E6EA6; stroke-width: 1.2; }
+.konewka__ucho { fill: none; stroke: #2E6EA6; stroke-width: 2.5; stroke-linecap: round; }
+.konewka__kropla { fill: #5FA4E3; opacity: 0; }
+.ogrod__platki { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ogrod__platki span { position: absolute; top: -10px; width: 8px; height: 10px; border-radius: 50% 0; background: #F4A7C7; opacity: 0; }
+.ogrod__platki span:nth-child(3n) { background: #C8B6F2; } .ogrod__platki span:nth-child(3n+1) { background: #FFE08A; }
+@media (prefers-reduced-motion: no-preference) {
+  .gwiazda { animation: migotanie 2.4s ease-in-out infinite alternate; }
+  .czastki--deszcz line { animation: opad 0.9s linear infinite; }
+  .czastki--snieg circle { animation: snieg 5s linear infinite; }
+  .czastki--liscie ellipse { animation: liscie 6s linear infinite; }
+  .motyl { animation: motyl 6s ease-in-out infinite alternate; }
+  .motyl ellipse { transform-box: fill-box; transform-origin: center; animation: skrzydla 0.25s ease-in-out infinite alternate; }
+  .swietlik { animation: swietlik 3s ease-in-out infinite alternate; }
+  .konewka { animation: konewka-znika 2.2s ease both; }
+  .konewka__cialo { transform-box: fill-box; transform-origin: 70% 80%; animation: konewka-przechyl 2.2s ease both; }
+  .konewka__kropla { animation: kropla 0.6s ease-in both; }
+  .roslina--podlana .roslina__wnetrze { animation: podrasta 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) 1.1s both, kolysanie var(--t, 5s) ease-in-out 2s infinite alternate; }
+  .roslina--opada .roslina__wnetrze { animation: opada 1s ease both, kolysanie var(--t, 5s) ease-in-out 1s infinite alternate; }
+  .ogrod--rozkwit .roslina__wnetrze { animation: rozkwit 1.2s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i, 0) * 90ms) both, kolysanie var(--t, 5s) ease-in-out 1.6s infinite alternate; }
+  .ogrod__platki span { animation: platek-spada 2.6s ease-in both; }
+}
+@keyframes migotanie { from { opacity: 0.3; } to { opacity: 1; } }
+@keyframes opad { from { transform: translate(0, 0); } to { transform: translate(-14px, 170px); } }
+@keyframes snieg { from { transform: translate(0, 0); } to { transform: translate(12px, 170px); } }
+@keyframes liscie { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(-40px, 160px) rotate(540deg); opacity: 0.2; } }
+@keyframes motyl { from { transform: translate(0, 0); } 50% { transform: translate(30px, -14px); } to { transform: translate(60px, 6px); } }
+@keyframes skrzydla { from { transform: scaleX(1); } to { transform: scaleX(0.3); } }
+@keyframes swietlik { from { opacity: 0.1; transform: translate(0, 0); } to { opacity: 1; transform: translate(8px, -6px); } }
+@keyframes konewka-znika { 0% { opacity: 0; transform: translate(var(--x, 0), 0); } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes konewka-przechyl { 0% { transform: translate(20px, -10px) rotate(0); } 18% { transform: translate(0, 0) rotate(0); } 35%, 75% { transform: rotate(-28deg); } 100% { transform: rotate(0) translate(10px, -6px); } }
+@keyframes kropla { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(-3px, 40px); } }
+@keyframes podrasta { 0% { transform: scale(1); } 40% { transform: scale(1.25, 1.35); } 70% { transform: scale(0.95, 0.92); } 100% { transform: scale(1); } }
+@keyframes opada { 0% { transform: rotate(0) scaleY(1); } 50% { transform: rotate(-14deg) scaleY(0.85); } 100% { transform: rotate(-6deg) scaleY(0.95); } }
+@keyframes rozkwit { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes platek-spada { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-30px, 160px) rotate(400deg); } }
+
+/* ---------- 0.18.0: Nawyki — ikony w ruchu, płomień, fala, cofnięcie ---------- */
+.nawyk__ikona { position: relative; display: inline-block; }
+.nawyk__emoji { display: inline-block; transform-origin: 50% 90%; }
+.nawyk__zzz { position: absolute; right: -0.6rem; top: -0.4rem; font-size: 0.75rem; font-weight: 800; color: var(--n-mocny); opacity: 0; }
+.nawyk__chlup { position: absolute; left: 50%; top: 10%; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #5FA4E3; opacity: 0; }
+.plomien { --s: 1; position: relative; display: inline-block; margin-right: 0.25rem; vertical-align: -0.1em; }
+.plomien__ogien { display: inline-block; transform: scale(var(--s)); transform-origin: 50% 90%; }
+.plomien__iskra { position: absolute; left: 50%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #FFB347; opacity: 0; }
+.nawyk__ptaszek--znika circle, .nawyk__ptaszek--znika path { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .plomien__ogien { animation: plomien 1.2s ease-in-out infinite alternate; }
+  .plomien--iskry .plomien__ogien { animation: plomien-wybuch 0.7s cubic-bezier(0.3, 1.8, 0.5, 1), plomien 1.2s ease-in-out 0.7s infinite alternate; }
+  .plomien--iskry .plomien__iskra { animation: iskra 0.8s ease-out 0.1s both; }
+  .nawyk--pop .nawyk__ikona--inne .nawyk__emoji { animation: ikona-skok 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  .nawyk--pop .nawyk__ikona--kroki .nawyk__emoji { animation: ikona-krok 0.9s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--joga .nawyk__emoji { animation: ikona-joga 1.1s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--medytacja .nawyk__emoji { animation: ikona-oddech 1.6s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--czytanie .nawyk__emoji { animation: ikona-kartka 0.9s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--sen .nawyk__emoji { animation: ikona-sen 1.2s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--sen .nawyk__zzz { animation: zzz 1.4s ease-out both; }
+  .nawyk--pop .nawyk__ikona--woda .nawyk__emoji { animation: ikona-chlup 0.8s ease-in-out; }
+  .nawyk--pop .nawyk__ikona--woda .nawyk__chlup { animation: chlup 0.7s ease-out 0.15s both; }
+  .siatka-nawykow--fala > .nawyk { animation: fala-kafelkow 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 80ms) both; }
+  .nawyk--cofniety .nawyk__ptaszek--znika path { animation: ptaszek-wymaz 0.45s ease both; }
+  .nawyk--cofniety .nawyk__ptaszek--znika circle { animation: kolko-znika 0.5s ease 0.3s both; transform-box: fill-box; transform-origin: center; }
+  .nawyk--cofniety { animation: cofniecie 0.5s ease; }
+}
+.nawyk--cofniety .nawyk__ptaszek--znika { animation: znika 0.01s linear 0.85s both; }
+@keyframes plomien { from { transform: scale(var(--s)) rotate(-4deg); } to { transform: scale(calc(var(--s) * 1.08)) rotate(4deg); } }
+@keyframes plomien-wybuch { 0% { transform: scale(var(--s)); } 50% { transform: scale(calc(var(--s) * 1.9)); } 100% { transform: scale(var(--s)); } }
+@keyframes iskra { from { opacity: 1; transform: rotate(var(--a)) translateY(0); } to { opacity: 0; transform: rotate(var(--a)) translateY(-22px); } }
+@keyframes ikona-skok { 30% { transform: translateY(-10px) scale(1.25); } 60% { transform: translateY(0) scale(0.95); } }
+@keyframes ikona-krok { 20% { transform: translateX(-4px) rotate(-12deg); } 45% { transform: translateX(6px) rotate(10deg) translateY(-4px); } 70% { transform: translateX(-2px) rotate(-6deg); } }
+@keyframes ikona-joga { 30% { transform: scaleY(1.25) scaleX(0.9); } 60% { transform: scaleY(0.92) scaleX(1.1); } }
+@keyframes ikona-oddech { 40% { transform: scale(1.3); filter: drop-shadow(0 0 6px rgb(156 140 224 / 0.8)); } 70% { transform: scale(1.3); } }
+@keyframes ikona-kartka { 30% { transform: perspective(80px) rotateY(-50deg); } 60% { transform: perspective(80px) rotateY(20deg); } }
+@keyframes ikona-sen { 40% { transform: rotate(-18deg) translateY(2px); } 70% { transform: rotate(-12deg); } }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -16px) scale(1.4); } }
+@keyframes ikona-chlup { 25% { transform: rotate(-14deg) scale(1.1); } 55% { transform: rotate(10deg); } }
+@keyframes chlup { 0% { opacity: 1; transform: translate(-50%, 0) scale(0.6); } 100% { opacity: 0; transform: translate(-50%, -20px) scale(1.6); box-shadow: -10px 6px 0 -1px #5FA4E3, 10px 6px 0 -1px #5FA4E3; } }
+@keyframes fala-kafelkow { 0% { transform: translateY(0); } 35% { transform: translateY(-14px) scale(1.04); } 70% { transform: translateY(3px); } 100% { transform: none; } }
+@keyframes ptaszek-wymaz { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 20; } }
+@keyframes kolko-znika { to { transform: scale(0); opacity: 0; } }
+@keyframes cofniecie { 30% { transform: scale(0.96); } }
+@keyframes znika { to { visibility: hidden; } }
+
+/* ---------- 0.18.0: Scena awansu ---------- */
+.awans { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, #4E3A8C, #1E1638 70%); color: #fff; animation: awans-wejscie 0.4s ease both; cursor: pointer; }
+.awans--znika { animation: awans-wyjscie 0.4s ease both; }
+.awans__swiatlo { position: absolute; width: 140vmax; height: 140vmax; background: repeating-conic-gradient(from 0deg, rgb(255 230 160 / 0.10) 0 10deg, transparent 10deg 20deg); animation: promienie 20s linear infinite; }
+.awans__tresc { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.awans__roslina { width: min(60vw, 240px); height: auto; overflow: visible; }
+.awans__ziemia { fill: #6B4E2E; opacity: 0.8; }
+.awans__nasiono { fill: #C99A5B; animation: nasiono 0.9s ease both; transform-box: fill-box; transform-origin: center; }
+.awans__lodyga { fill: none; stroke: #7BD08F; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 130; stroke-dashoffset: 130; animation: lodyga 0.9s ease-out 0.6s forwards; }
+.awans__lisc { fill: #7BD08F; transform-box: fill-box; transform-origin: center; animation: lisc-wyrasta 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.awans__kwiat { animation: lisc-wyrasta 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) both; transform-box: fill-box; transform-origin: center; }
+.awans__platek { fill: #F4A7C7; } .awans__srodek { fill: #FFD66B; }
+.awans__napis { margin: 0.5rem 0 0; letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.875rem; opacity: 0.8; }
+.awans__liczba { position: relative; height: 5.5rem; width: 6rem; perspective: 400px; font-family: var(--font-tytul); font-size: 5rem; font-weight: 700; line-height: 5.5rem; }
+.awans__stara, .awans__nowa { position: absolute; inset: 0; backface-visibility: hidden; }
+.awans__stara { animation: liczba-stara 0.7s ease-in 1.2s both; }
+.awans__nowa { color: #FFD66B; animation: liczba-nowa 0.7s ease-out 1.6s both; }
+.awans__nazwa { font-family: var(--font-tytul); font-style: italic; font-size: 1.75rem; margin: 0 0 1.25rem; animation: awans-wejscie 0.5s ease 2.1s both; }
+.awans__dalej { animation: awans-wejscie 0.5s ease 2.4s both; }
+@keyframes awans-wejscie { from { opacity: 0; } }
+@keyframes awans-wyjscie { to { opacity: 0; } }
+@keyframes promienie { to { transform: rotate(360deg); } }
+@keyframes nasiono { 0% { transform: scale(0); } 50% { transform: scale(1.3); } 80% { transform: scale(1) rotate(-10deg); } 100% { transform: scale(0.9, 0.6); } }
+@keyframes lodyga { to { stroke-dashoffset: 0; } }
+@keyframes lisc-wyrasta { from { transform: scale(0); opacity: 0; } }
+@keyframes liczba-stara { to { transform: rotateX(90deg); opacity: 0; } }
+@keyframes liczba-nowa { from { transform: rotateX(-90deg); opacity: 0; } to { transform: rotateX(0); opacity: 1; } }
+
+/* ---------- 0.18.0: Ścieżka kamieni milowych ---------- */
+.sciezka { display: block; width: 100%; height: auto; max-height: 3.2rem; overflow: visible; }
+.sciezka__cala { fill: none; stroke: var(--linia); stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; }
+.sciezka__przebyta { fill: none; stroke: var(--o, var(--noc)); stroke-width: 3.5; stroke-linecap: round; }
+.sciezka__punkt { fill: var(--powierzchnia); stroke: var(--linia); stroke-width: 2; }
+.sciezka__punkt--zaliczony { fill: var(--o, var(--noc)); stroke: var(--o, var(--noc)); }
+.sciezka__meta { font-size: 16px; fill: #E0A82E; }
+.sciezka__flaga line { stroke: #4A3B2A; stroke-width: 2; }
+.sciezka__flaga path { fill: #E0533D; }
+@media (prefers-reduced-motion: no-preference) {
+  .sciezka__przebyta--nowa { stroke-dasharray: 80; stroke-dashoffset: 80; animation: lodyga 0.7s ease-out forwards; }
+  .sciezka__punkt--nowy { transform-box: fill-box; transform-origin: center; animation: punkt-nowy 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) 0.6s both; }
+  .sciezka__flaga--nowa { animation: flaga-wbija 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.8s both; }
+  .sciezka__flaga path { transform-box: fill-box; transform-origin: left center; animation: flaga-powiewa 1.4s ease-in-out infinite alternate; }
+}
+@keyframes punkt-nowy { from { transform: scale(0.3); } 60% { transform: scale(1.6); } }
+@keyframes flaga-wbija { from { opacity: 0; translate: 0 -30px; } 70% { opacity: 1; translate: 0 3px; } to { translate: 0 0; } }
+@keyframes flaga-powiewa { from { transform: skewY(-6deg) scaleX(0.92); } to { transform: skewY(5deg) scaleX(1.05); } }
+
+/* ---------- 0.18.0: Tablica korkowa ---------- */
+.korkowa { border-radius: var(--r-duzy); padding: 1.5rem 1rem 0.75rem;
+  background:
+    radial-gradient(circle at 20% 30%, rgb(120 80 40 / 0.18) 0 1px, transparent 1.5px) 0 0 / 9px 9px,
+    radial-gradient(circle at 70% 60%, rgb(255 240 210 / 0.22) 0 1px, transparent 1.5px) 0 0 / 13px 13px,
+    radial-gradient(circle at 40% 80%, rgb(90 55 25 / 0.15) 0 1.2px, transparent 1.8px) 0 0 / 17px 17px,
+    linear-gradient(135deg, #C99A66, #B9864F 50%, #C79560);
+  box-shadow: inset 0 0 0 8px #8A5A35, inset 0 0 0 10px #5E3A1F, inset 0 4px 18px rgb(0 0 0 / 0.25); }
+.korkowa .wizja { margin-bottom: 1.25rem; transform-origin: 50% 0; }
+.korkowa .wizja::after { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; z-index: 2;
+  background: radial-gradient(circle at 35% 35%, #FF8A8A, #D9343F 55%, #8E1F28); box-shadow: 1px 3px 3px rgb(0 0 0 / 0.35); }
+.korkowa .wizja--zdjecie::before { display: none; }
+.korkowa .wizja--chwycona { transform: scale(1.06) rotate(2deg) !important; box-shadow: 0 22px 40px rgb(0 0 0 / 0.35); z-index: 3; cursor: grabbing; opacity: 0.95; }
+.korkowa .wizja--chwycona::after { transform: translateY(-6px) scale(1.15); }
+.tablica-wskazowka { text-align: center; margin-top: 0.5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .korkowa > .wizja:not(.wizja--bez-wejscia) { animation: przypinanie 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+  .korkowa > .wizja--bez-wejscia, .korkowa > .wizja:not(.wizja--bez-wejscia) { --kolys: 1; }
+  .korkowa > .wizja:nth-child(3n+1) { animation-name: przypinanie, kolysanie-kartki; animation-duration: 0.7s, 7s; animation-timing-function: cubic-bezier(0.3, 1.4, 0.5, 1), ease-in-out; animation-iteration-count: 1, infinite; animation-direction: normal, alternate; animation-fill-mode: both, none; }
+  .korkowa > .wizja--bez-wejscia:nth-child(3n+1) { animation: kolysanie-kartki 7s ease-in-out infinite alternate; }
+  .korkowa .wizja--przypieta { animation: przypieta 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) !important; }
+}
+.korkowa > .wizja--bez-wejscia { animation: none; }
+@keyframes przypinanie { 0% { opacity: 0; transform: translateY(-40px) rotate(-8deg) scale(1.08); } 60% { opacity: 1; transform: translateY(4px) rotate(2deg); } }
+@keyframes kolysanie-kartki { from { rotate: -1.2deg; } to { rotate: 1.2deg; } }
+@keyframes przypieta { 0% { transform: scale(1.06); } 50% { transform: scale(0.97); } 100% { transform: scale(1); } }
+@media (max-width: 700px) { .korkowa { columns: 2; column-gap: 0.75rem; padding: 1.25rem 0.75rem 0.5rem; } .korkowa .wizja__slowo { font-size: 1.25rem; } .korkowa .wizja__cytat { font-size: 0.9375rem; } .korkowa .wizja--slowo { min-height: 5rem; padding: 1rem 0.5rem 0.75rem; } }

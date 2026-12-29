@@ -216,14 +216,26 @@ export async function liczbaOczekujacych() {
  * chyba że podano nowe wartości.
  * @param {Record<string, any[]>} dane @param {Record<string, any>} [nowaMeta]
  * @param {readonly string[]} [tylko] zastępowane tabele (domyślnie wszystkie); pozostałe zostają bez zmian
+ * @param {{ usunNaSerwerze?: boolean }} [o] przy wczytaniu kopii: rekordy, których nie ma w kopii, są usuwane także
+ *   z serwera (0.18.0; wcześniej wracały przy synchronizacji). Wpis dzienny z tej samej daty przejmuje id istniejącego,
+ *   żeby nie skończyło się zapisem i od razu usunięciem tego samego wiersza na serwerze.
  */
-export async function zastapWszystko(dane, nowaMeta = {}, tylko = TABELE) {
+export async function zastapWszystko(dane, nowaMeta = {}, tylko = TABELE, { usunNaSerwerze = false } = {}) {
   const teraz = new Date().toISOString();
+  /** @type {Record<string, any[]>} */ const przed = {};
+  if (usunNaSerwerze) for (const t of TABELE) if (tylko.includes(t)) przed[t] = await wszystkie(t);
+  /** @type {Record<string, any[]>} */ const nowe = { ...dane };
+  if (usunNaSerwerze && nowe.daily_entries && przed.daily_entries) {
+    const idDnia = new Map(przed.daily_entries.map((w) => [w.entry_date, w.id]));
+    nowe.daily_entries = nowe.daily_entries.map((w) => ({ ...w, id: idDnia.get(w.entry_date) ?? w.id }));
+  }
   await transakcja([...TABELE, 'outbox', 'meta'], 'readwrite', (tx) => {
     for (const t of TABELE) {
       if (!tylko.includes(t)) continue;
       tx.objectStore(t).clear();
-      for (const r of dane[t] ?? []) {
+      const zostaja = new Set((nowe[t] ?? []).map((r) => r.id));
+      for (const stary of przed[t] ?? []) if (!zostaja.has(stary.id)) doKolejki(tx, t, stary.id, 'delete', teraz);
+      for (const r of nowe[t] ?? []) {
         tx.objectStore(t).put({ ...r, created_at: r.created_at ?? teraz, updated_at: r.updated_at ?? teraz });
         doKolejki(tx, t, r.id, 'upsert', teraz);
       }
