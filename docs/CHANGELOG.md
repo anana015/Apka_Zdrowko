@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.17.0 (2026-12-29) — Tablica marzeń i poprawki z audytu (priorytety 1–3)
+**Najpierw migracje, po kolei:** `supabase/migrations/0013_tablica_i_audyt.sql` (wynik: `tablica = 1`, `bez_rls = 0`, `nowe_kolumny = 2`), potem `0014_storage_tablica.sql` (wynik: `bucket = 1`, `polityki = 3`). Dopiero potem wgraj pliki.
+
+### Naprawiono (ważne)
+- **Kopia JSON zawierała tylko dane zdrowotne** (bez celów, nawyków, zadań, książek, przeglądów), a jej wczytanie **kasowało** te dane na urządzeniu. Teraz kopia obejmuje wszystkie tabele, a wczytanie starszej kopii zostawia tabele, których w niej nie ma.
+
+### Dodano
+- **Tablica marzeń** (Rok → Tablica): zdjęcia (polaroidy z taśmą), cytaty i „słowo na rok” na kolorowych tłach, przypinanie do obszaru i celu (podgląd pokazuje postęp celu), filtr obszarów, **pokaz slajdów** na pełnym ekranie (przenikanie, powolne przybliżenie zdjęć, strzałki, Esc). Zdjęcia są zmniejszane na urządzeniu do 1600 px i zapisywane jako JPEG **bez danych EXIF** (np. lokalizacji), w prywatnym miejscu na koncie; kopia trzymana na urządzeniu działa offline. **Inspiracja dnia** na ekranie Dziś.
+- **„Czy pomogło?”** przy lekach doraźnych: pytanie na ekranie Dziś 2–24 h po przyjęciu (Tak / Częściowo / Nie), ocena też w rejestrze; zestawienie **„Czy pomaga? Twoje oceny”** na ekranie Leki i w raporcie.
+- **Przypomnienie wieczorne** jako wydarzenie kalendarza (.ics, codziennie, z alarmem): Ustawienia → Przypomnienia.
+- **Dni z lekiem doraźnym** (zamiast samej liczby dawek), tabela **miesiąc po miesiącu** (6 miesięcy) na ekranie Wykresy, informacja, gdy 3 ostatnie pełne miesiące mają ≥ 10 dni z lekiem.
+- **Raport dla lekarza:** szybki wybór 1 / 3 / 6 miesięcy, tabela miesiąc po miesiącu, ocena skuteczności leków, notatki do wyboru, **rok w datach**.
+- **„Ostatnia kopia: X dni temu”** w Ustawieniach (podpowiedź po 30 dniach).
+- **Wynik badania ze znakiem**, np. „<0,1” albo „>200” (przycisk =/</> przy polu, bo klawiatura liczbowa nie ma tych znaków); rok przy datach na osi wykresu badań.
+
+### Zmieniono
+- **Wpis dnia bez wstawiania wartości z poprzedniego dnia.** Nastrój, energia, stres i jakość snu: kropka przy liczbie i „wczoraj: 3” w nagłówku; sen: przycisk „Sen jak wczoraj”. Zapis bez zmian nie tworzy już sztucznych danych, co zawyżało „Zależności”.
+- **Rejestr leków** zwinięty do jednej linii na dzień („3 dawki (2 stałe, 1 doraźna)”), dzisiejszy rozwinięty.
+- **Zależności liczone w Web Workerze** (bez zamrażania aplikacji przy długiej historii).
+- Lokalna baza w wersji 5 (`vision_items` i pamięć zdjęć na urządzeniu).
+
 ## 0.16.0 (2026-12-29) — Półka z książkami, koło życia, dopasowanie do ekranu
 **Najpierw migracja:** uruchom `supabase/migrations/0012_ksiazki_i_kolo.sql` w SQL Editor (wynik kontrolny: `tabela_ksiazek = 1`, `bez_rls = 0`, `kolo = 1`), dopiero potem wgraj pliki.
 

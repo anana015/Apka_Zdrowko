@@ -2,7 +2,7 @@
 /**
  * Ekran „Dziś”: wpis dzienny (sen, nastrój, energia, stres, znaczniki, notatka),
  * przycisk „Zaczął się ból”, leki na dziś, dolegliwości z danego dnia.
- * Cel: wpis w < 30 s i ≤ 3 dotknięcia (domyślnie wartości z poprzedniego dnia).
+ * Cel: wpis w < 30 s i ≤ 3 dotknięcia (poprzedni dzień jako podpowiedź, bez wstawiania wartości – od 0.17.0).
  */
 import * as db from './db.js';
 import { $, $$, h, ikona, toast, ustawRadio, wartoscRadia, dwaDotkniecia, bezPowtorzen } from './utils.js';
@@ -12,10 +12,11 @@ import {
 } from './obliczenia.js';
 import { pobierzTagi, dodajTag, budujChipy, zaznaczoneChipy, dolaczChip } from './tagi.js';
 import { otworzEpizod, zacznijBol, zakonczBol, zacznijInfekcje } from './dolegliwosci.js';
-import { otworzPrzyjecie } from './leki.js';
+import { otworzPrzyjecie, renderPytaniePomoglo } from './leki.js';
 import { zdarzeniaAuth } from './auth.js';
 import { renderNawykiDnia } from './nawyki.js';
 import { renderZadaniaDnia } from './tydzien.js';
+import { renderInspiracja } from './tablica.js';
 import { bezPlanu } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
 import { obliczXP } from './postepy.js';
@@ -57,6 +58,39 @@ function zbudujSkale() {
       }
     });
   }
+}
+
+/**
+ * Podpowiedź z poprzedniego wpisu: „wczoraj: 3” przy skalach i przycisk „Sen jak …”, bez wstawiania wartości.
+ * @param {any} w poprzedni wpis albo null
+ */
+function pokazWczoraj(w) {
+  const etykietaDnia = w ? (roznicaDni(w.entry_date, data) === 1 ? 'wczoraj' : formatKrotki(w.entry_date)) : '';
+  for (const fs of $$('fieldset[data-skala]')) {
+    const pole = /** @type {string} */ (fs.dataset.skala);
+    const v = w?.[pole];
+    let znacznik = fs.querySelector('.skala__wczoraj');
+    if (!znacznik) { znacznik = h('span', { class: 'skala__wczoraj' }); fs.querySelector('legend')?.append(' ', znacznik); }
+    znacznik.textContent = v != null ? `${etykietaDnia}: ${v}` : '';
+    for (const l of fs.querySelectorAll('label[data-w]')) l.classList.toggle('skala__opcja--wczoraj', v != null && /** @type {HTMLElement} */ (l).dataset.w === String(v));
+  }
+  const sen = $('#wpis-sen-jak-wczoraj');
+  const godziny = w?.sleep_start && w?.sleep_end ? `${hhmm(w.sleep_start)}–${hhmm(w.sleep_end)}` : w?.sleep_hours != null ? `${String(w.sleep_hours).replace('.', ',')} h` : '';
+  sen.hidden = !godziny;
+  sen.textContent = godziny ? `Sen jak ${etykietaDnia}: ${godziny}` : '';
+  sen.onclick = () => {
+    if (w.sleep_start && w.sleep_end) {
+      ustawRadio(/** @type {HTMLFormElement} */ ($('#form-wpis')), 'tryb_snu', 'czasy');
+      /** @type {HTMLInputElement} */ ($('#wpis-zasniecie')).value = hhmm(w.sleep_start);
+      /** @type {HTMLInputElement} */ ($('#wpis-pobudka')).value = hhmm(w.sleep_end);
+    } else {
+      ustawRadio(/** @type {HTMLFormElement} */ ($('#form-wpis')), 'tryb_snu', 'liczba');
+      /** @type {HTMLInputElement} */ ($('#wpis-godziny')).value = String(w.sleep_hours);
+    }
+    pokazTrybSnu();
+    $('#wpis-zasniecie').dispatchEvent(new Event('input', { bubbles: true }));
+    sen.hidden = true;
+  };
 }
 
 function synchronizujSkale() {
@@ -211,14 +245,16 @@ async function wypelnijFormularz() {
   const wszystkie = await db.wszystkie('daily_entries');
   const podpowiedz = $('#wpis-zrodlo');
 
-  /** @type {any} */ let zrodlo = biezacyWpis;
+  /** @type {any} */ const zrodlo = biezacyWpis;
+  /** Poprzedni wpis jako podpowiedź (0.17.0: bez wstawiania wartości, bo zapis bez zmian tworzył sztuczne dane). @type {any} */
+  let wczoraj = null;
   if (biezacyWpis) {
     podpowiedz.hidden = true;
   } else {
     const poprz = poprzedniWpis(wszystkie, data);
     if (poprz) {
-      zrodlo = { ...poprz, tags: [], note: '', awakenings: null };
-      podpowiedz.textContent = `Wstawiono wartości z ${formatKrotki(poprz.entry_date)}. Popraw to, co się zmieniło, i zapisz.`;
+      wczoraj = poprz;
+      podpowiedz.textContent = `Kropka przy liczbie pokazuje Twoją odpowiedź z ${formatKrotki(poprz.entry_date)}. Zaznacz, jak jest dziś. Puste pola nie są zapisywane.`;
       podpowiedz.hidden = false;
     } else {
       podpowiedz.textContent = 'Pierwszy wpis. Wypełnij tyle, ile chcesz — każde pole jest opcjonalne.';
@@ -226,13 +262,15 @@ async function wypelnijFormularz() {
     }
   }
 
-  const tryb = zrodlo?.sleep_start ? 'czasy' : zrodlo?.sleep_hours != null ? 'liczba' : 'czasy';
+  const wzor = zrodlo ?? wczoraj;
+  const tryb = wzor?.sleep_start ? 'czasy' : wzor?.sleep_hours != null ? 'liczba' : 'czasy';
   ustawRadio(form, 'tryb_snu', tryb);
   /** @type {HTMLInputElement} */ ($('#wpis-zasniecie')).value = zrodlo?.sleep_start ? hhmm(zrodlo.sleep_start) : '';
   /** @type {HTMLInputElement} */ ($('#wpis-pobudka')).value = zrodlo?.sleep_end ? hhmm(zrodlo.sleep_end) : '';
   /** @type {HTMLInputElement} */ ($('#wpis-godziny')).value = zrodlo?.sleep_hours != null ? String(zrodlo.sleep_hours) : '';
   for (const pole of ['sleep_quality', 'mood', 'energy', 'stress']) ustawRadio(form, pole, zrodlo?.[pole]);
   synchronizujSkale();
+  pokazWczoraj(wczoraj);
   /** @type {HTMLInputElement} */ ($('#wpis-wybudzenia')).value = zrodlo?.awakenings != null ? String(zrodlo.awakenings) : '';
   /** @type {HTMLTextAreaElement} */ ($('#wpis-notatka')).value = zrodlo?.note ?? '';
   pokazZwiniete('#wpis-notatka-pokaz', '#wpis-notatka-pole', Boolean(zrodlo?.note));
@@ -338,7 +376,7 @@ export async function odswiez() {
   const dane = await db.wczytajWszystko();
   const postepy = await db.wczytajPostepy();
   if (!bezPlanu()) pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
-  if (!bezPlanu()) await Promise.all([renderNawykiDnia($('#dzis-nawyki'), data), renderZadaniaDnia($('#dzis-zadania'), data)]);
+  if (!bezPlanu()) await Promise.all([renderNawykiDnia($('#dzis-nawyki'), data), renderZadaniaDnia($('#dzis-zadania'), data), renderInspiracja($('#dzis-inspiracja'), data)]);
   renderBol(dane);
   renderLeki(dane);
   renderEpizody(dane);
@@ -379,6 +417,7 @@ function renderBol({ epizody }) {
 
 /** @param {Awaited<ReturnType<typeof db.wczytajWszystko>>} dane */
 function renderLeki({ leki, przyjecia, epizody }) {
+  if (data === ymd()) renderPytaniePomoglo($('#dzis-pomoglo'), leki, przyjecia); else $('#dzis-pomoglo').replaceChildren();
   const kontener = $('#dzis-leki');
   const fokus = /** @type {HTMLElement|null} */ (document.activeElement)?.dataset?.klucz;
   const dawki = dawkiNaDzien(leki, data);

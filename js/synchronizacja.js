@@ -13,7 +13,7 @@ import { usunWszystkiePliki } from './dokumenty.js';
 
 /** Kolejność wysyłki zgodna z kluczami obcymi (najpierw leki i epizody, potem przyjęcia). */
 const TABELE = /** @type {const} */ (['medications', 'symptom_episodes', 'daily_entries', 'medication_intakes', 'lab_results',
-  'goals', 'habits', 'projects', 'milestones', 'habit_logs', 'tasks', 'reviews', 'books']);
+  'goals', 'habits', 'projects', 'milestones', 'habit_logs', 'tasks', 'reviews', 'books', 'vision_items']);
 const ROZMIAR_STRONY = 1000; // limit wierszy na zapytanie (max_rows w Data API)
 
 /** @type {{ stan: 'nieaktywna'|'trwa'|'ok'|'blad'|'offline', czas?: string, blad?: string }} */
@@ -29,7 +29,8 @@ let ponownie = false;
 /** @param {any} e */
 function opisBledu(e) {
   if (e?.code === '42501') return 'baza odrzuciła dostęp. Administrator musi uruchomić w Supabase migrację 0009_logowanie_samym_haslem.sql. Wpisy na tym urządzeniu są bezpieczne.';
-  if (e?.code === 'PGRST205' || e?.code === '42P01') return 'brak nowych tabel w bazie. Administrator musi uruchomić w Supabase migracje 0010_cele_i_nawyki.sql, 0011_tydzien.sql i 0012_ksiazki_i_kolo.sql. Dane zdrowotne synchronizują się normalnie, nowe dane zostają na tym urządzeniu.';
+  if (e?.code === 'PGRST205' || e?.code === '42P01') return 'brak nowych tabel w bazie. Administrator musi uruchomić w Supabase migracje 0010_cele_i_nawyki.sql, 0011_tydzien.sql, 0012_ksiazki_i_kolo.sql i 0013_tablica_i_audyt.sql. Dane zdrowotne synchronizują się normalnie, nowe dane zostają na tym urządzeniu.';
+  if (e?.code === 'PGRST204' || e?.code === '42703') return 'w bazie brakuje nowych kolumn. Administrator musi uruchomić w Supabase migrację 0013_tablica_i_audyt.sql. Dane zostają na tym urządzeniu.';
   if (e?.code === '23514') return 'baza odrzuciła nowy rodzaj danych (np. koło życia albo cel czytelniczy). Administrator musi uruchomić w Supabase migrację 0012_ksiazki_i_kolo.sql. Dane zostają na tym urządzeniu.';
   return e?.message ?? String(e);
 }
@@ -219,6 +220,7 @@ export async function usunDaneZSerwera() {
   const u = biezacyUzytkownik();
   if (!u) throw new Error('Najpierw się zaloguj.');
   await usunWszystkiePliki();
+  await usunWszystkiePliki('tablica').catch(() => {}); // bucket powstaje w migracji 0014; bez niej nie ma czego usuwać
   { const { error } = await klient.from('documents').delete().eq('user_id', u.id); if (error) throw error; }
   for (const t of [...TABELE].reverse()) {
     const { error } = await klient.from(t).delete().eq('user_id', u.id);

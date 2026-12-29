@@ -225,10 +225,13 @@ export function podsumowanieOkresu({ wpisy, epizody, przyjecia, leki, od, do_ })
   const dniZBolem = new Set(epizody.filter(czyBolGlowy).flatMap((e) => dniEpizodu(e)).filter((d) => d >= od && d <= do_)).size;
   const nasilenia = bole.map((e) => e.intensity).filter((x) => x != null).map(Number);
   const dorazneId = new Set(leki.filter((l) => l.schedule?.type === 'as_needed').map((l) => l.id));
-  const lekiDorazne = przyjecia.filter((p) => {
+  const dorazneWOkresie = przyjecia.filter((p) => {
     const d = ymd(new Date(p.taken_at));
     return (dorazneId.has(p.medication_id) || !p.scheduled_time) && d >= od && d <= do_;
-  }).length;
+  });
+  const lekiDorazne = dorazneWOkresie.length;
+  // ICHD-3 liczy dni z lekiem, nie dawki (0.17.0).
+  const dniZLekiemDoraznym = new Set(dorazneWOkresie.map((p) => ymd(new Date(p.taken_at)))).size;
   const nastroje = wOkresie.map((w) => w.mood).filter((x) => x != null).map(Number);
   return {
     liczbaDni: roznicaDni(od, do_) + 1,
@@ -239,7 +242,38 @@ export function podsumowanieOkresu({ wpisy, epizody, przyjecia, leki, od, do_ })
     liczbaEpizodow: bole.length,
     srednieNasilenie: srednia(nasilenia),
     lekiDorazne,
+    dniZLekiemDoraznym,
   };
+}
+
+/**
+ * Zestawienie miesiąc po miesiącu (raport, ekran Wykresy): dni z bólem głowy, dni z lekiem doraźnym, sen, nastrój.
+ * Miesiące częściowe (na brzegach okresu) mają `czesciowy: true` i liczbę dni w okresie.
+ * @param {{ wpisy: Wpis[], epizody: Epizod[], przyjecia: Przyjecie[], leki: Lek[], od: string, do_: string }} p
+ */
+export function miesiacPoMiesiacu({ wpisy, epizody, przyjecia, leki, od, do_ }) {
+  /** @type {any[]} */ const wynik = [];
+  let [r, m] = od.split('-').map(Number);
+  for (let i = 0; i < 240; i++) {
+    const pierwszy = `${r}-${String(m).padStart(2, '0')}-01`;
+    if (pierwszy > do_) break;
+    const ostatni = ymd(new Date(r, m, 0));
+    const a = pierwszy < od ? od : pierwszy, b = ostatni > do_ ? do_ : ostatni;
+    const p = podsumowanieOkresu({ wpisy, epizody, przyjecia, leki, od: a, do_: b });
+    wynik.push({ rok: r, miesiac: m, od: a, do_: b, czesciowy: a !== pierwszy || b !== ostatni, ...p });
+    m++; if (m > 12) { m = 1; r++; }
+  }
+  return wynik;
+}
+
+/**
+ * Czy w 3 ostatnich pełnych miesiącach okresu każdy miał co najmniej `prog` dni z lekiem doraźnym (ICHD-3: 10 albo 15).
+ * @param {ReturnType<typeof miesiacPoMiesiacu>} miesiace @param {number} [prog]
+ */
+export function czestyLekDorazny(miesiace, prog = 10) {
+  const pelne = miesiace.filter((x) => !x.czesciowy);
+  const trzy = pelne.slice(-3);
+  return trzy.length === 3 && trzy.every((x) => x.dniZLekiemDoraznym >= prog);
 }
 
 /**
@@ -375,4 +409,49 @@ export function parsujNoceZeSchowka(tekst) {
     if (!obecna || obecna.godziny < godziny) poDniu.set(dzien, noc);
   }
   return [...poDniu.values()].sort((a, b) => (a.dataPobudki < b.dataPobudki ? -1 : 1));
+}
+
+/** Opisy oceny „Czy pomogło?” przy przyjęciu leku. */
+export const POMOGLO = Object.freeze({ yes: 'Tak', partial: 'Częściowo', no: 'Nie' });
+
+/**
+ * Skuteczność leków z ocen „Czy pomogło?” (przyjęcia z oceną). Posortowane od najczęściej ocenianych.
+ * @param {Lek[]} leki @param {Przyjecie[]} przyjecia @param {{ od?: string, do_?: string }} [okres]
+ */
+export function skutecznoscLekow(leki, przyjecia, { od = '0000-00-00', do_ = '9999-99-99' } = {}) {
+  return leki.map((l) => {
+    const oceny = przyjecia.filter((p) => p.medication_id === l.id && /** @type {any} */ (p).helped && ymd(new Date(p.taken_at)) >= od && ymd(new Date(p.taken_at)) <= do_)
+      .map((p) => /** @type {any} */ (p).helped);
+    const ile = (/** @type {string} */ k) => oceny.filter((x) => x === k).length;
+    return { lek: l, ocen: oceny.length, tak: ile('yes'), czesciowo: ile('partial'), nie: ile('no') };
+  }).filter((x) => x.ocen > 0).sort((a, b) => b.ocen - a.ocen);
+}
+
+/** Data z rokiem, krótko: „5.01.2027”. @param {string} s */
+export const dataZRokiem = (s) => { const [r, m, d] = s.split('-'); return `${Number(d)}.${m}.${r}`; };
+
+/**
+ * Wynik z ewentualnym znakiem progu, np. „<0,1”, „> 200”, „<=5” (0.17.0). Zwraca znak (albo null) i liczbę (albo null).
+ * @param {string} tekst @returns {{ znak: '<'|'>'|'≤'|'≥'|null, wartosc: number|null }}
+ */
+export function rozdzielZnak(tekst) {
+  const m = /^\s*(<=|>=|≤|≥|<|>)\s*(.*)$/.exec(String(tekst ?? ''));
+  if (!m) return { znak: null, wartosc: parsujLiczbe(tekst) };
+  const znak = /** @type {'<'|'>'|'≤'|'≥'} */ ({ '<=': '≤', '>=': '≥' }[m[1]] ?? m[1]);
+  return { znak, wartosc: parsujLiczbe(m[2]) };
+}
+
+/** Wynik do wyświetlenia: znak + liczba. @param {any} w @param {number} [miejsca] */
+export const wartoscWyniku = (w, miejsca = 3) => `${w.comparator ?? ''}${liczbaPL(w.value, miejsca)}`;
+
+/**
+ * Jak pozaZakresem, ale z uwzględnieniem znaku: „<0,1” przy dolnej granicy 0 nie jest „poniżej zakresu”.
+ * @param {any} w
+ */
+export function pozaZakresemWyniku(w) {
+  const poza = pozaZakresem(w.value, w.ref_low, w.ref_high);
+  if (!w.comparator) return poza;
+  const mniej = w.comparator === '<' || w.comparator === '≤';
+  if (mniej) return w.ref_low != null && w.value <= w.ref_low ? 'ponizej' : poza === 'powyzej' ? null : poza === 'ponizej' ? 'ponizej' : 'w_zakresie';
+  return w.ref_high != null && w.value >= w.ref_high ? 'powyzej' : poza === 'ponizej' ? null : poza === 'powyzej' ? 'powyzej' : 'w_zakresie';
 }

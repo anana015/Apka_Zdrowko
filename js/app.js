@@ -20,18 +20,19 @@ import * as rok from './rok.js';
 import * as tydzien from './tydzien.js';
 import * as ksiazki from './ksiazki.js';
 import * as kolo from './kolo.js';
+import * as tablica from './tablica.js';
 import { ustawModulPlanu, bezPlanu } from './tryb.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
 
 /** @type {Record<string, { init?: () => void, render: (p: URLSearchParams) => Promise<void>|void, odswiez?: () => Promise<void>|void, tytul: string }>} */
-const EKRANY = { dzis, nawyki, tydzien, rok, ksiazki, kolo, historia, wykresy, leki, badania, ustawienia, wiedza };
+const EKRANY = { dzis, nawyki, tydzien, rok, ksiazki, kolo, tablica, historia, wykresy, leki, badania, ustawienia, wiedza };
 /** Ekrany w zakładce „Zdrowie” (pasek u góry ekranu). */
 const ZDROWIE = [['historia', 'Historia'], ['wykresy', 'Wykresy'], ['leki', 'Leki'], ['badania', 'Badania']];
 const NAZWY_ZDROWIA = [...ZDROWIE.map(([n]) => n), 'wiedza'];
 /** Ekrany w zakładce „Rok”. */
-const ROK = [['rok', 'Cele'], ['ksiazki', 'Półka'], ['kolo', 'Koło życia']];
+const ROK = [['rok', 'Cele'], ['tablica', 'Tablica'], ['ksiazki', 'Półka'], ['kolo', 'Koło życia']];
 const NAZWY_ROKU = ROK.map(([n]) => n);
 
 /** Wstawia pasek zakładek Zdrowia na górze każdego z jego ekranów. */

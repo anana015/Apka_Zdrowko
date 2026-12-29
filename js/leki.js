@@ -7,7 +7,7 @@ import * as db from './db.js';
 import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, ustawRadio, wartoscRadia, dwaDotkniecia } from './utils.js';
 import {
   ymd, dodajDni, formatDzien, formatKrotki, hhmm, opisHarmonogramu, doDatetimeLocal, zDatetimeLocal,
-  czasNaDate, dzienEpizodu, nazwaEpizodu,
+  czasNaDate, dzienEpizodu, nazwaEpizodu, POMOGLO, skutecznoscLekow,
 } from './obliczenia.js';
 
 export const tytul = 'Leki';
@@ -59,9 +59,21 @@ function renderLista(leki) {
   }));
 }
 
-/** Rejestr pokazuje najpierw ostatnie dni; starsze po dotknięciu przycisku (długa lista na telefonie). */
-const DNI_NA_START = 5;
+/** Rejestr: dni zwinięte do „3 dawki (2 stałe, 1 doraźna)”, dzisiejszy rozwinięty (audyt 0.17.0: długa lista na telefonie). */
+const DNI_NA_START = 7;
 let pokazWszystkieDni = false;
+
+/** Przyciski „Czy pomogło?” przy przyjęciu. @param {any} p @param {string} nazwa */
+export function przyciskiPomoglo(p, nazwa) {
+  return h('div', { class: 'pomoglo', role: 'group', 'aria-label': `Czy pomogło: ${nazwa}, ${hhmm(p.taken_at)}` },
+    ...Object.entries(POMOGLO).map(([k, etykieta]) => h('button', {
+      type: 'button', class: `pomoglo__opcja pomoglo__opcja--${k}`, 'aria-pressed': String(p.helped === k), text: etykieta,
+      on: { click: bezPowtorzen(async () => { await db.zapisz('medication_intakes', { ...p, helped: p.helped === k ? null : k }); }, 300) },
+    })));
+}
+
+/** Czy przyjęcie jest doraźne (lek „w razie potrzeby” albo poza harmonogramem). @param {any} p @param {Map<string, any>} lekPoId */
+const doraznePrzyjecie = (p, lekPoId) => lekPoId.get(p.medication_id)?.schedule?.type === 'as_needed' || !p.scheduled_time;
 
 /** @param {any[]} leki @param {any[]} przyjecia @param {any[]} epizody */
 function renderRejestr(leki, przyjecia, epizody) {
@@ -70,6 +82,7 @@ function renderRejestr(leki, przyjecia, epizody) {
   const lekPoId = new Map(leki.map((l) => [l.id, l]));
   const epPoId = new Map(epizody.map((e) => [e.id, e]));
   const ostatnie = przyjecia.filter((p) => ymd(new Date(p.taken_at)) >= od).sort((a, b) => (a.taken_at < b.taken_at ? 1 : -1));
+  renderSkutecznosc(leki, przyjecia);
   if (!ostatnie.length) {
     kontener.replaceChildren(h('p', { class: 'pusty', text: 'Brak przyjęć w ostatnich 30 dniach. Stałe dawki odhaczysz na ekranie Dziś.' }));
     return;
@@ -86,19 +99,61 @@ function renderRejestr(leki, przyjecia, epizody) {
   const wiecej = dni.length > widoczne.length
     ? h('button', { type: 'button', class: 'btn btn-drugorzedny', text: `Pokaż starsze dni (${dni.length - widoczne.length})`, on: { click: () => { pokazWszystkieDni = true; renderRejestr(leki, przyjecia, epizody); } } })
     : null;
-  kontener.replaceChildren(...widoczne.map(([d, lista]) => h('div', { class: 'sekcja' },
-    h('h3', { text: wielkaLitera(formatDzien(d)) }),
-    h('ul', { class: 'lista lista--zwarta' }, lista.map((p) => {
-      const lek = lekPoId.get(p.medication_id);
-      const ep = p.episode_id ? epPoId.get(p.episode_id) : null;
-      const usun = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Usuń', 'aria-label': `Usuń przyjęcie: ${lek?.name ?? ''}, ${hhmm(p.taken_at)}` }));
-      dwaDotkniecia(usun, () => db.usun('medication_intakes', p.id), 'Na pewno?');
-      return h('li', {},
-        h('div', { class: 'lista__tresc' },
-          h('p', { class: 'lista__tytul', text: `${hhmm(p.taken_at)} ${lek?.name ?? 'Usunięty lek'}` }),
-          h('p', { class: 'lista__opis', text: [p.dose_text, p.scheduled_time ? `dawka z ${p.scheduled_time}` : 'doraźnie', p.reason, ep ? `przy: ${nazwaEpizodu(ep).toLowerCase()}` : null].filter(Boolean).join(', ') })),
-        usun);
-    })))), ...(wiecej ? [wiecej] : []));
+  const odmiana = (/** @type {number} */ n) => (n === 1 ? 'dawka' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'dawki' : 'dawek');
+  kontener.replaceChildren(...widoczne.map(([d, lista], i) => {
+    const dorazne = lista.filter((p) => doraznePrzyjecie(p, lekPoId)).length;
+    const stale = lista.length - dorazne;
+    const opis = [stale ? `${stale} ${stale === 1 ? 'stała' : 'stałe'}` : null, dorazne ? `${dorazne} ${dorazne === 1 ? 'doraźna' : 'doraźne'}` : null].filter(Boolean).join(', ');
+    return h('details', { class: 'dzien-rejestru', open: i === 0 && d === ymd() },
+      h('summary', {}, h('span', { class: 'dzien-rejestru__data', text: wielkaLitera(formatDzien(d)) }),
+        h('span', { class: 'dzien-rejestru__liczba', text: `${lista.length} ${odmiana(lista.length)}${opis ? ` (${opis})` : ''}` })),
+      h('ul', { class: 'lista lista--zwarta' }, lista.map((p) => {
+        const lek = lekPoId.get(p.medication_id);
+        const ep = p.episode_id ? epPoId.get(p.episode_id) : null;
+        const usun = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Usuń', 'aria-label': `Usuń przyjęcie: ${lek?.name ?? ''}, ${hhmm(p.taken_at)}` }));
+        dwaDotkniecia(usun, () => db.usun('medication_intakes', p.id), 'Na pewno?');
+        return h('li', {},
+          h('div', { class: 'lista__tresc' },
+            h('p', { class: 'lista__tytul', text: `${hhmm(p.taken_at)} ${lek?.name ?? 'Usunięty lek'}` }),
+            h('p', { class: 'lista__opis', text: [p.dose_text, p.scheduled_time ? `dawka z ${p.scheduled_time}` : 'doraźnie', p.reason, ep ? `przy: ${nazwaEpizodu(ep).toLowerCase()}` : null].filter(Boolean).join(', ') }),
+            doraznePrzyjecie(p, lekPoId) ? h('div', { class: 'pomoglo-wiersz' }, h('span', { class: 'drobny', text: 'Czy pomogło?' }), przyciskiPomoglo(p, lek?.name ?? '')) : null),
+          usun);
+      })));
+  }), ...(wiecej ? [wiecej] : []));
+}
+
+/** Skuteczność leków doraźnych z Twoich ocen „Czy pomogło?”. @param {any[]} leki @param {any[]} przyjecia */
+function renderSkutecznosc(leki, przyjecia) {
+  const wyniki = skutecznoscLekow(leki, przyjecia);
+  $('#leki-skutecznosc').replaceChildren(...(wyniki.length ? [
+    h('h2', { text: 'Czy pomaga? Twoje oceny' }),
+    h('ul', { class: 'skutecznosc' }, wyniki.map((x) => {
+      const pasek = h('span', { class: 'skutecznosc__pasek', 'aria-hidden': 'true' },
+        ...[['tak', x.tak], ['czesciowo', x.czesciowo], ['nie', x.nie]].map(([k, n]) => {
+          const el = h('span', { class: `skutecznosc__${k}` });
+          el.style.width = `${(Number(n) / x.ocen) * 100}%`;
+          return el;
+        }));
+      return h('li', {}, h('p', { class: 'skutecznosc__nazwa' }, h('strong', { text: x.lek.name }), ` · ${x.ocen} ${x.ocen === 1 ? 'ocena' : [2, 3, 4].includes(x.ocen % 10) && ![12, 13, 14].includes(x.ocen % 100) ? 'oceny' : 'ocen'}`),
+        pasek, h('p', { class: 'drobny', text: `pomogło ${x.tak}, częściowo ${x.czesciowo}, nie pomogło ${x.nie}` }));
+    })),
+    h('p', { class: 'drobny', text: 'Twoje oceny, nie wynik badań. Przy kilku ocenach przypadek ma duży wpływ.' }),
+  ] : []));
+}
+
+/**
+ * „Czy pomogło?” na ekranie Dziś: przyjęcia doraźne sprzed 2–24 godzin bez oceny.
+ * @param {HTMLElement} kontener @param {any[]} leki @param {any[]} przyjecia
+ */
+export function renderPytaniePomoglo(kontener, leki, przyjecia) {
+  const lekPoId = new Map(leki.map((l) => [l.id, l]));
+  const teraz = Date.now();
+  const czekajace = przyjecia.filter((p) => !p.helped && doraznePrzyjecie(p, lekPoId)
+    && teraz - Date.parse(p.taken_at) >= 2 * 3600e3 && teraz - Date.parse(p.taken_at) <= 24 * 3600e3)
+    .sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1));
+  kontener.replaceChildren(...czekajace.map((p) => h('div', { class: 'pytanie-pomoglo' },
+    h('p', {}, 'Czy pomogło? ', h('strong', { text: lekPoId.get(p.medication_id)?.name ?? 'lek' }), ` o ${hhmm(p.taken_at)}`),
+    przyciskiPomoglo(p, lekPoId.get(p.medication_id)?.name ?? ''))));
 }
 
 function pokazGodziny() {

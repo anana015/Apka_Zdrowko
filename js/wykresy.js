@@ -7,9 +7,11 @@ import * as db from './db.js';
 import { $, h, s, wartoscRadia } from './utils.js';
 import {
   ymd, dodajDni, zYmd, formatKrotki, formatPelny, formatGodziny, liczbaPL, seriaDzienna, podsumowanieOkresu,
-  dzienEpizodu, nazwaEpizodu, hhmm, opisHarmonogramu, pozaZakresem, snuZWpisu,
+  dzienEpizodu, nazwaEpizodu, hhmm, opisHarmonogramu, snuZWpisu,
+  miesiacPoMiesiacu, czestyLekDorazny, pozaZakresemWyniku, skutecznoscLekow, dataZRokiem, POMOGLO,
 } from './obliczenia.js';
-import { analizujZaleznosci, ZDANIE_OSTRZEGAWCZE } from './korelacje.js';
+import { ZDANIE_OSTRZEGAWCZE } from './korelacje.js';
+import { liczZaleznosci } from './zaleznosci.js';
 import { OBJAWY } from './dolegliwosci.js';
 import { FLAGI } from './flagi.js';
 import { ZASTRZEZENIE } from './teksty.js';
@@ -183,10 +185,10 @@ export function wykresBadania(wyniki, szer = 640) {
     ...siatkaY(y, ticki, (v) => liczbaPL(v, 2)),
     wyniki.length > 1 ? s('path', { d, class: 'linia-wynik' }) : null,
     ...wyniki.map((w, i) => {
-      const poza = pozaZakresem(w.value, w.ref_low, w.ref_high);
+      const poza = pozaZakresemWyniku(w);
       return s('circle', { cx: x(czasy[i]), cy: y(w.value), r: 5, class: poza === 'ponizej' || poza === 'powyzej' ? 'punkt-wynik punkt-wynik--poza' : 'punkt-wynik' });
     }),
-    ...wyniki.map((w, i) => s('text', { x: x(czasy[i]), y: H - 8, 'text-anchor': 'middle', class: 'os-tekst', text: formatKrotki(w.taken_on) })));
+    ...wyniki.map((w, i) => s('text', { x: x(czasy[i]), y: H - 8, 'text-anchor': 'middle', class: 'os-tekst', text: `${formatKrotki(w.taken_on)} ’${w.taken_on.slice(2, 4)}` })));
 }
 
 /**
@@ -209,6 +211,12 @@ let ostatniKluczZaleznosci = '';
 export function init() {
   for (const r of document.querySelectorAll('input[name="zakres"]')) r.addEventListener('change', () => render());
   $('#raport-drukuj').addEventListener('click', drukujRaport);
+  for (const b of document.querySelectorAll('[data-raport-mies]')) b.addEventListener('click', () => {
+    const mies = Number(/** @type {HTMLElement} */ (b).dataset.raportMies);
+    const [r, m, d] = ymd().split('-').map(Number);
+    /** @type {HTMLInputElement} */ ($('#raport-od')).value = ymd(new Date(r, m - 1 - mies, d + 1));
+    /** @type {HTMLInputElement} */ ($('#raport-do')).value = ymd();
+  });
   window.addEventListener('afterprint', () => { $('#raport').hidden = true; });
   /** @type {ReturnType<typeof setTimeout>|undefined} */ let zegar;
   let szerokosc = window.innerWidth;
@@ -234,9 +242,21 @@ export async function render() {
     liczba('Dni z wpisem', `${p.dniZWpisem} z ${p.liczbaDni}`),
     liczba('Dni z bólem głowy', String(p.dniZBolem)),
     liczba('Średnie nasilenie bólu', p.srednieNasilenie != null ? `${liczbaPL(p.srednieNasilenie)}/10` : '–'),
-    liczba('Leki doraźne', String(p.lekiDorazne)),
+    liczba('Dni z lekiem doraźnym', `${p.dniZLekiemDoraznym} (${p.lekiDorazne} ${p.lekiDorazne === 1 ? 'dawka' : 'dawek'})`),
     liczba('Średni nastrój', p.sredniNastroj != null ? `${liczbaPL(p.sredniNastroj)}/5` : '–'),
   );
+  // Miesiąc po miesiącu: ostatnie 6 miesięcy (liczone niezależnie od wybranego zakresu).
+  const [r6, m6] = do_.split('-').map(Number);
+  const miesiace = miesiacPoMiesiacu({ ...dane, od: ymd(new Date(r6, m6 - 6, 1)), do_ });
+  const NAZWY = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  $('#miesiace').replaceChildren(h('details', { class: 'rozwijane' }, h('summary', { text: 'Miesiąc po miesiącu (6 miesięcy)' }),
+    h('div', { class: 'tabela-wrap' }, h('table', { class: 'tabela-miesiecy' },
+      h('thead', {}, h('tr', {}, ['Miesiąc', 'Dni z bólem głowy', 'Dni z lekiem doraźnym', 'Dni z wpisem'].map((n) => h('th', { scope: 'col', text: n })))),
+      h('tbody', {}, miesiace.map((m) => h('tr', {}, h('th', { scope: 'row', text: `${NAZWY[m.miesiac - 1]} ${m.rok}${m.czesciowy ? '*' : ''}` }),
+        h('td', { text: String(m.dniZBolem) }), h('td', { text: String(m.dniZLekiemDoraznym) }), h('td', { text: `${m.dniZWpisem}/${m.liczbaDni}` })))))),
+    h('p', { class: 'drobny', text: '* miesiąc niepełny. Klasyfikacja bólów głowy (ICHD-3) liczy dni z lekiem w miesiącu, a nie liczbę tabletek.' })),
+    czestyLekDorazny(miesiace) ? h('p', { class: 'podpowiedz', text: 'W 3 ostatnich pełnych miesiącach lek doraźny był przyjmowany co najmniej 10 dni w miesiącu. Taki wzór warto omówić z lekarzem: częste leki przeciwbólowe mogą same podtrzymywać bóle głowy.' }) : '');
+
   const szer = $('#wykres-sen').clientWidth;
   $('#wykres-sen').replaceChildren(wykresSnu(seria, szer));
   $('#wykres-nastroj').replaceChildren(wykresNastroju(seria, szer));
@@ -258,9 +278,9 @@ function renderZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow
   if (klucz === ostatniKluczZaleznosci && kontener.childElementCount) return;
   ostatniKluczZaleznosci = klucz;
   kontener.replaceChildren(h('p', { class: 'drobny', text: 'Liczę zależności…' }));
-  // Obliczenia (~0,3 s dla 90 dni) po narysowaniu ekranu, żeby nie blokować interfejsu.
-  setTimeout(() => {
-    const w = analizujZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow });
+  // Obliczenia w Web Workerze (0.17.0), żeby przy długiej historii nie blokować interfejsu.
+  liczZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow }).then((w) => {
+    if (klucz !== ostatniKluczZaleznosci) return; // w międzyczasie przyszły nowe dane
     if (w.status === 'za_malo_danych') {
       kontener.replaceChildren(h('p', { class: 'pusty', text:
         `Za mało danych, by szukać zależności. Masz ${w.dni} dni z wpisem (potrzeba ${w.progi.minDni}) i ${w.epizody} epizodów bólu głowy (potrzeba ${w.progi.minEpizodow}).` }));
@@ -282,7 +302,7 @@ function renderZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow
         r.powtarzalny ? h('p', { class: 'drobny', text: 'Wzór powtarza się w obu połowach okresu.' }) : null)),
       w.wyniki.some((r) => r.powtarzalny) ? h('p', { class: 'zaleznosc__omow', text: 'Powtarzające się wzorce warto omówić z lekarzem.' }) : null,
       metoda].filter((x) => x != null));
-  }, 30);
+  });
 }
 
 async function drukujRaport() {
@@ -292,7 +312,7 @@ async function drukujRaport() {
   const dane = await db.wczytajWszystko();
   const profil = (await db.meta('profil', {})) ?? {};
   const seria = seriaDzienna({ wpisy: dane.wpisy, epizody: dane.epizody, od, do_ });
-  const zal = analizujZaleznosci({
+  const zal = await liczZaleznosci({
     wpisy: dane.wpisy.filter((w) => w.entry_date >= od && w.entry_date <= do_),
     epizody: dane.epizody.filter((e) => dzienEpizodu(e) >= od && dzienEpizodu(e) <= do_),
     leki: dane.leki,
@@ -311,6 +331,10 @@ async function drukujRaport() {
   const wpisy = dane.wpisy.filter((w) => w.entry_date >= od && w.entry_date <= do_).sort((a, b) => (a.entry_date < b.entry_date ? -1 : 1));
   const wyniki = dane.wyniki.filter((w) => w.taken_on >= od && w.taken_on <= do_).sort((a, b) => (a.taken_on < b.taken_on ? -1 : 1));
   const ULGA = { none: 'brak', partial: 'częściowa', full: 'pełna' };
+  const notatki = /** @type {HTMLInputElement} */ ($('#raport-notatki')).checked;
+  const miesiace = miesiacPoMiesiacu({ ...dane, od, do_ });
+  const skutecznosc = skutecznoscLekow(dane.leki, dane.przyjecia, { od, do_ });
+  const NAZWY_M = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 
   const tabela = (/** @type {string[]} */ nag, /** @type {any[][]} */ wiersze) => h('table', {},
     h('thead', {}, h('tr', {}, nag.map((n) => h('th', { text: n })))),
@@ -320,28 +344,35 @@ async function drukujRaport() {
     h('h1', { text: 'Mój rok: raport zdrowia' }),
     h('p', { text: `${profil.display_name ? `${profil.display_name}. ` : ''}Okres: ${formatPelny(od)} – ${formatPelny(do_)}. Wygenerowano: ${formatPelny(ymd())}.` }),
     h('p', { text: 'Notatki prowadzone przez pacjenta. Bez interpretacji.' }),
-    h('section', {}, h('h2', { text: 'Podsumowanie' }), tabela(['Dni z wpisem', 'Średni sen', 'Dni z bólem głowy', 'Epizody', 'Średnie nasilenie', 'Leki doraźne'],
-      [[`${p.dniZWpisem} z ${p.liczbaDni}`, formatGodziny(p.sredniSen), p.dniZBolem, p.liczbaEpizodow, p.srednieNasilenie != null ? `${liczbaPL(p.srednieNasilenie)}/10` : '–', p.lekiDorazne]])),
+    h('section', {}, h('h2', { text: 'Podsumowanie' }), tabela(['Dni z wpisem', 'Średni sen', 'Dni z bólem głowy', 'Epizody', 'Średnie nasilenie', 'Dni z lekiem doraźnym', 'Dawki leków doraźnych'],
+      [[`${p.dniZWpisem} z ${p.liczbaDni}`, formatGodziny(p.sredniSen), p.dniZBolem, p.liczbaEpizodow, p.srednieNasilenie != null ? `${liczbaPL(p.srednieNasilenie)}/10` : '–', p.dniZLekiemDoraznym, p.lekiDorazne]])),
+    miesiace.length > 1 ? h('section', {}, h('h2', { text: 'Miesiąc po miesiącu' }), tabela(['Miesiąc', 'Dni z wpisem', 'Dni z bólem głowy', 'Dni z lekiem doraźnym', 'Średni sen', 'Średni nastrój'],
+      miesiace.map((m) => [`${NAZWY_M[m.miesiac - 1]} ${m.rok}${m.czesciowy ? ` (${m.liczbaDni} dni)` : ''}`, `${m.dniZWpisem} z ${m.liczbaDni}`, m.dniZBolem, m.dniZLekiemDoraznym,
+        formatGodziny(m.sredniSen), m.sredniNastroj != null ? `${liczbaPL(m.sredniNastroj)}/5` : '–'])),
+      czestyLekDorazny(miesiace) ? h('p', { text: 'W 3 ostatnich pełnych miesiącach lek doraźny był przyjmowany co najmniej 10 dni w miesiącu.' }) : null) : null,
     h('section', { class: 'wykres' }, h('h2', { text: 'Sen' }), wykresSnu(seria)),
     h('section', { class: 'wykres' }, h('h2', { text: 'Nastrój i energia (1–5)' }), wykresNastroju(seria)),
     h('section', { class: 'wykres' }, h('h2', { text: 'Epizody bólu głowy (nasilenie 0–10)' }), wykresBolu(seria)),
-    h('section', {}, h('h2', { text: 'Dolegliwości' }), epizody.length ? tabela(['Data', 'Rodzaj', 'Godziny', 'Nasilenie', 'Miejsce', 'Objawy', 'Czynniki', 'Leki', 'Ulga po 2 h'],
+    h('section', {}, h('h2', { text: 'Dolegliwości' }), epizody.length ? tabela(['Data', 'Rodzaj', 'Godziny', 'Nasilenie', 'Miejsce', 'Objawy', 'Czynniki', 'Leki', 'Ulga po 2 h', ...(notatki ? ['Notatka'] : [])],
       epizody.map((e) => [
-        formatKrotki(dzienEpizodu(e)), nazwaEpizodu(e), e.ended_at ? `${hhmm(e.started_at)}–${hhmm(e.ended_at)}` : `od ${hhmm(e.started_at)}`,
+        dataZRokiem(dzienEpizodu(e)), nazwaEpizodu(e), e.ended_at ? `${hhmm(e.started_at)}–${hhmm(e.ended_at)}` : `od ${hhmm(e.started_at)}`,
         e.intensity != null ? `${e.intensity}/10` : null, e.location,
         [e.temperature != null ? `${liczbaPL(e.temperature, 1)}°C` : null, ...(e.features ?? []).map(objaw)].filter(Boolean).join(', ') || null,
         (e.triggers ?? []).join(', ') || null,
-        dane.przyjecia.filter((x) => x.episode_id === e.id).map((x) => `${lekPoId.get(x.medication_id)?.name ?? '?'} ${hhmm(x.taken_at)}`).join(', ') || null,
+        dane.przyjecia.filter((x) => x.episode_id === e.id).map((x) => `${lekPoId.get(x.medication_id)?.name ?? '?'} ${hhmm(x.taken_at)}${/** @type {any} */ (x).helped ? ` (pomógł: ${/** @type {any} */ (POMOGLO)[/** @type {any} */ (x).helped].toLowerCase()})` : ''}`).join(', ') || null,
         e.relief ? ULGA[/** @type {'none'|'partial'|'full'} */ (e.relief)] : null,
+        ...(notatki ? [e.note || null] : []),
       ])) : h('p', { text: 'Brak w tym okresie.' })),
+    skutecznosc.length ? h('section', {}, h('h2', { text: 'Czy lek pomógł (ocena po przyjęciu)' }), tabela(['Lek', 'Ocen', 'Tak', 'Częściowo', 'Nie'],
+      skutecznosc.map((x) => [x.lek.name, x.ocen, x.tak, x.czesciowo, x.nie]))) : null,
     h('section', {}, h('h2', { text: 'Leki i suplementy' }), dane.leki.length ? tabela(['Nazwa', 'Rodzaj', 'Dawka', 'Harmonogram', 'Od', 'Do'],
-      dane.leki.map((l) => [l.name, l.kind === 'supplement' ? 'suplement' : 'lek', l.dose_text, opisHarmonogramu(l.schedule), l.start_date, l.end_date])) : h('p', { text: 'Brak.' })),
+      dane.leki.map((l) => [l.name, l.kind === 'supplement' ? 'suplement' : 'lek', l.dose_text, opisHarmonogramu(l.schedule), l.start_date ? dataZRokiem(l.start_date) : null, l.end_date ? dataZRokiem(l.end_date) : null])) : h('p', { text: 'Brak.' })),
     wyniki.length ? h('section', {}, h('h2', { text: 'Wyniki badań' }), tabela(['Data', 'Badanie', 'Wynik', 'Zakres laboratorium', 'Laboratorium'],
-      wyniki.map((w) => [formatKrotki(w.taken_on), w.test_name, `${liczbaPL(w.value, 3)} ${w.unit ?? ''}`,
+      wyniki.map((w) => [dataZRokiem(w.taken_on), w.test_name, `${w.comparator ?? ''}${liczbaPL(w.value, 3)} ${w.unit ?? ''}`,
         w.ref_low != null || w.ref_high != null ? `${liczbaPL(w.ref_low, 3)}–${liczbaPL(w.ref_high, 3)}` : null, w.lab_name]))) : null,
     sekcjaZaleznosci,
-    h('section', {}, h('h2', { text: 'Wpisy dzienne' }), tabela(['Data', 'Sen', 'Jakość', 'Nastrój', 'Energia', 'Stres', 'Znaczniki'],
-      wpisy.map((w) => [formatKrotki(w.entry_date), formatGodziny(snuZWpisu(w)), w.sleep_quality, w.mood, w.energy, w.stress, (w.tags ?? []).join(', ') || null]))),
+    h('section', {}, h('h2', { text: 'Wpisy dzienne' }), tabela(['Data', 'Sen', 'Jakość', 'Nastrój', 'Energia', 'Stres', 'Znaczniki', ...(notatki ? ['Notatka'] : [])],
+      wpisy.map((w) => [dataZRokiem(w.entry_date), formatGodziny(snuZWpisu(w)), w.sleep_quality, w.mood, w.energy, w.stress, (w.tags ?? []).join(', ') || null, ...(notatki ? [w.note || null] : [])]))),
     h('p', { class: 'drobny', text: ZASTRZEZENIE }),
   ));
   $('#raport').hidden = false;

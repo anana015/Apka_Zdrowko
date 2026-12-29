@@ -810,7 +810,7 @@ h1 em, .tytul-roku em { font-style: italic; color: var(--akcent-tytul); font-wei
 .nawigacja .nav-zdrowie { display: none; }
 body.bez-planu .nawigacja .nav-plan { display: none; }
 body.bez-planu .nawigacja .nav-zdrowie { display: flex; }
-body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcja--nawyki-dnia, body.bez-planu .sekcja--zadania-dnia { display: none; }
+body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcja--nawyki-dnia, body.bez-planu .sekcja--zadania-dnia, body.bez-planu .sekcja--inspiracja { display: none !important; }
 
 /* +XP, konfetti i animacje (tylko gdy system nie prosi o ograniczenie ruchu) */
 .xp-dym { position: fixed; z-index: 90; pointer-events: none; font-weight: 800; color: var(--swit); font-size: 1.0625rem;
@@ -1149,3 +1149,110 @@ main, .gora__wnetrze { padding-left: max(1rem, env(safe-area-inset-left)); paddi
 @keyframes z-prawej { from { transform: translateX(40px); opacity: 0; } }
 @keyframes z-lewej { from { transform: translateX(-40px); opacity: 0; } }
 @keyframes na-polke { 0% { transform: translateY(-120px) rotate(-12deg); opacity: 0; } 60% { transform: translateY(4px) rotate(2deg); opacity: 1; } 100% { transform: none; } }
+
+/* ---------- 0.17.0: Tablica marzeń ---------- */
+.chip-filtr { min-height: 40px; padding: 0 0.875rem; border-radius: 999px; border: 1.5px solid var(--linia); background: var(--powierzchnia); color: var(--tekst); font-weight: 650; cursor: pointer; }
+.chip-filtr[aria-pressed="true"] { background: var(--noc); border-color: var(--noc); color: var(--noc-tekst); }
+.wizja-siatka { columns: 2 10rem; column-gap: 0.875rem; padding: 0.5rem 0.25rem 1rem; }
+@media (min-width: 700px) { .wizja-siatka { columns: 3 12rem; } }
+@media (min-width: 1024px) { .wizja-siatka { columns: 4 13rem; column-gap: 1.25rem; } }
+.wizja { --t1: #6B4F9E; --t2: #D97EA4; --tt: #fff; display: block; width: 100%; break-inside: avoid; margin: 0 0 0.875rem; border: 0; padding: 0; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  border-radius: 6px; box-shadow: 0 6px 18px rgb(43 30 90 / 0.16); transition: transform 0.25s ease, box-shadow 0.25s ease; position: relative; }
+.wizja:hover, .wizja:focus-visible { transform: rotate(0) translateY(-4px) scale(1.02); box-shadow: 0 12px 28px rgb(43 30 90 / 0.24); z-index: 1; }
+.wizja--p1 { transform: rotate(-1.6deg); } .wizja--p2 { transform: rotate(1.2deg); } .wizja--p3 { transform: rotate(-0.6deg); } .wizja--p4 { transform: rotate(2deg); } .wizja--p5 { transform: rotate(0.4deg); }
+.wizja--zdjecie { background: #FFFDF8; padding: 0.5rem 0.5rem 0.625rem; }
+.wizja--zdjecie::before { content: ""; position: absolute; top: -0.5rem; left: 50%; width: 3.5rem; height: 1.1rem; transform: translateX(-50%) rotate(-3deg); background: rgb(255 240 200 / 0.75); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); z-index: 1; }
+.wizja__ramka { overflow: hidden; border-radius: 2px; background: var(--powierzchnia-2); }
+.wizja__zdjecie { display: block; width: 100%; height: auto; }
+.wizja__zastepnik { min-height: 8rem; display: grid; place-items: center; font-size: 2rem; color: var(--tekst-2); }
+.wizja__zastepnik--tekst { font-size: 0.8125rem; padding: 1rem; text-align: center; }
+.wizja__podpis { display: block; font-family: var(--font-tytul); font-style: italic; font-size: 1rem; color: #3A2E55; padding: 0.5rem 0.25rem 0; line-height: 1.25; }
+.wizja--cytat, .wizja--slowo { background: linear-gradient(135deg, var(--t1), var(--t2)); color: var(--tt); padding: 1.25rem 1rem 1rem; }
+.wizja__cytat { display: block; font-family: var(--font-tytul); font-style: italic; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.wizja__autor { display: block; margin-top: 0.5rem; font-size: 0.8125rem; opacity: 0.85; }
+.wizja--slowo { min-height: 7rem; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.wizja__slowo { display: block; font-family: var(--font-tytul); font-weight: 700; font-size: 1.75rem; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.wizja__znacznik { display: inline-block; margin-top: 0.5rem; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 650; background: rgb(255 255 255 / 0.7); color: #3A2E55; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wizja--zdjecie .wizja__znacznik { background: var(--noc-mgla); color: var(--noc); margin-left: 0.25rem; }
+.wizja-pusta { text-align: center; padding: 2rem 1rem; border: 2px dashed var(--linia); border-radius: var(--r-duzy); margin-top: 0.5rem; }
+.wizja-pusta__tytul { font-family: var(--font-tytul); font-size: 1.375rem; font-weight: 700; }
+.wizja-pusta ul { text-align: left; display: inline-block; }
+.wizja-podglad { margin: 0 0 1rem; }
+.wizja-podglad__zdjecie { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
+.wizja-podglad figcaption { font-family: var(--font-tytul); font-style: italic; font-size: 1.125rem; margin-top: 0.5rem; }
+.wizja-podglad--cytat, .wizja-podglad--slowo { --t1: #6B4F9E; --t2: #D97EA4; --tt: #fff; background: linear-gradient(135deg, var(--t1), var(--t2)); color: var(--tt); border-radius: var(--r-sredni); padding: 2rem 1.5rem; text-align: center; }
+.wizja-podglad .wizja__cytat { font-size: 1.5rem; }
+.wizja-podglad .wizja__slowo { font-size: 2.5rem; margin: 0; }
+.wizja-cel { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.wizja-cel p { margin: 0; }
+.wizja-wybor { align-items: flex-start; }
+.wizja-wybor__podglad { width: 100%; max-width: 16rem; border-radius: var(--r-maly); overflow: hidden; background: var(--powierzchnia-2); min-height: 4rem; display: grid; place-items: center; }
+.wizja-wybor__podglad img { display: block; width: 100%; height: auto; }
+
+.inspiracja { --t1: #6B4F9E; --t2: #D97EA4; --tt: #fff; display: flex; align-items: center; gap: 0.75rem; text-decoration: none; border-radius: var(--r-sredni); overflow: hidden; min-height: 4.5rem;
+  background: linear-gradient(135deg, var(--t1), var(--t2)); color: var(--tt); padding: 0.75rem 1rem; box-shadow: var(--szklo-cien); }
+.inspiracja--image { background: var(--powierzchnia); color: var(--tekst); padding: 0; }
+.inspiracja--image .wizja__ramka { flex: none; width: 6rem; align-self: stretch; border-radius: 0; }
+.inspiracja__zdjecie { display: block; width: 100%; height: 100%; object-fit: cover; }
+.inspiracja__tekst { font-family: var(--font-tytul); font-style: italic; font-size: 1.0625rem; line-height: 1.3; padding: 0.5rem 0.75rem 0.5rem 0; }
+.inspiracja--word .inspiracja__tekst { font-style: normal; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.375rem; }
+
+/* Pokaz slajdów */
+.pokaz { position: fixed; inset: 0; z-index: 100; background: #120D22; color: #fff; display: grid; place-items: center; }
+.pokaz__scena { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
+.pokaz__slajd { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: max(3rem, env(safe-area-inset-top)) 1.5rem 4rem; }
+.pokaz__slajd .wizja__ramka { background: none; max-width: 100%; max-height: 100%; display: flex; justify-content: center; }
+.pokaz__zdjecie { max-width: 100%; max-height: calc(100dvh - 9rem); object-fit: contain; border-radius: 4px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+.pokaz__podpis { font-family: var(--font-tytul); font-style: italic; font-size: 1.375rem; margin: 1rem 0 0; text-align: center; }
+.pokaz__slajd--tekst { --t1: #6B4F9E; --t2: #D97EA4; --tt: #fff; background: linear-gradient(135deg, var(--t1), var(--t2)); color: var(--tt); text-align: center; }
+.pokaz__slajd--tekst .wizja__cytat { font-size: clamp(1.5rem, 4vw, 3rem); max-width: 40rem; }
+.pokaz__slajd--tekst .wizja__slowo { font-size: clamp(3rem, 10vw, 7rem); }
+.pokaz__licznik { position: absolute; bottom: max(1rem, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; opacity: 0.7; font-size: 0.875rem; margin: 0; pointer-events: none; }
+.pokaz__zamknij, .pokaz__strzalka { position: absolute; border: 0; background: rgb(255 255 255 / 0.14); color: #fff; width: 48px; height: 48px; border-radius: 50%; font-size: 1.5rem; cursor: pointer; z-index: 2; }
+.pokaz__zamknij { top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); }
+.pokaz__strzalka { top: 50%; transform: translateY(-50%); font-size: 2rem; }
+.pokaz__strzalka--lewo { left: max(0.75rem, env(safe-area-inset-left)); } .pokaz__strzalka--prawo { right: max(0.75rem, env(safe-area-inset-right)); }
+.pokaz__slajd--znika { opacity: 0; transition: opacity 0.9s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .wizja-siatka > .wizja { animation: wizja-wjazd 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+  .pokaz__slajd--ruch { animation: pokaz-wjazd 0.9s ease both; }
+  .pokaz__slajd--ruch .pokaz__zdjecie { animation: ken-burns 7s ease-out both; }
+}
+@keyframes wizja-wjazd { from { opacity: 0; transform: translateY(18px) scale(0.94) rotate(-3deg); } }
+@keyframes pokaz-wjazd { from { opacity: 0; } }
+@keyframes ken-burns { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+/* ---------- 0.17.0: podpowiedź z poprzedniego dnia ---------- */
+.skala__wczoraj { font-weight: 500; font-size: 0.8125rem; color: var(--tekst-2); }
+.skala__opcje label.skala__opcja--wczoraj { position: relative; }
+.skala__opcje label.skala__opcja--wczoraj::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+.sen-wczoraj { margin: 0.25rem 0 0.5rem; }
+.przyp-wiersz { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.przyp-wiersz .pole { margin-bottom: 0; width: 9rem; }
+.tabela-miesiecy th[scope="row"] { text-align: left; font-weight: 650; }
+
+/* ---------- 0.17.0: Czy pomogło? i rejestr ---------- */
+.pomoglo { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
+.pomoglo__opcja { min-height: 36px; padding: 0 0.75rem; border-radius: 999px; border: 1.5px solid var(--linia); background: var(--powierzchnia); color: var(--tekst); font-weight: 650; font-size: 0.875rem; cursor: pointer; }
+.pomoglo__opcja--yes[aria-pressed="true"] { background: #2F7A55; border-color: #2F7A55; color: #fff; }
+.pomoglo__opcja--partial[aria-pressed="true"] { background: #C9A23E; border-color: #C9A23E; color: #1B1E2E; }
+.pomoglo__opcja--no[aria-pressed="true"] { background: var(--alarm); border-color: var(--alarm); color: #fff; }
+.pomoglo-wiersz { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.pytanie-pomoglo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.625rem 0.875rem; margin-bottom: 0.5rem; border-radius: var(--r-sredni); background: var(--noc-mgla); }
+.pytanie-pomoglo p { margin: 0; }
+.dzien-rejestru { border-bottom: 1px solid var(--linia); }
+.dzien-rejestru > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; list-style: none; }
+.dzien-rejestru > summary::-webkit-details-marker { display: none; }
+.dzien-rejestru > summary::before { content: "▸"; color: var(--tekst-2); }
+.dzien-rejestru[open] > summary::before { content: "▾"; }
+.dzien-rejestru__data { font-weight: 700; flex: 1; }
+.dzien-rejestru__liczba { color: var(--tekst-2); font-size: 0.9375rem; }
+.skutecznosc-wrap:not(:empty) { margin-bottom: 1.25rem; }
+.skutecznosc { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.skutecznosc__nazwa { margin: 0 0 0.25rem; }
+.skutecznosc__pasek { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--powierzchnia-2); }
+.skutecznosc__tak { background: #2F7A55; } .skutecznosc__czesciowo { background: #C9A23E; } .skutecznosc__nie { background: var(--alarm); }
+.skutecznosc li > .drobny { margin: 0.25rem 0 0; }
+.znak-wyniku__wiersz { display: flex; gap: 0.25rem; }
+.znak-wyniku__wiersz input { flex: 1; min-width: 0; }
+.znak-wyniku { flex: none; width: 2.5rem; min-height: var(--cel); border-radius: var(--r-maly); border: 1.5px solid var(--linia); background: var(--powierzchnia-2); font-weight: 750; font-size: 1.125rem; cursor: pointer; color: var(--noc); }

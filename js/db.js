@@ -8,10 +8,10 @@
 import { uuid } from './utils.js';
 
 const NAZWA_BAZY = 'dziennik-zdrowia';
-const WERSJA_BAZY = 4;
+const WERSJA_BAZY = 5;
 
 export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents',
-  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews', 'books']);
+  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews', 'books', 'vision_items']);
 /** @typedef {typeof TABELE[number]} Tabela */
 
 /** Zdarzenie „zmiana” po każdym zapisie lub usunięciu. */
@@ -25,6 +25,11 @@ export function otworz() {
     const req = indexedDB.open(NAZWA_BAZY, WERSJA_BAZY);
     req.onupgradeneeded = (e) => {
       const db = req.result;
+      if (e.oldVersion < 5) {
+        // 0.17.0: tablica marzeń (opisy synchronizowane) i lokalna pamięć podręczna zdjęć (tylko na urządzeniu).
+        db.createObjectStore('vision_items', { keyPath: 'id' });
+        db.createObjectStore('obrazy', { keyPath: 'sciezka' });
+      }
       if (e.oldVersion < 4) {
         // 0.16.0: półka z książkami (koło życia trafia do reviews).
         db.createObjectStore('books', { keyPath: 'id' });
@@ -210,11 +215,13 @@ export async function liczbaOczekujacych() {
  * Zastępuje wszystkie dane (import kopii, dane przykładowe). Meta (profil, zgoda) zostaje,
  * chyba że podano nowe wartości.
  * @param {Record<string, any[]>} dane @param {Record<string, any>} [nowaMeta]
+ * @param {readonly string[]} [tylko] zastępowane tabele (domyślnie wszystkie); pozostałe zostają bez zmian
  */
-export async function zastapWszystko(dane, nowaMeta = {}) {
+export async function zastapWszystko(dane, nowaMeta = {}, tylko = TABELE) {
   const teraz = new Date().toISOString();
   await transakcja([...TABELE, 'outbox', 'meta'], 'readwrite', (tx) => {
     for (const t of TABELE) {
+      if (!tylko.includes(t)) continue;
       tx.objectStore(t).clear();
       for (const r of dane[t] ?? []) {
         tx.objectStore(t).put({ ...r, created_at: r.created_at ?? teraz, updated_at: r.updated_at ?? teraz });
@@ -229,8 +236,8 @@ export async function zastapWszystko(dane, nowaMeta = {}) {
 
 /** Usuwa wszystkie dane z urządzenia, łącznie z profilem i zgodą. */
 export async function wyczyscWszystko() {
-  await transakcja([...TABELE, 'outbox', 'meta'], 'readwrite', (tx) => {
-    for (const t of [...TABELE, 'outbox', 'meta']) tx.objectStore(t).clear();
+  await transakcja([...TABELE, 'outbox', 'meta', 'obrazy'], 'readwrite', (tx) => {
+    for (const t of [...TABELE, 'outbox', 'meta', 'obrazy']) tx.objectStore(t).clear();
   });
   powiadom('*');
 }
@@ -297,4 +304,27 @@ export async function zatwierdzWyslanie(tabela, idKolejki, kiedy, rekord, staryI
       }
     };
   });
+}
+
+/** Zdjęcie z pamięci podręcznej urządzenia (tablica marzeń). @param {string} sciezka @returns {Promise<Blob|null>} */
+export async function obraz(sciezka) {
+  const db = await otworz();
+  const r = await obietnica(db.transaction('obrazy').objectStore('obrazy').get(sciezka));
+  return r?.blob ?? null;
+}
+
+/** Zapis zdjęcia w pamięci podręcznej (bez synchronizacji). @param {string} sciezka @param {Blob} blob */
+export async function zapiszObraz(sciezka, blob) {
+  const db = await otworz();
+  const tx = db.transaction('obrazy', 'readwrite');
+  tx.objectStore('obrazy').put({ sciezka, blob });
+  await new Promise((ok, zle) => { tx.oncomplete = () => ok(undefined); tx.onerror = () => zle(tx.error); });
+}
+
+/** Usuwa zdjęcie z pamięci podręcznej. @param {string} sciezka */
+export async function usunObraz(sciezka) {
+  const db = await otworz();
+  const tx = db.transaction('obrazy', 'readwrite');
+  tx.objectStore('obrazy').delete(sciezka);
+  await new Promise((ok) => { tx.oncomplete = () => ok(undefined); tx.onerror = () => ok(undefined); });
 }

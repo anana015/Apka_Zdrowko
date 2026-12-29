@@ -2,7 +2,7 @@
 /** Ekran „Ustawienia”: profil, motyw, znaczniki, eksport/import, dane przykładowe, usunięcie danych. */
 import * as db from './db.js';
 import { $, h, toast, dwaDotkniecia, wartoscRadia, ustawRadio } from './utils.js';
-import { ymd, formatPelny, hhmm } from './obliczenia.js';
+import { ymd, formatPelny, hhmm, roznicaDni } from './obliczenia.js';
 import { pobierzTagi, usunTag } from './tagi.js';
 import { zbudujEksport, sprawdzImport, doCSV, pobierzPlik, KOLUMNY, TABELE_EKSPORTU } from './eksport.js';
 import { generujDaneDemo } from './demo.js';
@@ -17,6 +17,7 @@ export const tytul = 'Ustawienia';
 const strefaUrzadzenia = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function init() {
+  $('#przyp-pobierz').addEventListener('click', pobierzPrzypomnienie);
   const lista = $('#lista-stref');
   const strefy = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Warsaw'];
   lista.replaceChildren(...strefy.map((s) => h('option', { value: s })));
@@ -128,21 +129,24 @@ export async function render() {
   $('#zgoda-data').textContent = profil.privacy_accepted_at
     ? `Zgoda na przechowywanie danych: ${formatPelny(ymd(new Date(profil.privacy_accepted_at)))}, ${hhmm(profil.privacy_accepted_at)}.`
     : '';
+  pokazOstatniaKopie();
+  renderPrzypomnienie();
   $('#wersja').textContent = `Wersja aplikacji ${WERSJA_APLIKACJI}. Lista sytuacji alarmowych ${WERSJA_LISTY}${ZWERYFIKOWANO ? '' : ', wersja robocza przed weryfikacją medyczną'}.`;
 }
 
+/** Wszystkie tabele kopii (do 0.16.0 kopia zawierała tylko dane zdrowotne, bez celów, nawyków, zadań i książek). */
 async function zebrane() {
-  const { wpisy, epizody, leki, przyjecia, wyniki } = await db.wczytajWszystko();
-  return {
-    daily_entries: wpisy, symptom_episodes: epizody, medications: leki,
-    medication_intakes: przyjecia, lab_results: wyniki,
-  };
+  /** @type {Record<string, any[]>} */ const dane = {};
+  for (const t of TABELE_EKSPORTU) dane[t] = await db.wszystkie(t);
+  return dane;
 }
 
 async function eksportujJSON() {
   const dane = await zebrane();
   const meta = { profil: await db.meta('profil', {}), tagi: await pobierzTagi(), motyw: await db.meta('motyw', 'system') };
   pobierzPlik(`dziennik-zdrowia-${ymd()}.json`, JSON.stringify(zbudujEksport(dane, meta), null, 2), 'application/json');
+  await db.ustawMetaCicho('ostatniaKopia', new Date().toISOString());
+  pokazOstatniaKopie();
   $('#dane-stan').textContent = 'Pobrano kopię. Przechowuj plik w bezpiecznym miejscu: zawiera dane o zdrowiu.';
 }
 
@@ -171,7 +175,7 @@ async function wczytajPlik(e) {
   }
   const wynik = sprawdzImport(obj);
   if ('blad' in wynik) { stan.textContent = wynik.blad; input.value = ''; return; }
-  const { dane, meta } = wynik;
+  const { dane, meta, tabele } = wynik;
   const przycisk = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny', text: 'Zastąp dane na tym urządzeniu' }));
   dwaDotkniecia(przycisk, async () => {
     const nowaMeta = {};
@@ -181,7 +185,7 @@ async function wczytajPlik(e) {
       Object.assign(nowaMeta, { profil: { ...obecny, display_name: meta.profil.display_name ?? obecny.display_name ?? null } });
     }
     try {
-      await db.zastapWszystko(dane, nowaMeta);
+      await db.zastapWszystko(dane, nowaMeta, tabele);
     } catch (e) {
       stan.textContent = `Nie udało się wczytać kopii: ${/** @type {Error|null} */ (e)?.message ?? 'nieznany błąd'}. Dotychczasowe dane bez zmian.`;
       return;
@@ -190,6 +194,45 @@ async function wczytajPlik(e) {
     input.value = '';
   }, 'Na pewno zastąpić?');
   stan.replaceChildren(
-    h('span', { text: `Plik zawiera: ${dane.daily_entries.length} wpisów dziennych, ${dane.symptom_episodes.length} dolegliwości, ${dane.medications.length} leków, ${dane.lab_results.length} wyników badań. ` }),
+    h('span', { text: `Plik z ${obj.eksportowano ? formatPelny(ymd(new Date(obj.eksportowano))) : 'nieznanej daty'} zawiera: ${dane.daily_entries.length} wpisów dziennych, ${dane.symptom_episodes.length} dolegliwości, ${dane.medications.length} leków, ${dane.lab_results.length} wyników badań`
+      + (tabele.includes('goals') ? `, ${dane.goals.length} celów, ${dane.habits.length} nawyków, ${(dane.tasks ?? []).length} zadań, ${(dane.books ?? []).length} książek. ` : '. Ta kopia nie ma celów, nawyków ani zadań, więc te dane na urządzeniu zostaną bez zmian. ') }),
     przycisk);
+}
+
+/** „Ostatnia kopia: X dni temu” (audyt 0.17.0: ochrona danych do czasu automatycznych kopii). */
+async function pokazOstatniaKopie() {
+  const kiedy = await db.meta('ostatniaKopia', null);
+  const el = $('#ostatnia-kopia');
+  if (!kiedy) { el.textContent = 'Nie pobrano jeszcze kopii na tym urządzeniu. Warto robić ją raz w miesiącu.'; el.className = 'podpowiedz'; return; }
+  const dni = roznicaDni(ymd(new Date(kiedy)), ymd());
+  el.textContent = `Ostatnia kopia: ${dni === 0 ? 'dziś' : dni === 1 ? 'wczoraj' : `${dni} dni temu`} (${formatPelny(ymd(new Date(kiedy)))}).${dni > 30 ? ' Pora na nową.' : ''}`;
+  el.className = dni > 30 ? 'podpowiedz' : 'drobny';
+}
+
+/** Przypomnienie wieczorne jako wydarzenie kalendarza (.ics), powtarzane codziennie, z alarmem. */
+function renderPrzypomnienie() {
+  const godz = /** @type {HTMLInputElement} */ ($('#przyp-godzina'));
+  if (!godz.value) godz.value = '21:00';
+}
+
+/** @param {string} hhmmTekst @param {string} tytul @param {string} opis */
+export function plikICS(hhmmTekst, tytul, opis, dzis = ymd()) {
+  const [h0, m0] = hhmmTekst.split(':');
+  const start = `${dzis.replaceAll('-', '')}T${h0}${m0}00`;
+  const znacznik = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const adres = `${location.origin}${location.pathname}#dzis`;
+  const ucieczka = (/** @type {string} */ s) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Moj rok//PL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:moj-rok-przypomnienie-${dzis}-${h0}${m0}@moj-rok`, `DTSTAMP:${znacznik}`,
+    `DTSTART:${start}`, 'DURATION:PT5M', 'RRULE:FREQ=DAILY', `SUMMARY:${ucieczka(tytul)}`, `DESCRIPTION:${ucieczka(`${opis}\n${adres}`)}`, `URL:${adres}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ucieczka(tytul)}`, 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
+}
+
+function pobierzPrzypomnienie() {
+  const godz = /** @type {HTMLInputElement} */ ($('#przyp-godzina')).value || '21:00';
+  pobierzPlik('moj-rok-przypomnienie.ics', plikICS(godz, 'Mój rok: wpis dnia', 'Sen, nastrój, leki i nawyki. Zajmie mniej niż minutę.'), 'text/calendar;charset=utf-8');
+  $('#przyp-stan').textContent = 'Otwórz pobrany plik i dodaj wydarzenie do kalendarza. Przypomnienie przyjdzie codziennie o tej godzinie z kalendarza telefonu.';
 }

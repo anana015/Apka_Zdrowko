@@ -201,15 +201,15 @@ export async function renderDokumenty() {
   }));
 }
 
-/** Usuwa wszystkie pliki użytkownika z magazynu (przy „Usuń moje dane z serwera”). */
-export async function usunWszystkiePliki() {
+/** Usuwa wszystkie pliki użytkownika z magazynu (przy „Usuń moje dane z serwera”). @param {string} [bucket] */
+export async function usunWszystkiePliki(bucket = BUCKET) {
   const u = biezacyUzytkownik();
   if (!u) return;
   for (;;) {
-    const { data, error } = await klient.storage.from(BUCKET).list(u.id, { limit: 100 });
+    const { data, error } = await klient.storage.from(bucket).list(u.id, { limit: 100 });
     if (error) throw error;
     if (!data.length) return;
-    const { error: e2 } = await klient.storage.from(BUCKET).remove(data.map((/** @type {any} */ f) => `${u.id}/${f.name}`));
+    const { error: e2 } = await klient.storage.from(bucket).remove(data.map((/** @type {any} */ f) => `${u.id}/${f.name}`));
     if (e2) throw e2;
     if (data.length < 100) return;
   }

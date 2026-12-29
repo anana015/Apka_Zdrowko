@@ -12,14 +12,15 @@ export const KOLUMNY = Object.freeze({
   daily_entries: ['id', 'entry_date', 'sleep_start', 'sleep_end', 'sleep_hours', 'sleep_quality', 'awakenings', 'mood', 'energy', 'stress', 'tags', 'note', 'created_at', 'updated_at'],
   symptom_episodes: ['id', 'kind', 'custom_name', 'started_at', 'ended_at', 'intensity', 'location', 'temperature', 'features', 'triggers', 'relief', 'note', 'created_at', 'updated_at'],
   medications: ['id', 'name', 'kind', 'dose_text', 'schedule', 'start_date', 'end_date', 'active', 'note', 'created_at', 'updated_at'],
-  medication_intakes: ['id', 'medication_id', 'taken_at', 'scheduled_time', 'dose_text', 'reason', 'episode_id', 'created_at', 'updated_at'],
-  lab_results: ['id', 'taken_on', 'test_name', 'value', 'unit', 'ref_low', 'ref_high', 'lab_name', 'document_id', 'note', 'created_at', 'updated_at'],
+  medication_intakes: ['id', 'medication_id', 'taken_at', 'scheduled_time', 'dose_text', 'reason', 'episode_id', 'helped', 'created_at', 'updated_at'],
+  lab_results: ['id', 'taken_on', 'test_name', 'value', 'comparator', 'unit', 'ref_low', 'ref_high', 'lab_name', 'document_id', 'note', 'created_at', 'updated_at'],
   goals: ['id', 'year', 'title', 'area', 'top', 'description', 'status', 'progress_mode', 'progress_manual', 'metric', 'metric_target', 'deadline', 'done_at', 'created_at', 'updated_at'],
   milestones: ['id', 'goal_id', 'title', 'due_date', 'done_at', 'sort', 'created_at', 'updated_at'],
   projects: ['id', 'goal_id', 'title', 'start_date', 'end_date', 'created_at', 'updated_at'],
   habits: ['id', 'name', 'icon', 'color', 'frequency', 'target', 'unit', 'cue', 'goal_id', 'special', 'active', 'sort', 'start_date', 'created_at', 'updated_at'],
   habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
   tasks: ['id', 'title', 'due_date', 'due_time', 'duration_min', 'done_at', 'goal_id', 'note', 'created_at', 'updated_at'],
+  vision_items: ['id', 'kind', 'title', 'body', 'author', 'storage_path', 'area', 'goal_id', 'color', 'sort', 'created_at', 'updated_at'],
   books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'created_at', 'updated_at'],
   reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
@@ -50,6 +51,7 @@ const WYMAGANE = Object.freeze({
   habits: { name: /\S/ },
   habit_logs: { habit_id: /\S/, log_date: /^\d{4}-\d{2}-\d{2}$/ },
   tasks: { title: /\S/ },
+  vision_items: { kind: /^(image|quote|word)$/ },
   books: { title: /\S/, status: /^(want|reading|done|dropped)$/ },
   reviews: { kind: /^(week|quarter|wheel)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
 });
@@ -57,7 +59,8 @@ const WYMAGANE = Object.freeze({
 /**
  * Sprawdza plik importu. Zwraca dane albo czytelny błąd.
  * @param {unknown} obj
- * @returns {{ ok: true, dane: Record<string, any[]>, meta: Record<string, any> } | { ok: false, blad: string }}
+ * `tabele`: tabele obecne w pliku. Starsza kopia (np. sprzed celów i nawyków) nie kasuje danych, których nie zawiera.
+ * @returns {{ ok: true, dane: Record<string, any[]>, meta: Record<string, any>, tabele: string[] } | { ok: false, blad: string }}
  */
 export function sprawdzImport(obj) {
   if (!obj || typeof obj !== 'object') return { ok: false, blad: 'Plik nie zawiera danych JSON.' };
@@ -86,7 +89,7 @@ export function sprawdzImport(obj) {
     }
     dane[t] = wiersze;
   }
-  return { ok: true, dane, meta: o.meta && typeof o.meta === 'object' ? o.meta : {} };
+  return { ok: true, dane, meta: o.meta && typeof o.meta === 'object' ? o.meta : {}, tabele: TABELE_EKSPORTU.filter((t) => Array.isArray(o.dane[t])) };
 }
 
 /** Pole CSV (separator „;”, przecinek dziesiętny — wygodne w polskim Excelu). @param {unknown} v */

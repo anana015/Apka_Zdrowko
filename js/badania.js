@@ -6,7 +6,7 @@
  */
 import * as db from './db.js';
 import { $, h, toast, bezPowtorzen, otworzDialog, pokazBlad, dwaDotkniecia } from './utils.js';
-import { ymd, formatKrotki, formatPelny, liczbaPL, parsujLiczbe, pozaZakresem, walidujWynik } from './obliczenia.js';
+import { ymd, formatKrotki, formatPelny, liczbaPL, parsujLiczbe, walidujWynik, rozdzielZnak, wartoscWyniku, pozaZakresemWyniku } from './obliczenia.js';
 import { wykresBadania } from './wykresy.js';
 import { initDokumenty, renderDokumenty, listaDokumentow, nazwaDokumentu, otworzDokument, wyslijPlik, moznaWyslac } from './dokumenty.js';
 import { odczytajTekst } from './odczyt.js';
@@ -100,26 +100,49 @@ export async function render() {
   lista.replaceChildren(...nazwy.map((n) => {
     const ost = wyniki.filter((w) => w.test_name === n).sort((a, b) => (a.taken_on < b.taken_on ? 1 : -1));
     const w = ost[0];
-    const poza = pozaZakresem(w.value, w.ref_low, w.ref_high);
+    const poza = pozaZakresemWyniku(w);
     return h('li', {},
       h('div', { class: 'lista__tresc' },
         h('p', { class: 'lista__tytul' }, n, ' ', poza === 'ponizej' || poza === 'powyzej' ? h('span', { class: 'znacznik znacznik--poza', text: OPIS_POZA[poza] }) : null),
-        h('p', { class: 'lista__opis', text: `Ostatnio ${liczbaPL(w.value, 3)} ${w.unit ?? ''}, ${formatPelny(w.taken_on)}. Wyników: ${ost.length}.` })),
+        h('p', { class: 'lista__opis', text: `Ostatnio ${wartoscWyniku(w)} ${w.unit ?? ''}, ${formatPelny(w.taken_on)}. Wyników: ${ost.length}.` })),
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Pokaż', 'aria-label': `Pokaż wyniki: ${n}`, on: { click: () => { filtr = n; render(); } } }));
   }));
 }
 
 /** @param {any} w @param {boolean} edycja */
 function wierszWyniku(w, edycja) {
-  const poza = pozaZakresem(w.value, w.ref_low, w.ref_high);
+  const poza = pozaZakresemWyniku(w);
   const zakres = w.ref_low != null || w.ref_high != null ? `zakres lab. ${liczbaPL(w.ref_low, 3)}–${liczbaPL(w.ref_high, 3)}` : 'bez zakresu';
   return h('li', {},
     h('div', { class: 'lista__tresc' },
-      h('p', { class: 'lista__tytul' }, `${liczbaPL(w.value, 3)} ${w.unit ?? ''}`, ' ',
+      h('p', { class: 'lista__tytul' }, `${wartoscWyniku(w)} ${w.unit ?? ''}`, ' ',
         poza === 'ponizej' || poza === 'powyzej' ? h('span', { class: 'znacznik znacznik--poza', text: OPIS_POZA[poza] }) : null),
       h('p', { class: 'lista__opis', text: [formatPelny(w.taken_on), zakres, w.lab_name].filter(Boolean).join(', ') })),
     w.document_id ? h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Dokument', 'aria-label': `Otwórz dokument wyniku z ${formatKrotki(w.taken_on)}`, on: { click: () => otworzDokument(w.document_id) } }) : null,
     edycja ? h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', 'aria-label': `Edytuj wynik z ${formatKrotki(w.taken_on)}`, on: { click: () => otworzBadanie(w.id) } }) : null);
+}
+
+/**
+ * Przycisk „=/</>” przy polu wyniku: klawiatura liczbowa w telefonie nie ma znaków < i >.
+ * @param {HTMLElement} poleWyniku
+ */
+function znakWyniku(poleWyniku) {
+  const input = /** @type {HTMLInputElement} */ (poleWyniku.querySelector('input'));
+  const kolejnosc = ['', '<', '>'];
+  const przycisk = h('button', { type: 'button', class: 'znak-wyniku', 'aria-label': 'Znak wyniku: dokładny, mniejszy niż, większy niż' });
+  const odswiez = () => { przycisk.textContent = rozdzielZnak(input.value).znak ?? '='; };
+  przycisk.addEventListener('click', () => {
+    const { znak } = rozdzielZnak(input.value);
+    const bez = input.value.replace(/^\s*(<=|>=|≤|≥|<|>)\s*/, '');
+    const nastepny = kolejnosc[(kolejnosc.indexOf(znak === '≤' ? '<' : znak === '≥' ? '>' : znak ?? '') + 1) % kolejnosc.length];
+    input.value = `${nastepny}${bez}`;
+    odswiez();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  input.addEventListener('input', odswiez);
+  odswiez();
+  poleWyniku.querySelector('label')?.after(h('div', { class: 'znak-wyniku__wiersz' }, przycisk, input));
+  return poleWyniku;
 }
 
 /** @param {string} id */
@@ -142,7 +165,7 @@ async function dodajWiersz(p) {
     h('label', { for: id(n), text: etykieta }), h('input', { id: id(n), 'data-pole': n, ...attr }));
   const wiersz = h('div', { class: 'wiersz-badania', 'data-wiersz': String(nr) },
     poleW('nazwa', 'Badanie', { type: 'text', value: p.nazwa, maxlength: 80, list: 'lista-badan', autocomplete: 'off' }, 'wiersz-badania__nazwa'),
-    poleW('wartosc', 'Wynik', { type: 'text', inputmode: 'decimal', value: p.wartosc ?? '', autocomplete: 'off' }),
+    znakWyniku(poleW('wartosc', 'Wynik', { type: 'text', inputmode: 'decimal', value: p.wartosc ?? '', autocomplete: 'off', placeholder: 'np. 5,2 albo <0,1' })),
     poleW('jednostka', 'Jednostka', { type: 'text', value: p.jednostka ?? poprz?.unit ?? '', maxlength: 20 }),
     poleW('dol', 'Zakres od', { type: 'text', inputmode: 'decimal', value: p.dol ?? '', placeholder: poprz?.ref_low != null ? `poprz. ${liczbaPL(poprz.ref_low, 3)}` : '' }),
     poleW('gora', 'Zakres do', { type: 'text', inputmode: 'decimal', value: p.gora ?? '', placeholder: poprz?.ref_high != null ? `poprz. ${liczbaPL(poprz.ref_high, 3)}` : '' }),
@@ -180,7 +203,7 @@ export async function otworzBadanie(id, odczyt = null) {
   await wypelnijDokumenty(w?.document_id ?? null);
   $('#bad-wiersze').replaceChildren();
   if (w) {
-    await dodajWiersz({ nazwa: w.test_name, jednostka: w.unit ?? '', wartosc: liczbaPL(w.value, 6), dol: w.ref_low != null ? liczbaPL(w.ref_low, 6) : '', gora: w.ref_high != null ? liczbaPL(w.ref_high, 6) : '' });
+    await dodajWiersz({ nazwa: w.test_name, jednostka: w.unit ?? '', wartosc: `${w.comparator ?? ''}${liczbaPL(w.value, 6)}`, dol: w.ref_low != null ? liczbaPL(w.ref_low, 6) : '', gora: w.ref_high != null ? liczbaPL(w.ref_high, 6) : '' });
   } else if (odczyt) {
     for (const r of odczyt.wynik.wyniki) {
       const uwagi = [
@@ -310,7 +333,7 @@ async function sprawdz() {
     const r = {
       ...(edytowany ?? {}),
       taken_on: data, lab_name: lab, document_id: dokument,
-      test_name: v('nazwa'), value: parsujLiczbe(v('wartosc')), unit: v('jednostka') || null,
+      test_name: v('nazwa'), value: rozdzielZnak(v('wartosc')).wartosc, comparator: rozdzielZnak(v('wartosc')).znak, unit: v('jednostka') || null,
       ref_low: parsujLiczbe(v('dol')), ref_high: parsujLiczbe(v('gora')),
     };
     if (v('wartosc') && r.value == null) bledy.push(`${r.test_name || 'Badanie'}: „${v('wartosc')}” nie jest liczbą.`);
@@ -330,9 +353,9 @@ async function sprawdz() {
   podglad.replaceChildren(
     h('p', { class: 'lista__tytul', text: `Sprawdź przed zapisem (${formatPelny(data)}${lab ? `, ${lab}` : ''}):` }),
     h('ul', {}, rekordy.map((r) => {
-      const poza = pozaZakresem(r.value, r.ref_low, r.ref_high);
+      const poza = pozaZakresemWyniku(r);
       const zakres = r.ref_low != null || r.ref_high != null ? ` (zakres laboratorium ${liczbaPL(r.ref_low, 3)}–${liczbaPL(r.ref_high, 3)})` : ' (bez zakresu)';
-      return h('li', { text: `${r.test_name}: ${liczbaPL(r.value, 3)} ${r.unit ?? ''}${zakres}${poza === 'ponizej' || poza === 'powyzej' ? `, ${OPIS_POZA[poza]}` : ''}` });
+      return h('li', { text: `${r.test_name}: ${wartoscWyniku(r)} ${r.unit ?? ''}${zakres}${poza === 'ponizej' || poza === 'powyzej' ? `, ${OPIS_POZA[poza]}` : ''}` });
     })),
     ...(ostrzezenia.length ? [h('ul', {}, ostrzezenia.map((o) => h('li', { class: 'ostrzezenie', text: o })))] : []),
     dokument ? h('p', { class: 'drobny', text: `Dokument: ${/** @type {HTMLSelectElement} */ ($('#bad-dokument')).selectedOptions[0]?.text ?? 'przypięty'}` }) : null,

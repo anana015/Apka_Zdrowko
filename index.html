@@ -114,6 +114,11 @@
         <div id="dzis-nawyki"></div>
       </section>
 
+      <section class="sekcja sekcja--inspiracja" aria-labelledby="dzis-inspiracja-tytul" hidden>
+        <h2 id="dzis-inspiracja-tytul" class="sr-only">Inspiracja dnia</h2>
+        <div id="dzis-inspiracja"></div>
+      </section>
+
       <section class="sekcja sekcja--zadania-dnia" aria-labelledby="dzis-zadania-tytul">
         <div class="sekcja__naglowek">
           <h2 id="dzis-zadania-tytul">Zadania <span class="licznik-dawek" id="dzis-zadania-postep"></span></h2>
@@ -129,6 +134,7 @@
           <h2 id="dzis-leki-tytul">Leki i suplementy <span class="licznik-dawek" id="dzis-leki-postep"></span></h2>
           <button type="button" class="btn btn-drugorzedny btn-maly" id="dzis-dorazny">Dodaj doraźny</button>
         </div>
+        <div id="dzis-pomoglo"></div>
         <div id="dzis-leki"></div>
       </section>
 
@@ -156,6 +162,7 @@
             </div>
             <output class="wynik-snu" id="wpis-sen-wynik" for="wpis-zasniecie wpis-pobudka" aria-live="polite"></output>
           </div>
+          <button type="button" class="btn btn-drugorzedny btn-maly sen-wczoraj" id="wpis-sen-jak-wczoraj" hidden></button>
           <div class="sen-zdrowie" id="sen-zdrowie" hidden>
             <button type="button" class="btn btn-drugorzedny" id="sen-pobierz">Pobierz sen ze Zdrowia</button>
             <button type="button" class="btn btn-glowny" id="sen-wklej" hidden>Wklej sen</button>
@@ -299,6 +306,20 @@
       </section>
     </section>
 
+    <section class="ekran" id="ekran-tablica" data-ekran="tablica" aria-labelledby="tablica-tytul" hidden>
+      <div class="sekcja__naglowek">
+        <h1 id="tablica-tytul" class="tytul-roku" tabindex="-1">Twoja <em>tablica marzeń</em></h1>
+        <button type="button" class="btn btn-drugorzedny btn-maly" id="tab-pokaz">▶ Pokaz</button>
+      </div>
+      <div class="przyciski">
+        <button type="button" class="btn btn-glowny btn-maly" id="tab-zdjecie">+ Zdjęcie</button>
+        <button type="button" class="btn btn-drugorzedny btn-maly" id="tab-cytat">+ Cytat</button>
+        <button type="button" class="btn btn-drugorzedny btn-maly" id="tab-slowo">+ Słowo na rok</button>
+      </div>
+      <div id="tab-filtry"></div>
+      <div id="tab-siatka"></div>
+    </section>
+
     <section class="ekran" id="ekran-ksiazki" data-ekran="ksiazki" aria-labelledby="ks-tytul" hidden>
       <div class="sekcja__naglowek">
         <h1 id="ks-tytul" class="tytul-roku" tabindex="-1">Twoja <em>półka</em></h1>
@@ -373,6 +394,7 @@
       <section class="sekcja" aria-labelledby="podsumowanie-tytul">
         <h2 id="podsumowanie-tytul">Podsumowanie</h2>
         <dl class="liczby" id="podsumowanie"></dl>
+        <div id="miesiace"></div>
       </section>
 
       <section class="sekcja" aria-labelledby="wykres-sen-tytul">
@@ -397,10 +419,16 @@
       <section class="sekcja" aria-labelledby="raport-tytul">
         <h2 id="raport-tytul">Raport dla lekarza</h2>
         <p class="drobny">Tabela i wykresy z wybranego okresu, bez interpretacji. Wydrukuj albo zapisz jako PDF w oknie drukowania.</p>
+        <div class="przyciski" role="group" aria-label="Szybki wybór okresu">
+          <button type="button" class="btn btn-drugorzedny btn-maly" data-raport-mies="1">1 miesiąc</button>
+          <button type="button" class="btn btn-drugorzedny btn-maly" data-raport-mies="3">3 miesiące</button>
+          <button type="button" class="btn btn-drugorzedny btn-maly" data-raport-mies="6">6 miesięcy</button>
+        </div>
         <div class="pola-2">
           <div class="pole"><label for="raport-od">Od</label><input type="date" id="raport-od"></div>
           <div class="pole"><label for="raport-do">Do</label><input type="date" id="raport-do"></div>
         </div>
+        <label class="opcja opcja--mala"><input type="checkbox" id="raport-notatki"> <span>Dołącz notatki z wpisów dziennych i dolegliwości</span></label>
         <button type="button" class="btn btn-drugorzedny" id="raport-drukuj">
           <svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-druk"/></svg>
           Drukuj raport
@@ -424,6 +452,7 @@
           <h2 id="rejestr-tytul">Rejestr przyjęć (30 dni)</h2>
           <button type="button" class="btn btn-drugorzedny btn-maly" id="leki-dorazny">Dodaj doraźny</button>
         </div>
+        <div id="leki-skutecznosc" class="skutecznosc-wrap"></div>
         <div id="leki-rejestr"></div>
       </section>
     </section>
@@ -560,7 +589,12 @@
 
       <section class="sekcja" aria-labelledby="przypomnienia-tytul">
         <h2 id="przypomnienia-tytul">Przypomnienia</h2>
-        <p class="pusty">Wieczorne przypomnienie o wpisie, o lekach i o kontroli badań pojawi się w etapie 5. Na iPhonie powiadomienia wymagają dodania aplikacji do ekranu głównego.</p>
+        <p class="drobny">Codzienne przypomnienie o wpisie dodasz do kalendarza w telefonie (iPhone, Google, Outlook). Kalendarz wyśle powiadomienie o wybranej godzinie, nawet gdy aplikacja jest zamknięta.</p>
+        <div class="przyp-wiersz">
+          <div class="pole"><label for="przyp-godzina">Godzina</label><input type="time" id="przyp-godzina" value="21:00"></div>
+          <button type="button" class="btn btn-drugorzedny" id="przyp-pobierz">Dodaj do kalendarza (.ics)</button>
+        </div>
+        <p class="drobny" id="przyp-stan" role="status"></p>
       </section>
 
       <section class="sekcja" aria-labelledby="konto-tytul">
@@ -580,6 +614,7 @@
             Pobierz tabele (CSV)
           </button>
         </div>
+        <p id="ostatnia-kopia" class="drobny" role="status"></p>
         <div class="pole">
           <label for="import-plik">Wczytaj kopię z pliku JSON</label>
           <input type="file" id="import-plik" accept="application/json,.json">
