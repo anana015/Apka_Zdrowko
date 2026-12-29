@@ -5,7 +5,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
+import { $, h, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
 import { XP } from './postepy.js';
 import { pasek } from './nawyki.js';
 import { konfetti, dymekXP, bezRuchu } from './animacje.js';
@@ -13,6 +13,7 @@ import { okno, zamknijOkno, pole } from './okno.js';
 import { otworzCel } from './rok.js';
 import { OKLADKI, NAZWY_KOLOROW, kolor, barwy, okladka, hashuj, otworzKsiege, ustawStrone } from './ksiega.js';
 import { przygotujZdjecie, adresZdjecia } from './tablica.js';
+import { zmienStan, zdarzenia, historia } from './czytanie.js';
 import { kolorZdjecia, wyslijOkladke, usunOkladke, daneZLinku, linkLubimy, okladkaZDanych } from './lubimyczytac.js';
 
 export const tytul = 'Książki';
@@ -74,13 +75,26 @@ export async function render() {
       h('button', { type: 'button', class: 'ksiazka-wiersz__opis', 'aria-label': `Otwórz: ${k.title}`, on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.currentTarget).previousElementSibling)) } },
         h('span', { class: 'ksiazka-wiersz__tytul', text: k.title }), k.author ? h('span', { class: 'drobny', text: k.author }) : null),
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Zaczynam', on: { click: bezPowtorzen(async () => {
-        await db.zapisz('books', { ...k, status: 'reading', started_on: k.started_on ?? ymd(), pages_read: k.pages_read ?? 0 });
+        await db.zapisz('books', { ...k, ...zmienStan(k, 'reading'), pages_read: k.pages_read ?? 0 });
         toast(`Miłego czytania: „${k.title}”`);
       }) } }))))]
     : [h('p', { class: 'drobny', text: 'Lista pusta. Zapisuj tu książki, które ktoś Ci polecił.' })]));
 
-  $('#ks-odlozone').replaceChildren(odlozone.length ? h('details', { class: 'rozwijane' }, h('summary', { text: `Odłożone (${odlozone.length})` }),
-    h('ul', { class: 'punkty' }, odlozone.map((k) => h('li', {}, h('button', { type: 'button', class: 'link', text: k.title, on: { click: () => otworzKsiazke(k) } }))))) : '');
+  // Odłożone (0.20.0): lista jak „Chcę przeczytać”, zwinięta; przy każdej historia i „Wznów czytanie”.
+  const przerwana = (/** @type {any} */ k) => historia(k).at(-1)?.do ?? '';
+  odlozone.sort((a, b) => przerwana(b).localeCompare(przerwana(a)));
+  $('#ks-odlozone').replaceChildren(odlozone.length ? h('details', { class: 'rozwijane rozwin odlozone' },
+    h('summary', {}, h('span', { text: `⏸ Odłożone (${odlozone.length})` }), h('span', { class: 'drobny', text: 'zaczęte, ale przerwane' })),
+    h('ul', { class: 'lista-ksiazek' }, odlozone.map((k) => h('li', { class: 'ksiazka-wiersz' },
+      okladka(k, 'okladka okladka--mala'),
+      h('button', { type: 'button', class: 'ksiazka-wiersz__opis', 'aria-label': `Otwórz: ${k.title}`, on: { click: (/** @type {Event} */ e) => otworz(k, /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.currentTarget).previousElementSibling)) } },
+        h('span', { class: 'ksiazka-wiersz__tytul', text: k.title }), k.author ? h('span', { class: 'drobny', text: k.author }) : null,
+        Number(k.pages_read) ? h('span', { class: 'drobny', text: `Strona ${k.pages_read}${k.pages_total ? ` z ${k.pages_total}` : ''}` }) : null,
+        h('span', { class: 'ksiazka-wiersz__historia' }, ...zdarzenia(k).map((z) => h('span', { class: `historia-czytania__${z.rodzaj}` }, h('strong', { text: z.co }), ` ${z.kiedy}`)))),
+      h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: '▶ Wznów czytanie', on: { click: bezPowtorzen(async () => {
+        await db.zapisz('books', { ...k, ...zmienStan(k, 'reading') });
+        toast(`Wracasz do „${k.title}”. Miłego czytania!`);
+      }) } }))))) : '');
 }
 
 /** @param {number} n */
@@ -104,15 +118,15 @@ function otworz(k, zrodlo) {
 
 /**
  * Biblioteka: rzędy na deskach, grzbiety różnej wysokości i grubości, co któraś ulubiona książka okładką do przodu,
- * pochylona książka na końcu rzędu, roślinka i podpórka. Puste miejsca (do celu) jako kontury.
+ * pochylona książka na końcu rzędu i podpórka. Puste miejsca (do celu) jako kontury. Rośliny rozstawia
+ * `rozstawRosliny` po ułożeniu rzędów: na każdej półce z książkami inna (0.20.0).
  * @param {any[]} ksiazki @param {number} puste
  */
 function biblioteka(ksiazki, puste) {
   /** @type {HTMLElement[]} */ const elementy = [];
-  ksiazki.forEach((k, i) => {
+  ksiazki.forEach((k) => {
     const frontem = k.status === 'done' && (k.rating === 5 ? hashuj(k.id) % 2 === 0 : hashuj(k.id) % 7 === 0);
     elementy.push(frontem ? okladkaNaPolce(k) : grzbiet(k));
-    if (i === 3 || (i > 3 && (i - 3) % 9 === 0)) elementy.push(ozdoba(i));
   });
   for (let i = 0; i < puste; i++) elementy.push(h('span', { class: 'grzbiet grzbiet--miejsce', 'aria-hidden': 'true' }));
   if (ksiazki.length) {
@@ -121,32 +135,82 @@ function biblioteka(ksiazki, puste) {
     ost?.classList.add('grzbiet--pochylony');
     elementy.push(h('span', { class: 'podporka', 'aria-hidden': 'true' }));
   }
-  if (ksiazki.length < 4) elementy.push(ozdoba(0));
   const ruch = !bezRuchu();
   elementy.forEach((e, i) => { if (ruch) e.style.animationDelay = `${Math.min(i, 20) * 40}ms`; });
-  return h('div', { class: 'biblioteka' }, h('div', { class: 'polka', role: 'list', 'aria-label': `Książki w ${rok}` }, ...elementy));
+  const polka = h('div', { class: 'polka', role: 'list', 'aria-label': `Książki w ${rok}` }, ...elementy);
+  {
+    let szerokosc = 0;
+    // Rzędy zależą od szerokości ekranu, więc rośliny rozstawiamy po ułożeniu i po każdej zmianie szerokości.
+    new ResizeObserver(([w]) => {
+      const nowa = Math.round(w.contentRect.width);
+      if (!nowa || nowa === szerokosc) return;
+      szerokosc = nowa;
+      rozstawRosliny(polka);
+    }).observe(polka);
+  }
+  return h('div', { class: 'biblioteka' }, polka);
 }
 
-/** Ozdoba półki: roślinka w doniczce albo stosik / świeczka. @param {number} i */
-function ozdoba(i) {
-  const rodzaj = ['roslina', 'kaktus', 'swieca'][i % 3];
-  if (rodzaj === 'roslina') {
-    // Roślinka w doniczce rysowana w SVG: liście wyrastają z jednego miejsca i lekko się kołyszą (0.19.0).
-    const lisc = (/** @type {string} */ d, /** @type {string} */ klasa) => s('path', { d, class: `roslina-polka__lisc ${klasa}` });
-    return h('span', { class: 'ozdoba ozdoba--roslina', 'aria-hidden': 'true' },
-      s('svg', { viewBox: '0 0 56 96', class: 'roslina-polka' },
-        s('g', { class: 'roslina-polka__liscie' },
-          lisc('M28 62 C 14 54 4 40 6 22 C 18 30 26 44 28 62 Z', 'roslina-polka__lisc--1'),
-          lisc('M28 62 C 42 54 52 40 50 22 C 38 30 30 44 28 62 Z', 'roslina-polka__lisc--2'),
-          lisc('M28 62 C 20 46 20 22 28 6 C 36 22 36 46 28 62 Z', 'roslina-polka__lisc--3'),
-          lisc('M28 62 C 18 58 10 52 4 44 C 14 42 22 50 28 62 Z', 'roslina-polka__lisc--4'),
-          lisc('M28 62 C 38 58 46 52 52 44 C 42 42 34 50 28 62 Z', 'roslina-polka__lisc--4'),
-          s('path', { d: 'M28 62 C 27 48 28 30 28 14', class: 'roslina-polka__zylka' })),
-        s('path', { d: 'M11 66 H45 L41 94 H15 Z', class: 'roslina-polka__doniczka' }),
-        s('rect', { x: 8, y: 60, width: 40, height: 8, rx: 2.5, class: 'roslina-polka__rant' }),
-        s('ellipse', { cx: 28, cy: 61, rx: 17, ry: 2.5, class: 'roslina-polka__ziemia' })));
+/** Rośliny na kolejnych półkach: każda inna. */
+const ROSLINY = ['roslina', 'saguaro', 'lawenda', 'pnacze', 'storczyk', 'sukulent'];
+
+/**
+ * Jedna roślina na każdej półce (rzędzie): na pierwszej zawsze, na kolejnych, gdy stoją na nich co najmniej 3 książki.
+ * Rzędy liczy po dolnej krawędzi elementów (książki stoją do dołu), po każdym wstawieniu mierzy od nowa.
+ * @param {HTMLElement} polka
+ */
+function rozstawRosliny(polka) {
+  polka.querySelectorAll(':scope > .ozdoba').forEach((e) => e.remove());
+  for (const e of /** @type {HTMLElement[]} */ ([...polka.children])) e.style.marginTop = '';
+  const ksiazki = () => /** @type {HTMLElement[]} */ ([...polka.children]).filter((e) => !e.matches('.ozdoba, .podporka, .grzbiet--miejsce'));
+  if (!polka.children.length) {
+    // Pusta półka (rok bez książek): sama roślinka, stojąca na desce.
+    polka.append(h('span', { class: 'ozdoba ozdoba--roslina ozdoba--roslina-sama', 'aria-hidden': 'true' }));
   }
-  return h('span', { class: `ozdoba ozdoba--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'ozdoba__a' }), h('span', { class: 'ozdoba__b' }), h('span', { class: 'ozdoba__c' }));
+  for (let r = 0; r < 30 && ksiazki().length; r++) {
+    /** @type {HTMLElement[][]} */ const rzedy = [];
+    let dol = -Infinity;
+    for (const e of ksiazki()) {
+      const d = e.offsetTop + e.offsetHeight;
+      if (Math.abs(d - dol) > 40) { rzedy.push([]); dol = d; }
+      rzedy[rzedy.length - 1].push(e);
+    }
+    const rzad = rzedy[r];
+    if (!rzad || (r > 0 && rzad.length < 3)) break;
+    const roslina = h('span', { class: `ozdoba ozdoba--roslina ozdoba--${ROSLINY[r % ROSLINY.length]}`, 'aria-hidden': 'true' });
+    roslina.style.animationDelay = bezRuchu() ? '' : `${Math.min(r * 4 + 4, 20) * 40}ms`;
+    const dolRzedu = rzad[0].offsetTop + rzad[0].offsetHeight;
+    // Najpierw po 3.–6. książce; jeśli roślina nie mieści się w tym rzędzie (spadłaby na następną półkę), przesuwamy ją wcześniej.
+    for (let i = Math.min(rzad.length - 1, 2 + ((r * 3) % 4)); i >= -1; i--) {
+      if (i >= 0) rzad[i].after(roslina); else rzad[0].before(roslina);
+      if (Math.abs(roslina.offsetTop + roslina.offsetHeight - dolRzedu) <= 40) break;
+    }
+  }
+  wyrownajDoDesek(polka);
+}
+
+/**
+ * Deski są narysowane co `--rzad` (tło półki), a rząd ma wysokość najwyższej rzeczy na nim. Niższy rząd „unosiłby”
+ * kolejne nad deskami, więc pierwszy element każdego rzędu dostaje margines od góry: każdy rząd ma dokładnie
+ * wysokość jednej półki i wszystko stoi na swojej desce (0.21.0).
+ * @param {HTMLElement} polka
+ */
+function wyrownajDoDesek(polka) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rzad = parseFloat(getComputedStyle(polka).getPropertyValue('--rzad')) * rem;
+  if (!rzad) return;
+  /** @type {HTMLElement[][]} */ const rzedy = [];
+  let dol = -Infinity;
+  for (const e of /** @type {HTMLElement[]} */ ([...polka.children])) {
+    const d = e.offsetTop + e.offsetHeight;
+    if (Math.abs(d - dol) > 40) { rzedy.push([]); dol = d; }
+    rzedy[rzedy.length - 1].push(e);
+  }
+  const wysokosc = (/** @type {HTMLElement} */ e) => e.offsetHeight + parseFloat(getComputedStyle(e).marginBottom || '0');
+  for (const r of rzedy) {
+    const max = Math.max(...r.map(wysokosc));
+    if (max < rzad) r[0].style.marginTop = `${(rzad - wysokosc(r[0])).toFixed(1)}px`;
+  }
 }
 
 /** Grzbiet: wysokość z długości tytułu i stron, grubość ze stron; pasy i tytuł; zakładka przy czytanej. @param {any} k */
@@ -249,7 +313,7 @@ async function skonczona(k, miejsce, strona) {
     nowoOdlozona = k.id;
     rok = Number(ymd().slice(0, 4));
     await db.zapisz('books', {
-      ...k, status: 'done', finished_on: ymd(), pages_read: k.pages_total ?? strona ?? k.pages_read ?? null,
+      ...k, ...zmienStan(k, 'done'), finished_on: ymd(), pages_read: k.pages_total ?? strona ?? k.pages_read ?? null,
       rating: radio.wartosc() ?? k.rating ?? null, note: notatka ? [k.note, notatka].filter(Boolean).join('\n') : k.note ?? null,
     });
     zamknijOkno();
@@ -400,8 +464,12 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
     const st = stanWartosc();
     const nowoSkonczona = st === 'done' && k?.status !== 'done';
     const wybranyKolor = /** @type {HTMLInputElement|null} */ (document.querySelector(`input[name="${nazwaKoloru}"]:checked`))?.value ?? null;
+    // Historia czytania: zmiana stanu dopisuje albo zamyka okres; daty z pól poprawiają pierwszy i ostatni okres.
+    const stan = zmienStan(k ?? {}, /** @type {'want'|'reading'|'done'|'dropped'} */ (st));
+    if (od.value && stan.history.length) stan.history[0].od = od.value;
+    if (st === 'done' && do_.value && stan.history.length) stan.history[stan.history.length - 1].do = do_.value;
     const zapisana = await db.zapisz('books', {
-      ...(k ?? {}), title: t, author: autor.value.trim() || null, status: st, format: format.value || null,
+      ...(k ?? {}), ...stan, title: t, author: autor.value.trim() || null, format: format.value || null,
       pages_total: razem, pages_read: st === 'done' && razem ? razem : st === 'want' ? (k?.pages_read ?? null) : na,
       started_on: od.value || (st === 'reading' || st === 'done' ? k?.started_on ?? ymd() : null),
       finished_on: st === 'done' ? (do_.value || k?.finished_on || ymd()) : null,

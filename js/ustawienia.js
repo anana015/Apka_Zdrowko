@@ -10,7 +10,9 @@ import { WERSJA_APLIKACJI, DOMYSLNE_TAGI } from './teksty.js';
 import { WERSJA_LISTY, ZWERYFIKOWANO } from './flagi.js';
 import { skonfigurowano, biezacyUzytkownik, wyloguj, LIMIT_NIEAKTYWNOSCI_MIN } from './auth.js';
 import { synchronizuj, usunDaneZSerwera } from './synchronizacja.js';
-import { ustawModulPlanu } from './tryb.js';
+import { ustawienia, zapiszTryb, zdarzeniaTrybu } from './tryb.js';
+import { formularzCoSledze, pytaniaNaStart } from './start.js';
+import { uruchomSamouczek } from './samouczek.js';
 import { stanKopii, wlaczKopie, wylaczKopie, zrobKopie, listaKopii, odczytajKopie, solKopii, MIN_HASLO, ILE_KOPII } from './kopie.js';
 
 export const tytul = 'Ustawienia';
@@ -43,12 +45,9 @@ export function init() {
     });
   }
 
-  $('#ust-plan').addEventListener('change', async () => {
-    const wlaczony = /** @type {HTMLInputElement} */ ($('#ust-plan')).checked;
-    await db.ustawMeta('modulPlanu', wlaczony);
-    ustawModulPlanu(wlaczony);
-    toast(wlaczony ? 'Cele i nawyki włączone.' : 'Cele i nawyki ukryte. Dane zostają, możesz je włączyć w każdej chwili.');
-  });
+  $('#ust-samouczek').addEventListener('click', () => uruchomSamouczek());
+  $('#ust-ankieta').addEventListener('click', () => pytaniaNaStart({ wymus: true }));
+  zdarzeniaTrybu.addEventListener('zmiana', () => { if (location.hash.startsWith('#ustawienia') && !$('#ust-dzialy').contains(document.activeElement)) renderCoSledze(); });
 
   $('#eksport-json').addEventListener('click', eksportujJSON);
   $('#eksport-csv').addEventListener('click', eksportujCSV);
@@ -104,8 +103,18 @@ function renderKonto() {
   );
 }
 
+/** „Co śledzę”: zmiana zapisuje się od razu i trafia na konto przy synchronizacji. */
+function renderCoSledze() {
+  const form = formularzCoSledze(ustawienia(), async (stan) => {
+    if (form.sprawdz()) return;
+    await zapiszTryb(stan);
+    toast('Zapisano. Widok aplikacji jest już dopasowany.');
+  });
+  $('#ust-dzialy').replaceChildren(form.el);
+}
+
 export async function render() {
-  /** @type {HTMLInputElement} */ ($('#ust-plan')).checked = (await db.meta('modulPlanu', true)) !== false;
+  renderCoSledze();
   renderKonto();
   const profil = (await db.meta('profil', {})) ?? {};
   /** @type {HTMLInputElement} */ ($('#profil-imie')).value = profil.display_name ?? '';

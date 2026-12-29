@@ -1634,3 +1634,112 @@ body.bez-przewijania { overflow: hidden; }
 .kroki__akcja { white-space: nowrap; }
 @media (max-width: 420px) { .kroki__krok { grid-template-columns: 1.5rem 1fr; } .kroki__akcja { grid-column: 2; justify-self: start; } }
 @media (prefers-reduced-motion: no-preference) { .kroki__krok { animation: wjazd-chipa 0.3s ease-out both; } .kroki__krok:nth-child(2) { animation-delay: 60ms; } .kroki__krok:nth-child(3) { animation-delay: 120ms; } }
+
+/* ---------- 0.20.0: inne rośliny na kolejnych półkach (obrazki SVG, działają też w Safari na iPhonie) ---------- */
+.ozdoba--roslina.ozdoba--saguaro { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cpath d='M14 72H42L39 96H17Z' fill='%23EBD9C2'/%3E%3Cpath d='M14 72H20L19 96H17Z' fill='%23DCC6AA'/%3E%3Crect x='12' y='67' width='32' height='7' rx='2.5' fill='%23F4E6D3'/%3E%3Crect x='21' y='16' width='14' height='54' rx='7' fill='%234F9A62'/%3E%3Crect x='8' y='30' width='9' height='24' rx='4.5' fill='%235FAE72'/%3E%3Crect x='8' y='46' width='17' height='8' rx='4' fill='%235FAE72'/%3E%3Crect x='39' y='24' width='9' height='22' rx='4.5' fill='%235FAE72'/%3E%3Crect x='31' y='38' width='17' height='8' rx='4' fill='%235FAE72'/%3E%3Cpath d='M28 20V66M24.5 22V66M31.5 22V66' stroke='%233F8452' stroke-width='1' fill='none' opacity='.6'/%3E%3Ccircle cx='28' cy='15' r='4' fill='%23F29BB5'/%3E%3Ccircle cx='28' cy='15' r='1.6' fill='%23FFE27A'/%3E%3C/svg%3E"); }
+.ozdoba--roslina.ozdoba--lawenda { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cpath d='M28 66Q19.0 49.0 10 32' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='10' cy='20' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='10' cy='23' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='10' cy='26' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='10' cy='29' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='10' cy='32' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q22.0 46.0 16 26' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='16' cy='14' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='16' cy='17' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='16' cy='20' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='16' cy='23' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='16' cy='26' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q25.0 44.0 22 22' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='22' cy='10' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='22' cy='13' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='22' cy='16' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='22' cy='19' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='22' cy='22' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q28.0 43.0 28 20' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='28' cy='8' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='28' cy='11' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='28' cy='14' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='28' cy='17' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='28' cy='20' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q31.0 44.0 34 22' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='34' cy='10' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='34' cy='13' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='34' cy='16' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='34' cy='19' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='34' cy='22' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q34.0 46.0 40 26' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='40' cy='14' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='40' cy='17' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='40' cy='20' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='40' cy='23' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='40' cy='26' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M28 66Q37.0 49.0 46 32' stroke='%236E9A62' stroke-width='1.6' fill='none'/%3E%3Cellipse cx='46' cy='20' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='46' cy='23' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='46' cy='26' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cellipse cx='46' cy='29' rx='2.3' ry='2' fill='%238C6BC8'/%3E%3Cellipse cx='46' cy='32' rx='2.3' ry='2' fill='%23A78BDA'/%3E%3Cpath d='M12 70H44L40 96H16Z' fill='%23B9A4D6'/%3E%3Crect x='10' y='65' width='36' height='7' rx='2.5' fill='%23CDBCE6'/%3E%3C/svg%3E"); }
+.ozdoba--roslina.ozdoba--pnacze { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cpath d='M16 66C6 70 4 80 6 94' stroke='%234C8A55' stroke-width='1.3' fill='none'/%3E%3Cpath d='M40 66C50 70 53 80 50 94' stroke='%234C8A55' stroke-width='1.3' fill='none'/%3E%3Cellipse cx='7' cy='72' rx='4.6' ry='3.2' transform='rotate(-60 7 72)' fill='%239BCB6A'/%3E%3Cellipse cx='5' cy='81' rx='4.6' ry='3.2' transform='rotate(-80 5 81)' fill='%236DB77E'/%3E%3Cellipse cx='6' cy='90' rx='4.6' ry='3.2' transform='rotate(-100 6 90)' fill='%239BCB6A'/%3E%3Cellipse cx='49' cy='72' rx='4.6' ry='3.2' transform='rotate(60 49 72)' fill='%239BCB6A'/%3E%3Cellipse cx='52' cy='81' rx='4.6' ry='3.2' transform='rotate(80 52 81)' fill='%236DB77E'/%3E%3Cellipse cx='51' cy='90' rx='4.6' ry='3.2' transform='rotate(100 51 90)' fill='%239BCB6A'/%3E%3Cpath d='M14 72H42L39 96H17Z' fill='%23F1ECE4'/%3E%3Cpath d='M14 72H20L19 96H17Z' fill='%23E2DBD0'/%3E%3Crect x='12' y='67' width='32' height='7' rx='2.5' fill='%23FBF8F3'/%3E%3Cellipse cx='18' cy='60' rx='6' ry='4' transform='rotate(-30 18 60)' fill='%235FA86E'/%3E%3Cellipse cx='26' cy='56' rx='6' ry='4' transform='rotate(-10 26 56)' fill='%238CC46A'/%3E%3Cellipse cx='34' cy='58' rx='6' ry='4' transform='rotate(20 34 58)' fill='%235FA86E'/%3E%3Cellipse cx='40' cy='62' rx='6' ry='4' transform='rotate(40 40 62)' fill='%238CC46A'/%3E%3Cellipse cx='14' cy='64' rx='6' ry='4' transform='rotate(-50 14 64)' fill='%238CC46A'/%3E%3Cellipse cx='22' cy='52' rx='6' ry='4' transform='rotate(-20 22 52)' fill='%235FA86E'/%3E%3Cellipse cx='31' cy='50' rx='6' ry='4' transform='rotate(10 31 50)' fill='%236DB77E'/%3E%3Cellipse cx='28' cy='62' rx='6' ry='4' transform='rotate(0 28 62)' fill='%234F9A62'/%3E%3C/svg%3E"); }
+.ozdoba--roslina.ozdoba--storczyk { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Cpath d='M28 70C26 50 26 30 32 16C36 10 44 12 47 20' stroke='%235E7D4F' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='33.0' cy='11.6' r='3.0' fill='%23F7D3E6'/%3E%3Ccircle cx='36.2' cy='13.9' r='3.0' fill='%23F7D3E6'/%3E%3Ccircle cx='35.0' cy='17.8' r='3.0' fill='%23F7D3E6'/%3E%3Ccircle cx='31.0' cy='17.8' r='3.0' fill='%23F7D3E6'/%3E%3Ccircle cx='29.8' cy='13.9' r='3.0' fill='%23F7D3E6'/%3E%3Ccircle cx='33' cy='15' r='1.8' fill='%23C2185B'/%3E%3Ccircle cx='41.0' cy='9.8' r='2.8' fill='%23F7D3E6'/%3E%3Ccircle cx='44.1' cy='12.0' r='2.8' fill='%23F7D3E6'/%3E%3Ccircle cx='42.9' cy='15.6' r='2.8' fill='%23F7D3E6'/%3E%3Ccircle cx='39.1' cy='15.6' r='2.8' fill='%23F7D3E6'/%3E%3Ccircle cx='37.9' cy='12.0' r='2.8' fill='%23F7D3E6'/%3E%3Ccircle cx='41' cy='13' r='1.7' fill='%23C2185B'/%3E%3Ccircle cx='47.0' cy='17.9' r='2.7' fill='%23F7D3E6'/%3E%3Ccircle cx='49.9' cy='20.1' r='2.7' fill='%23F7D3E6'/%3E%3Ccircle cx='48.8' cy='23.5' r='2.7' fill='%23F7D3E6'/%3E%3Ccircle cx='45.2' cy='23.5' r='2.7' fill='%23F7D3E6'/%3E%3Ccircle cx='44.1' cy='20.1' r='2.7' fill='%23F7D3E6'/%3E%3Ccircle cx='47' cy='21' r='1.6' fill='%23C2185B'/%3E%3Ccircle cx='48.0' cy='28.3' r='2.4' fill='%23F7D3E6'/%3E%3Ccircle cx='50.6' cy='30.2' r='2.4' fill='%23F7D3E6'/%3E%3Ccircle cx='49.6' cy='33.2' r='2.4' fill='%23F7D3E6'/%3E%3Ccircle cx='46.4' cy='33.2' r='2.4' fill='%23F7D3E6'/%3E%3Ccircle cx='45.4' cy='30.2' r='2.4' fill='%23F7D3E6'/%3E%3Ccircle cx='48' cy='31' r='1.4' fill='%23C2185B'/%3E%3Cellipse cx='18' cy='68' rx='12' ry='4' transform='rotate(-18 18 68)' fill='%234F9A62'/%3E%3Cellipse cx='38' cy='68' rx='12' ry='4' transform='rotate(18 38 68)' fill='%235FAE72'/%3E%3Cpath d='M17 72H39L37 96H19Z' fill='%23DCEFF5' opacity='.85'/%3E%3Cpath d='M20 84C24 80 30 88 36 82' stroke='%239C7A55' stroke-width='1.4' fill='none'/%3E%3Crect x='15' y='69' width='26' height='5' rx='2' fill='%23EAF6FA'/%3E%3C/svg%3E"); }
+.ozdoba--roslina.ozdoba--sukulent { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 96'%3E%3Crect x='3' y='88' width='50' height='8' rx='1.5' fill='%236B4F9E'/%3E%3Crect x='3' y='91' width='50' height='1' fill='%23E8C77A'/%3E%3Crect x='7' y='80' width='43' height='8' rx='1.5' fill='%23E8C77A'/%3E%3Crect x='7' y='83' width='43' height='1' fill='%23B08A3E'/%3E%3Cpath d='M16 66H40L37 80H19Z' fill='%23C8714A'/%3E%3Crect x='14' y='62' width='28' height='6' rx='2' fill='%23D98A5E'/%3E%3Cellipse cx='28' cy='53.2' rx='4.5' ry='11' transform='rotate(-70 28 62)' fill='%238FC5A8'/%3E%3Cellipse cx='28' cy='52.4' rx='4.5' ry='12' transform='rotate(-35 28 62)' fill='%237DB99B'/%3E%3Cellipse cx='28' cy='51.6' rx='4.5' ry='13' transform='rotate(0 28 62)' fill='%239FD0B4'/%3E%3Cellipse cx='28' cy='52.4' rx='4.5' ry='12' transform='rotate(35 28 62)' fill='%237DB99B'/%3E%3Cellipse cx='28' cy='53.2' rx='4.5' ry='11' transform='rotate(70 28 62)' fill='%238FC5A8'/%3E%3Cellipse cx='28' cy='54.8' rx='4.5' ry='9' transform='rotate(-15 28 62)' fill='%23B7DCC6'/%3E%3Cellipse cx='28' cy='54.8' rx='4.5' ry='9' transform='rotate(15 28 62)' fill='%23B7DCC6'/%3E%3Ccircle cx='28' cy='55' r='3' fill='%23D5ECDF'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: no-preference) { .biblioteka .polka > .ozdoba--sukulent { animation: ksiazka-staje 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both; } }
+.ozdoba--roslina { transform-origin: 50% 100%; }
+
+/* ---------- 0.20.0: strzałka przy rozwijanych (opis, historia) ---------- */
+details.rozwin:not(.rozwijane) > summary { list-style: none; gap: 0.5rem; }
+details.rozwin:not(.rozwijane) > summary::-webkit-details-marker { display: none; }
+details.rozwin:not(.rozwijane) > summary::after { content: ""; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; flex: none; opacity: 0.75; }
+details.rozwin[open]:not(.rozwijane) > summary::after { transform: translateY(2px) rotate(-135deg); }
+.ksiega__historia { margin: 0 0 1rem; }
+.ksiega__historia summary { cursor: pointer; font-weight: 650; min-height: 40px; display: flex; align-items: center; }
+.historia-czytania { list-style: none; margin: 0.25rem 0 0; padding: 0 0 0 0.875rem; border-left: 2px solid rgb(107 79 158 / 0.3); display: grid; gap: 0.25rem; font-size: 0.9375rem; color: #3F3655; }
+.historia-czytania li { position: relative; }
+.historia-czytania li::before { content: ""; position: absolute; left: calc(-0.875rem - 5px); top: 0.45em; width: 8px; height: 8px; border-radius: 50%; background: #8C6BC8; }
+.historia-czytania .historia-czytania__stop::before { background: #E0A23A; }
+.historia-czytania .historia-czytania__koniec::before { background: #4F9A62; }
+details.odlozone > summary { gap: 0.5rem; flex-wrap: wrap; }
+details.odlozone > summary .drobny { font-weight: 500; }
+.odlozone .lista-ksiazek { margin-top: 0.25rem; }
+.ksiazka-wiersz__historia { display: flex; flex-wrap: wrap; gap: 0.125rem 0.625rem; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--tekst-2); }
+.ksiazka-wiersz__historia strong { font-weight: 650; }
+.ksiazka-wiersz__historia .historia-czytania__stop strong { color: #A86A12; }
+.odlozone .ksiazka-wiersz { display: grid; grid-template-columns: 2.5rem 1fr; align-items: start; column-gap: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--linia); }
+.odlozone .ksiazka-wiersz:last-child { border-bottom: 0; }
+.odlozone .ksiazka-wiersz > .btn { grid-column: 2; justify-self: start; }
+
+/* ---------- 0.21.0: Co śledzę (wyłączone części znikają) ---------- */
+body.bez-dz-zdrowie [data-dzial="zdrowie"], body.bez-dz-nawyki [data-dzial="nawyki"], body.bez-dz-tydzien [data-dzial="tydzien"], body.bez-dz-cele [data-dzial="cele"], body.bez-dz-ksiazki [data-dzial="ksiazki"], body.bez-dz-kolo [data-dzial="kolo"], body.bez-dz-tablica [data-dzial="tablica"], body.bez-el-sen [data-el="sen"], body.bez-el-samopoczucie [data-el="samopoczucie"], body.bez-el-leki [data-el="leki"], body.bez-el-dolegliwosci [data-el="dolegliwosci"], body.bez-el-badania [data-el="badania"], body.bez-el-znaczniki [data-el="znaczniki"],
+body.bez-roku #nav-rok, body.bez-wpisu #form-wpis, body.bez-planu #nav-rok { display: none !important; }
+
+/* Przycisk „?” u góry */
+.pomoc { font-weight: 800; font-size: 1.125rem; font-family: var(--font-tytul); }
+
+/* Poziom: odznaka i nazwa otwierają roślinkę */
+button.poziom__odznaka { border: 0; cursor: pointer; font: inherit; font-weight: 800; font-size: 1.125rem; transition: transform 0.2s ease; }
+button.poziom__odznaka:hover, button.poziom__odznaka:focus-visible { transform: scale(1.08); }
+.poziom__rosl { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; min-height: 32px; }
+.poziom__rosl:hover strong, .poziom__rosl:focus-visible strong { text-decoration: underline; text-underline-offset: 3px; }
+.poziom__zobacz { color: var(--noc); font-weight: 700; }
+
+/* Podgląd roślinki */
+.roslinka { border: 0; padding: 0; border-radius: 22px; width: min(28rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); overflow: auto; background: var(--powierzchnia-pelna, #fff); color: var(--tekst); box-shadow: 0 30px 60px rgb(20 10 50 / 0.45); }
+.roslinka::backdrop { background: rgb(20 14 40 / 0.6); }
+.roslinka__scena { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem 0.5rem; color: #fff; background: radial-gradient(circle at 50% 45%, #4E3A8C, #1E1638 75%); }
+.roslinka__swiatlo { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, rgb(255 230 160 / 0.08) 0 10deg, transparent 10deg 20deg); }
+@media (prefers-reduced-motion: no-preference) { .roslinka__swiatlo { animation: promienie 30s linear infinite; } .roslinka__duza { animation: lisc 4s ease-in-out infinite alternate; transform-origin: 50% 90%; } }
+.roslinka__duza { position: relative; width: min(55vw, 200px); height: auto; overflow: visible; }
+.roslinka__scena .awans__nazwa { margin: 0 0 0.75rem; animation: none; }
+.roslinka__scena .awans__napis { position: relative; }
+.roslinka__dol { padding: 1rem 1.25rem 1.25rem; }
+.roslinka__dol .poziom__pasek { display: block; }
+.roslinka__xp { margin: 0.5rem 0 0.25rem; }
+.roslinka__naglowek { font-size: 1rem; margin: 1rem 0 0.5rem; }
+.roslinka__sciezka { list-style: none; margin: 0; padding: 0 0 0.5rem; display: grid; grid-auto-flow: column; grid-auto-columns: 5.25rem; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.roslinka__etap { scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.375rem 0.25rem; border-radius: 12px; background: var(--powierzchnia-2, #F3EEFB); }
+.roslinka__etap svg { width: 4.5rem; height: 4.5rem; }
+.roslinka__etap--teraz { outline: 2px solid var(--noc); background: color-mix(in srgb, var(--noc) 14%, transparent); }
+.roslinka__od { font-size: 0.6875rem; color: var(--tekst-2); }
+.roslinka__etap-nazwa { font-size: 0.75rem; font-weight: 650; line-height: 1.15; }
+.roslinka__etap--przed .roslinka__etap-nazwa { color: var(--tekst-2); font-weight: 500; }
+.rosl__ziemia { fill: #6B4E2E; opacity: 0.8; } .rosl__nasiono { fill: #C99A5B; }
+.rosl__lodyga { fill: none; stroke: #6CC283; stroke-width: 5; stroke-linecap: round; }
+.rosl__lisc { fill: #7BD08F; } .rosl__platek { fill: #F4A7C7; } .rosl__srodek { fill: #FFD66B; } .rosl__pak, .awans__pak { fill: #E98DB4; }
+.rosl--zarys * { fill: none !important; stroke: var(--tekst-2) !important; stroke-width: 2 !important; stroke-dasharray: 4 4; opacity: 0.6; }
+.rosl--zarys .rosl__lodyga { stroke-width: 3 !important; }
+
+/* Pytania na start */
+.dialog--start { width: min(34rem, calc(100vw - 1.5rem)); }
+.start__nad { margin: 0; color: var(--noc); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
+.start__krok h2 { margin: 0.25rem 0 0.375rem; font-family: var(--font-tytul); font-size: 1.625rem; }
+.start__roslinka { font-size: 3rem; text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .start__roslinka { animation: lisc-wyrasta 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both; } }
+.co-sledze { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.co-sledze__karta { display: grid; grid-template-columns: auto 2rem 1fr; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border: 1.5px solid var(--linia); border-radius: 14px; cursor: pointer; background: var(--powierzchnia); transition: border-color 0.15s ease, background 0.15s ease; }
+.co-sledze__karta:has(input:checked) { border-color: var(--noc); background: color-mix(in srgb, var(--noc) 9%, var(--powierzchnia)); }
+.co-sledze__karta input, .co-sledze__element input { width: 1.25rem; height: 1.25rem; accent-color: var(--noc); margin: 0; }
+.co-sledze__ikona { font-size: 1.375rem; text-align: center; }
+.co-sledze__opis, .co-sledze__element > span { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.co-sledze__opis .drobny, .co-sledze__element .drobny { margin: 0; }
+.co-sledze__elementy { margin: 0.375rem 0 0.25rem 1.5rem; padding-left: 0.75rem; border-left: 2px solid color-mix(in srgb, var(--noc) 35%, transparent); display: grid; gap: 0.25rem; }
+.co-sledze__elementy > .drobny { margin: 0; }
+.co-sledze__element { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.625rem; min-height: 44px; cursor: pointer; }
+
+/* Samouczek: dymki nad przyciskami */
+.samouczek { position: fixed; inset: 0; z-index: 200; }
+.samouczek__dziura { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgb(20 14 40 / 0.66), 0 0 0 3px #FFD66B inset; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .samouczek__dziura { transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease; }
+  .samouczek__dymek { transition: top 0.3s ease, left 0.3s ease, opacity 0.2s ease; }
+  .samouczek { animation: awans-wejscie 0.3s ease both; }
+}
+.samouczek--szuka .samouczek__dymek { opacity: 0.4; }
+.samouczek--znika { opacity: 0; transition: opacity 0.25s ease; }
+.samouczek__dymek { position: fixed; max-width: 360px; background: var(--powierzchnia-pelna, #fff); color: var(--tekst); border-radius: 18px; padding: 0.875rem 1rem 1rem; box-shadow: 0 18px 40px rgb(10 5 30 / 0.45); }
+.samouczek__gora { display: flex; justify-content: space-between; align-items: center; }
+.samouczek__licznik { font-size: 0.75rem; color: var(--tekst-2); font-weight: 650; }
+.samouczek__pomin { min-height: 32px; }
+.samouczek__tytul { margin: 0.125rem 0 0.25rem; font-size: 1.125rem; }
+.samouczek__tekst { margin: 0 0 0.75rem; line-height: 1.45; }
+.samouczek__przyciski { display: flex; justify-content: flex-end; gap: 0.5rem; }
+body.samouczek-trwa { overflow: hidden; }
+.ozdoba--roslina-sama { margin-left: 1rem; }

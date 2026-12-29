@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.21.0 (2026-12-29) — co śledzę, samouczek, roślinka poziomu
+**Najpierw migracja** `supabase/migrations/0018_co_sledze.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `kolumna_preferences = 1`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
+
+### Dodano
+- **Pytania na start „Co chcesz śledzić?”:** działy (Zdrowie, Nawyki i ogród, Tydzień i zadania, Cele roczne, Książki, Koło życia, Tablica marzeń) i elementy zdrowia (sen, samopoczucie, leki, dolegliwości, badania, znaczniki i notatka). Wyłączone części znikają z dolnego menu, zakładek i ekranu Dziś; dane zostają. Wybór zapisuje się na koncie (ten sam na telefonie i komputerze), zmienia się w **Ustawienia → Co śledzę**. Osoby korzystające już z aplikacji zobaczą pytania raz, z zaznaczonym obecnym stanem. Zastępuje dawny przełącznik „Cele, nawyki i punkty XP”.
+- **Samouczek z dymkami:** podświetla kolejne miejsca, sam przechodzi między ekranami i pokazuje tylko włączone części. Uruchamia się po pytaniach na start (można pominąć), a ponownie z Ustawień.
+- **Przycisk „?” u góry każdego ekranu:** samouczek ekranu, na którym jesteś.
+- **Roślinka poziomu:** dotknięcie poziomu (odznaki albo nazwy) na Dziś, w Nawykach albo w Roku otwiera Twoją roślinkę, XP do następnego poziomu i ścieżkę wzrostu (osiągnięte etapy w kolorze, następne jako zarysy). Roślinka ma teraz 6 wyraźnie różnych etapów, także w scenie awansu.
+
+### Naprawiono
+- **„Latające” książki i rośliny:** każdy rząd ma dokładnie wysokość półki, więc wszystko stoi na desce, także przy jednej książce. Pusta półka (rok bez książek) pokazuje roślinkę stojącą na desce.
+- Wejście na adres wyłączonego ekranu przenosi na Dziś.
+
+## 0.20.0 (2026-12-29) — odłożone książki i historia czytania
+**Najpierw migracja** `supabase/migrations/0017_ksiazki_historia.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `kolumna_history = 1`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
+
+### Dodano
+- **Historia czytania:** każda książka zapamiętuje, kiedy była zaczęta, przerwana, wznowiona i skończona. Książkę można odkładać i wznawiać wiele razy. Starsze książki dostają historię z dotychczasowych dat.
+- **„⏸ Odłóż”** w otwartej książce (przy czytanej) i **„▶ Wznów czytanie”** (przy odłożonej). Dopisanie stron do odłożonej książki też ją wznawia.
+- **Lista „Odłożone”** jak „Chcę przeczytać”, ale zwinięta: okładka, autor, strona, na której przerwałaś, historia dat i przycisk „Wznów czytanie”. W otwartej książce rozwijana „Historia czytania”.
+- **Rośliny na kolejnych półkach:** na każdej półce z co najmniej 3 książkami stoi inna roślina (zielona roślinka, kaktus, lawenda, pnącze, storczyk, sukulent na stosiku książek). Rozstawiają się na nowo po obróceniu telefonu albo zmianie szerokości okna.
+
+### Zmieniono
+- **Strzałka przy „Opis książki”** (i przy historii czytania) pokazuje, że trzeba rozwinąć; obraca się po otwarciu.
+
 ## 0.19.3 (2026-12-29) — Lubimyczytać: błąd „non-2xx status code”
 Bez migracji. **Najpierw zaktualizuj funkcję w Supabase**, potem wgraj pliki:
 1. Panel Supabase → **Edge Functions** → `ksiazka-z-linku` → zakładka **Code** → zastąp całość zawartością `supabase/functions/ksiazka-z-linku/index.ts` → **Deploy**.

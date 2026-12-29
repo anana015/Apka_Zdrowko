@@ -6,6 +6,7 @@
  * Konflikty: wygrywa ostatni zapis (rekord czekający w kolejce na tym urządzeniu nadpisuje serwer).
  */
 import * as db from './db.js';
+import { zapiszTryb } from './tryb.js';
 import { klient, biezacyUzytkownik } from './auth.js';
 import { KOLUMNY } from './eksport.js';
 import { h, toast } from './utils.js';
@@ -31,7 +32,7 @@ let ponownie = false;
 function opisBledu(e) {
   if (e?.code === '42501') return 'baza odrzuciła dostęp. Administrator musi uruchomić w Supabase migrację 0009_logowanie_samym_haslem.sql. Wpisy na tym urządzeniu są bezpieczne.';
   if (e?.code === 'PGRST205' || e?.code === '42P01') return 'brak nowych tabel w bazie. Administrator musi uruchomić w Supabase migracje 0010_cele_i_nawyki.sql, 0011_tydzien.sql, 0012_ksiazki_i_kolo.sql i 0013_tablica_i_audyt.sql. Dane zdrowotne synchronizują się normalnie, nowe dane zostają na tym urządzeniu.';
-  if (e?.code === 'PGRST204' || e?.code === '42703') return 'w bazie brakuje nowych kolumn. Administrator musi uruchomić w Supabase migracje 0013_tablica_i_audyt.sql i 0016_ksiazki_okladki.sql. Dane zostają na tym urządzeniu.';
+  if (e?.code === 'PGRST204' || e?.code === '42703') return 'w bazie brakuje nowych kolumn. Administrator musi uruchomić w Supabase migracje 0013_tablica_i_audyt.sql, 0016_ksiazki_okladki.sql i 0017_ksiazki_historia.sql. Dane zostają na tym urządzeniu.';
   if (e?.code === '23514') return 'baza odrzuciła nowy rodzaj danych (np. koło życia albo cel czytelniczy). Administrator musi uruchomić w Supabase migrację 0012_ksiazki_i_kolo.sql. Dane zostają na tym urządzeniu.';
   return e?.message ?? String(e);
 }
@@ -133,6 +134,25 @@ async function synchronizujProfil() {
     if (e2) throw e2;
   }
   if (rozne(lokalny)) await db.ustawMeta('profil', { ...lokalny, ...polaczony });
+  await synchronizujCoSledze(u.id, serwer);
+}
+
+/**
+ * „Co śledzę” (0.21.0): wygrywa nowsza zmiana (pole `zmieniono`), z urządzenia albo z konta.
+ * Bez migracji 0018 serwer nie ma kolumny preferences: wybór zostaje wtedy tylko na tym urządzeniu.
+ * @param {string} uid @param {any} serwer wiersz profilu z serwera (albo null)
+ */
+async function synchronizujCoSledze(uid, serwer) {
+  if (serwer && !('preferences' in serwer)) { console.warn('Profil: brak kolumny preferences — uruchom migrację 0018_co_sledze.sql.'); return; }
+  const lokalne = await db.meta('coSledze', null);
+  const zSerwera = serwer?.preferences && Object.keys(serwer.preferences).length ? serwer.preferences : null;
+  const czas = (/** @type {any} */ x) => Date.parse(x?.zmieniono ?? '') || 0;
+  if (zSerwera && czas(zSerwera) > czas(lokalne)) {
+    await zapiszTryb(zSerwera, { zSerwera: true });
+  } else if (lokalne && czas(lokalne) > czas(zSerwera)) {
+    const { error } = await klient.from('profiles').upsert({ id: uid, preferences: lokalne }, { onConflict: 'id' });
+    if (error) throw error;
+  }
 }
 
 /** Pełna synchronizacja. Bezpieczna przy wielokrotnym wywołaniu. */

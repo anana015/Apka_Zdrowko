@@ -21,7 +21,9 @@ import * as tydzien from './tydzien.js';
 import * as ksiazki from './ksiazki.js';
 import * as kolo from './kolo.js';
 import * as tablica from './tablica.js';
-import { ustawModulPlanu, bezPlanu } from './tryb.js';
+import { wczytajTryb, ekranDostepny, zdarzeniaTrybu } from './tryb.js';
+import { powitanie } from './start.js';
+import { zainicjujPomoc } from './samouczek.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
@@ -33,17 +35,22 @@ const ZDROWIE = [['historia', 'Historia'], ['wykresy', 'Wykresy'], ['leki', 'Lek
 const NAZWY_ZDROWIA = [...ZDROWIE.map(([n]) => n), 'wiedza'];
 /** Ekrany w zakładce „Rok”. */
 const ROK = [['rok', 'Cele'], ['tablica', 'Tablica'], ['ksiazki', 'Półka'], ['kolo', 'Koło życia']];
+/** Atrybut ukrywający zakładkę, gdy jej dział jest wyłączony („Co śledzę”). */
+const UKRYCIE = /** @type {Record<string, Record<string, string>>} */ ({
+  rok: { 'data-dzial': 'cele' }, tablica: { 'data-dzial': 'tablica' }, ksiazki: { 'data-dzial': 'ksiazki' }, kolo: { 'data-dzial': 'kolo' },
+  leki: { 'data-el': 'leki' }, badania: { 'data-el': 'badania' },
+});
 const NAZWY_ROKU = ROK.map(([n]) => n);
 
 /** Wstawia pasek zakładek Zdrowia na górze każdego z jego ekranów. */
 function zbudujPodnawigacje() {
   for (const [nazwa] of ZDROWIE) {
     $(`#ekran-${nazwa}`).prepend(h('nav', { class: 'podnawigacja', 'aria-label': 'Zdrowie' },
-      ZDROWIE.map(([cel, etykieta]) => h('a', { href: `#${cel}`, text: etykieta, ...(cel === nazwa ? { 'aria-current': 'page' } : {}) }))));
+      ZDROWIE.map(([cel, etykieta]) => h('a', { href: `#${cel}`, text: etykieta, ...UKRYCIE[cel], ...(cel === nazwa ? { 'aria-current': 'page' } : {}) }))));
   }
   for (const [nazwa] of ROK) {
     $(`#ekran-${nazwa}`).prepend(h('nav', { class: 'podnawigacja', 'aria-label': 'Rok' },
-      ROK.map(([cel, etykieta]) => h('a', { href: `#${cel}`, text: etykieta, ...(cel === nazwa ? { 'aria-current': 'page' } : {}) }))));
+      ROK.map(([cel, etykieta]) => h('a', { href: `#${cel}`, text: etykieta, ...UKRYCIE[cel], ...(cel === nazwa ? { 'aria-current': 'page' } : {}) }))));
   }
 }
 
@@ -52,13 +59,15 @@ let aktywny = null;
 
 function parsujHash() {
   const [nazwa, zapytanie] = location.hash.slice(1).split('?');
-  const dostepny = nazwa in EKRANY && !(bezPlanu() && ['nawyki', 'tydzien', ...NAZWY_ROKU].includes(nazwa));
+  const dostepny = nazwa in EKRANY && ekranDostepny(nazwa);
   return { nazwa: dostepny ? nazwa : 'dzis', parametry: new URLSearchParams(zapytanie ?? '') };
 }
 
 /** @param {boolean} [pierwsze] */
 async function przejdz(pierwsze = false) {
   const { nazwa, parametry } = parsujHash();
+  const zadany = location.hash.slice(1).split('?')[0];
+  if (zadany && zadany !== nazwa) history.replaceState(null, '', `#${nazwa}`); // wyłączony albo nieznany ekran
   const zmianaEkranu = nazwa !== aktywny;
   for (const sekcja of $$('.ekran')) sekcja.hidden = sekcja.dataset.ekran !== nazwa;
   for (const a of $$('.nawigacja a')) {
@@ -68,11 +77,23 @@ async function przejdz(pierwsze = false) {
   aktywny = nazwa;
   if (NAZWY_ZDROWIA.includes(nazwa) && nazwa !== 'wiedza') $('#nav-zdrowie').setAttribute('href', `#${nazwa}`); // powrót do ostatnio oglądanej zakładki
   if (NAZWY_ROKU.includes(nazwa)) $('#nav-rok').setAttribute('href', `#${nazwa}`);
+  poprawLinkiMenu();
   document.title = `${EKRANY[nazwa].tytul} · Mój rok`;
   await EKRANY[nazwa].render(parametry);
   if (!pierwsze) {
     if (zmianaEkranu) window.scrollTo(0, 0);
     /** @type {HTMLElement} */ ($(`#ekran-${nazwa} h1`)).focus({ preventScroll: !zmianaEkranu });
+  }
+}
+
+/** Rok i Zdrowie w menu prowadzą do pierwszej włączonej zakładki, jeśli ostatnio oglądana jest wyłączona. */
+function poprawLinkiMenu() {
+  for (const [id, lista] of /** @type {[string, string[][]][]} */ ([['#nav-rok', ROK], ['#nav-zdrowie', ZDROWIE]])) {
+    const a = $(id);
+    if (!ekranDostepny((a.getAttribute('href') ?? '').slice(1))) {
+      const pierwszy = lista.find(([n]) => ekranDostepny(n));
+      if (pierwszy) a.setAttribute('href', `#${pierwszy[0]}`);
+    }
   }
 }
 
@@ -182,6 +203,7 @@ async function sprawdzZastrzezenie() {
     /** @type {HTMLElement} */ ($('#ekran-dzis h1')).focus();
   });
   dialog.showModal();
+  await new Promise((r) => dialog.addEventListener('close', r, { once: true })); // pytania na start dopiero po zgodzie
 }
 
 /**
@@ -205,8 +227,15 @@ async function start() {
   }
   for (const el of $$('[data-zastrzezenie]')) el.textContent = ZASTRZEZENIE;
   zastosujMotyw((await db.meta('motyw', 'system')) ?? 'system');
-  ustawModulPlanu((await db.meta('modulPlanu', true)) !== false);
+  await wczytajTryb();
   zbudujPodnawigacje();
+  poprawLinkiMenu();
+  zainicjujPomoc();
+  zdarzeniaTrybu.addEventListener('zmiana', (e) => {
+    poprawLinkiMenu();
+    if (aktywny && aktywny !== 'ustawienia') przejdz(true);
+    if (skonfigurowano && !(/** @type {CustomEvent} */ (e).detail?.zSerwera)) synchronizuj(); // wybór trafia na konto
+  });
   for (const e of Object.values(EKRANY)) e.init?.();
   zainicjujEpizody();
   window.addEventListener('hashchange', () => przejdz());
@@ -234,6 +263,7 @@ async function start() {
     await poPierwszymLogowaniu; // zastrzeżenie dopiero po pobraniu profilu z serwera
   }
   await sprawdzZastrzezenie();
+  await powitanie().catch((e) => console.error('Powitanie:', e));
 }
 
 start();
