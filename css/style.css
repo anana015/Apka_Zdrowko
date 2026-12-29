@@ -193,7 +193,7 @@ main { max-width: var(--szer); margin: 0 auto; padding: 1rem 1rem 2rem; }
 /* ---------- Nawigacja ---------- */
 .nawigacja {
   position: fixed; inset: auto 0 0 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--powierzchnia); border-top: 1px solid var(--linia);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -808,10 +808,9 @@ h1 em, .tytul-roku em { font-style: italic; color: var(--akcent-tytul); font-wei
 
 /* Tryb bez celów i nawyków (Ustawienia): klasyczny dziennik zdrowia */
 .nawigacja .nav-zdrowie { display: none; }
-body.bez-planu .nawigacja { grid-template-columns: repeat(5, 1fr); }
 body.bez-planu .nawigacja .nav-plan { display: none; }
 body.bez-planu .nawigacja .nav-zdrowie { display: flex; }
-body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcja--nawyki-dnia { display: none; }
+body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcja--nawyki-dnia, body.bez-planu .sekcja--zadania-dnia { display: none; }
 
 /* +XP, konfetti i animacje (tylko gdy system nie prosi o ograniczenie ruchu) */
 .xp-dym { position: fixed; z-index: 90; pointer-events: none; font-weight: 800; color: var(--swit); font-size: 1.0625rem;
@@ -845,3 +844,97 @@ body.bez-planu .podnawigacja, body.bez-planu #dzis-poziom, body.bez-planu .sekcj
 @keyframes kolysanie { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 @keyframes wyrastanie { from { transform: scale(0.2, 0); } }
 @keyframes chmury { from { transform: translateX(-120px); } to { transform: translateX(480px); } }
+
+/* ---------- 0.15.0: dzbanek, rozbłysk, ptaszek ---------- */
+.nalewanie { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.dzbanek { position: absolute; width: 84px; height: 80px; transform-origin: 8px 14px; opacity: 0; }
+.dzbanek__korpus { fill: color-mix(in srgb, var(--powierzchnia-pelna) 55%, #CFE6F8); stroke: var(--noc); stroke-width: 3; stroke-linejoin: round; }
+.dzbanek__ucho { fill: none; stroke: var(--noc); stroke-width: 4; stroke-linecap: round; }
+.dzbanek__woda { fill: var(--woda); opacity: 0.85; }
+.dzbanek__blysk { stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
+.strumien { position: absolute; width: 6px; border-radius: 3px; background: linear-gradient(var(--woda), color-mix(in srgb, var(--woda) 70%, #fff)); transform-origin: top; transform: scaleY(0); }
+.babelek { position: absolute; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid #fff; opacity: 0; }
+.rozblysk { position: fixed; z-index: 90; pointer-events: none; width: 0; height: 0; }
+.rozblysk span { position: absolute; left: -5px; top: -7px; width: 10px; height: 14px; border-radius: 50% 0; background: var(--k); opacity: 0; }
+.nawyk__ptaszek { position: absolute; right: 0.625rem; bottom: 0.625rem; width: 26px; height: 26px; }
+.nawyk__ptaszek circle { fill: var(--n-mocny); }
+.nawyk__ptaszek path { fill: none; stroke: var(--n); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 0; }
+.woda__szklanka--nalewanie .woda__ciecz { transition-delay: 0.6s !important; }
+.woda__fala { fill: var(--woda); }
+@media (prefers-reduced-motion: no-preference) {
+  .dzbanek { animation: dzbanek 1.7s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  .strumien { animation: strumien 1.7s ease forwards; }
+  .babelek { animation: babelek 0.9s ease-out var(--o) forwards; }
+  .rozblysk span { animation: platki 0.85s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+  .nawyk--pop .nawyk__ptaszek circle { animation: kolko 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+  .nawyk--pop .nawyk__ptaszek path { animation: ptaszek 0.5s ease 0.15s both; }
+  .woda__fala { animation: fala 2.4s linear infinite; }
+}
+@keyframes dzbanek {
+  0% { opacity: 0; transform: translate(46px, -26px) rotate(8deg); }
+  18% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  34%, 72% { opacity: 1; transform: translate(0, 0) rotate(-42deg); }
+  90% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(46px, -26px) rotate(8deg); }
+}
+@keyframes strumien { 0%, 30% { transform: scaleY(0); opacity: 1; } 42% { transform: scaleY(1); } 70% { transform: scaleY(1); opacity: 1; } 80% { transform: scaleY(1) translateY(30%); opacity: 0; } 100% { opacity: 0; } }
+@keyframes babelek { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(var(--dy)) scale(1); } }
+@keyframes platki { 0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.6); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); } }
+@keyframes kolko { from { transform: scale(0); } }
+@keyframes ptaszek { from { stroke-dashoffset: 20; } }
+@keyframes fala { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes skreslenie { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.woda__fala-tlo { fill: var(--woda); }
+.woda__fala { transform-box: view-box; }
+
+/* ---------- 0.15.0: Tydzień i zadania ---------- */
+.tydz-wroc { text-align: center; margin: 0 0 0.5rem; }
+.tydz-wroc:has(> [hidden]) { display: none; }
+.szybki { margin: 0.5rem 0 1rem; }
+.szybki__wiersz { display: flex; gap: 0.5rem; }
+.szybki__wiersz input { flex: 1; min-width: 0; }
+.szybki__podglad { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.375rem 0 0; min-height: 1.75rem; }
+.chip-info { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--powierzchnia-2); color: var(--tekst); font-size: 0.8125rem; font-weight: 600; animation: wjazd-chipa 0.25s ease-out; }
+@keyframes wjazd-chipa { from { opacity: 0; transform: translateY(4px); } }
+
+.tydzien { display: grid; gap: 0.625rem; }
+@media (min-width: 600px) { .tydzien { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: start; } }
+.dzien { background: var(--powierzchnia); border: 1px solid var(--szklo-ramka); box-shadow: var(--szklo-cien); border-radius: var(--r-sredni); padding: 0.5rem 0.75rem 0.625rem; min-width: 0; }
+.dzien--dzis { outline: 2px solid var(--noc); outline-offset: -1px; }
+.dzien--miniony { opacity: 0.85; }
+.dzien__naglowek { display: flex; align-items: center; gap: 0.5rem; }
+.dzien__data { display: flex; align-items: baseline; gap: 0.375rem; text-decoration: none; color: var(--tekst); min-height: 44px; align-items: center; }
+.dzien__nazwa { font-size: 0.8125rem; font-weight: 650; text-transform: uppercase; color: var(--tekst-2); }
+.dzien__numer { font-size: 1.25rem; font-weight: 750; }
+.dzien__znaczniki { font-size: 0.75rem; justify-content: flex-end; display: flex; align-items: center; gap: 0.375rem; flex: 1; min-width: 0; flex-wrap: wrap; }
+.dzien__pusto { margin: 0; color: var(--tekst-2); }
+.kropka-nastroju { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; }
+.kropka-nastroju.n1 { background: var(--n1); } .kropka-nastroju.n2 { background: var(--n2); } .kropka-nastroju.n3 { background: var(--n3); }
+.kropka-nastroju.n4 { background: var(--n4); } .kropka-nastroju.n5 { background: var(--n5); }
+.przycisk-ikona--maly { width: 36px; height: 36px; font-size: 1.25rem; font-weight: 700; color: var(--noc); }
+
+.lista-zadan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.zadanie { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.zadanie input[type="checkbox"] { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--noc); }
+.zadanie__tresc { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; text-align: left; background: none; border: 0; padding: 0.25rem 0; color: var(--tekst); cursor: pointer; font: inherit; }
+.zadanie__czas { font-size: 0.8125rem; font-weight: 650; color: var(--noc); font-variant-numeric: tabular-nums; }
+.zadanie__tytul { overflow-wrap: anywhere; position: relative; }
+.zadanie--zrobione .zadanie__tytul { text-decoration: line-through; color: var(--tekst-2); }
+.zadanie__cel { font-size: 0.75rem; color: var(--o); font-weight: 650; }
+.zadanie--zrobione-teraz .zadanie__tytul { text-decoration: none; }
+.zadanie--zrobione-teraz .zadanie__tytul::after { content: ""; position: absolute; left: 0; top: 55%; height: 2px; width: 100%; background: currentColor; transform-origin: left; animation: skreslenie 0.4s ease-out both; }
+
+.kafle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+@media (min-width: 700px) { .kafle { grid-template-columns: repeat(6, 1fr); } }
+.kafel { display: flex; flex-direction: column; align-items: center; padding: 0.625rem 0.25rem; border-radius: var(--r-sredni); background: var(--powierzchnia); border: 1px solid var(--szklo-ramka); }
+.kafel__wartosc { font-size: 1.25rem; font-weight: 750; color: var(--noc); }
+.kafel__etykieta { font-size: 0.75rem; color: var(--tekst-2); text-align: center; }
+.przeglad { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--r-sredni); background: var(--powierzchnia); border-left: 4px solid var(--noc); }
+.przeglad p { margin: 0 0 0.5rem; }
+#tydz-podsumowanie > .btn { margin-top: 0.75rem; }
+.kwartaly { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+@media (min-width: 700px) { .kwartaly { grid-template-columns: repeat(4, 1fr); } }
+.kwartal { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem; border-radius: var(--r-sredni); background: var(--powierzchnia); border: 1px solid var(--szklo-ramka); }
+.kwartal--teraz { outline: 2px solid var(--noc); outline-offset: -1px; }
+.kwartal__nazwa { font-weight: 750; }
+@media (prefers-reduced-motion: reduce) { .chip-info, .zadanie--zrobione-teraz .zadanie__tytul::after { animation: none; } }

@@ -247,19 +247,20 @@ export async function render() {
   if (!raportOd.value) raportOd.value = dodajDni(do_, -29);
   if (!raportDo.value) raportDo.value = do_;
 
-  renderZaleznosci(dane);
+  const [nawyki, logiNawykow] = await Promise.all([db.wszystkie('habits'), db.wszystkie('habit_logs')]);
+  renderZaleznosci({ ...dane, nawyki, logiNawykow });
 }
 
-/** @param {Awaited<ReturnType<typeof db.wczytajWszystko>>} dane */
-function renderZaleznosci({ wpisy, epizody, leki, przyjecia }) {
+/** @param {Awaited<ReturnType<typeof db.wczytajWszystko>> & { nawyki: any[], logiNawykow: any[] }} dane */
+function renderZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow }) {
   const kontener = $('#zaleznosci');
-  const klucz = [wpisy.length, epizody.length, leki.length, przyjecia.length, ...wpisy.map((w) => w.updated_at), ...epizody.map((e) => e.updated_at), ...leki.map((l) => l.updated_at)].sort().join('|');
+  const klucz = [wpisy.length, epizody.length, leki.length, przyjecia.length, ...wpisy.map((w) => w.updated_at), ...epizody.map((e) => e.updated_at), ...leki.map((l) => l.updated_at), ...nawyki.map((n) => n.updated_at), logiNawykow.length].sort().join('|');
   if (klucz === ostatniKluczZaleznosci && kontener.childElementCount) return;
   ostatniKluczZaleznosci = klucz;
   kontener.replaceChildren(h('p', { class: 'drobny', text: 'Liczę zależności…' }));
   // Obliczenia (~0,3 s dla 90 dni) po narysowaniu ekranu, żeby nie blokować interfejsu.
   setTimeout(() => {
-    const w = analizujZaleznosci({ wpisy, epizody, leki, przyjecia });
+    const w = analizujZaleznosci({ wpisy, epizody, leki, przyjecia, nawyki, logiNawykow });
     if (w.status === 'za_malo_danych') {
       kontener.replaceChildren(h('p', { class: 'pusty', text:
         `Za mało danych, by szukać zależności. Masz ${w.dni} dni z wpisem (potrzeba ${w.progi.minDni}) i ${w.epizody} epizodów bólu głowy (potrzeba ${w.progi.minEpizodow}).` }));

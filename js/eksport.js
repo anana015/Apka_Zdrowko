@@ -14,11 +14,13 @@ export const KOLUMNY = Object.freeze({
   medications: ['id', 'name', 'kind', 'dose_text', 'schedule', 'start_date', 'end_date', 'active', 'note', 'created_at', 'updated_at'],
   medication_intakes: ['id', 'medication_id', 'taken_at', 'scheduled_time', 'dose_text', 'reason', 'episode_id', 'created_at', 'updated_at'],
   lab_results: ['id', 'taken_on', 'test_name', 'value', 'unit', 'ref_low', 'ref_high', 'lab_name', 'document_id', 'note', 'created_at', 'updated_at'],
-  goals: ['id', 'year', 'title', 'area', 'top', 'description', 'status', 'progress_mode', 'progress_manual', 'deadline', 'done_at', 'created_at', 'updated_at'],
+  goals: ['id', 'year', 'title', 'area', 'top', 'description', 'status', 'progress_mode', 'progress_manual', 'metric', 'metric_target', 'deadline', 'done_at', 'created_at', 'updated_at'],
   milestones: ['id', 'goal_id', 'title', 'due_date', 'done_at', 'sort', 'created_at', 'updated_at'],
   projects: ['id', 'goal_id', 'title', 'start_date', 'end_date', 'created_at', 'updated_at'],
   habits: ['id', 'name', 'icon', 'color', 'frequency', 'target', 'unit', 'cue', 'goal_id', 'special', 'active', 'sort', 'start_date', 'created_at', 'updated_at'],
   habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
+  tasks: ['id', 'title', 'due_date', 'due_time', 'duration_min', 'done_at', 'goal_id', 'note', 'created_at', 'updated_at'],
+  reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
 
 /** @typedef {keyof typeof KOLUMNY} Tabela */
@@ -46,6 +48,8 @@ const WYMAGANE = Object.freeze({
   projects: { title: /\S/, start_date: /^\d{4}-\d{2}-\d{2}$/, end_date: /^\d{4}-\d{2}-\d{2}$/ },
   habits: { name: /\S/ },
   habit_logs: { habit_id: /\S/, log_date: /^\d{4}-\d{2}-\d{2}$/ },
+  tasks: { title: /\S/ },
+  reviews: { kind: /^(week|quarter)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
 });
 
 /**

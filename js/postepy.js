@@ -4,7 +4,7 @@
  * XP nie jest nigdzie zapisywane — zawsze liczone z danych, więc nie ma konfliktów między urządzeniami.
  * Celowo bez XP za leki: punkty za leki doraźne nagradzałyby branie środków przeciwbólowych.
  */
-import { ymd } from './obliczenia.js';
+import { ymd, snuZWpisu, dzienEpizodu, czyBolGlowy } from './obliczenia.js';
 
 /** @typedef {{ id: string, name: string, icon?: string|null, color?: string, frequency?: { type: 'daily'|'days'|'weekly', days?: number[], times?: number }, target?: number, unit?: string|null, cue?: string|null, goal_id?: string|null, special?: string|null, active?: boolean, sort?: number, start_date?: string, created_at?: string }} Nawyk */
 /** @typedef {{ id: string, habit_id: string, log_date: string, value: number }} WpisNawyku */
@@ -19,7 +19,7 @@ export const KOLORY = Object.freeze(['lawenda', 'mieta', 'brzoskwinia', 'niebo',
 
 /** Punkty za poszczególne działania (opis pokazywany w aplikacji). */
 export const XP = Object.freeze({
-  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, kamien: 50, cel: 200, celGlowny: 300,
+  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, zadanie: 5, kamien: 50, cel: 200, celGlowny: 300,
   serie: /** @type {[number, number][]} */ ([[7, 25], [30, 100], [66, 200], [100, 300], [365, 1000]]),
 });
 
@@ -107,9 +107,47 @@ export function skutecznosc(n, w, dzis, dni = 30) {
   return plan ? Math.min(1, wyk / plan) : null;
 }
 
-/** Postęp celu 0–1 albo null, gdy nie da się policzyć. @param {Cel} c @param {KamienMilowy[]} kamienie @param {Nawyk[]} nawyki @param {WpisNawyku[]} logi @param {string} dzis */
-export function postepCelu(c, kamienie, nawyki, logi, dzis) {
+/** Miary celów zdrowotnych: z wpisów z ostatnich 30 dni. `wiecej` = im więcej, tym lepiej. */
+export const MIARY = Object.freeze({
+  sen: { nazwa: 'Średni sen', jednostka: 'h', wiecej: true, domyslnie: 7 },
+  nastroj: { nazwa: 'Średni nastrój', jednostka: '/5', wiecej: true, domyslnie: 4 },
+  energia: { nazwa: 'Średnia energia', jednostka: '/5', wiecej: true, domyslnie: 4 },
+  stres: { nazwa: 'Średni stres', jednostka: '/5', wiecej: false, domyslnie: 2 },
+  bol: { nazwa: 'Dni z bólem głowy w 30 dniach', jednostka: 'dni', wiecej: false, domyslnie: 4 },
+});
+
+/**
+ * Wartość miary zdrowotnej z ostatnich 30 dni (null, gdy za mało danych: mniej niż 7 dni z wpisem).
+ * @param {keyof typeof MIARY} miara @param {any[]} wpisy @param {any[]} epizody @param {string} dzis
+ */
+export function wartoscMiary(miara, wpisy, epizody, dzis) {
+  const [r, m, d] = dzis.split('-').map(Number);
+  const od = ymd(new Date(r, m - 1, d - 29));
+  const okno = wpisy.filter((w) => w.entry_date >= od && w.entry_date <= dzis);
+  if (miara === 'bol') {
+    if (okno.length < 7) return null;
+    return new Set(epizody.filter(czyBolGlowy).map(dzienEpizodu).filter((x) => x >= od && x <= dzis)).size;
+  }
+  const pole = { sen: null, nastroj: 'mood', energia: 'energy', stres: 'stress' }[miara];
+  const wart = okno.map((w) => (pole ? w[pole] : snuZWpisu(w))).filter((x) => x != null).map(Number);
+  return wart.length >= 7 ? Math.round((wart.reduce((a, b) => a + b, 0) / wart.length) * 10) / 10 : null;
+}
+
+/**
+ * Postęp celu 0–1 albo null, gdy nie da się policzyć.
+ * @param {Cel & { metric?: string|null, metric_target?: number|null }} c @param {KamienMilowy[]} kamienie @param {Nawyk[]} nawyki @param {WpisNawyku[]} logi @param {string} dzis
+ * @param {{ wpisy?: any[], epizody?: any[] }} [zdrowie]
+ */
+export function postepCelu(c, kamienie, nawyki, logi, dzis, zdrowie = {}) {
   if (c.status === 'done') return 1;
+  if (c.progress_mode === 'health' && c.metric && c.metric in MIARY && c.metric_target != null) {
+    const mi = MIARY[/** @type {keyof typeof MIARY} */ (c.metric)];
+    const v = wartoscMiary(/** @type {keyof typeof MIARY} */ (c.metric), zdrowie.wpisy ?? [], zdrowie.epizody ?? [], dzis);
+    if (v == null) return null;
+    const cel = Number(c.metric_target);
+    if (mi.wiecej) return cel > 0 ? Math.min(1, v / cel) : 1;
+    return v <= cel ? 1 : Math.max(0, cel / v);
+  }
   if (c.progress_mode === 'manual') return c.progress_manual == null ? null : c.progress_manual / 100;
   if (c.progress_mode === 'habits') {
     const s = nawyki.filter((n) => n.goal_id === c.id && n.active !== false)
@@ -134,12 +172,12 @@ export function poziom(xp) {
 }
 
 /**
- * Punkty XP z danych. Zwraca sumę, punkty z wybranego dnia i rozbicie na źródła.
- * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[] }} dane
+ * Punkty XP z danych (zadania opcjonalnie: zrobione zadanie +5). Zwraca sumę, punkty z wybranego dnia i rozbicie na źródła.
+ * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[], zadania?: any[] }} dane
  * @param {string} [dzien] dzień, dla którego liczymy „dziś +X XP”
  */
-export function obliczXP({ wpisy, nawyki, logi, cele, kamienie }, dzien = ymd()) {
-  const r = { nawyki: 0, serie: 0, wpisy: 0, kamienie: 0, cele: 0 };
+export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [] }, dzien = ymd()) {
+  const r = { nawyki: 0, serie: 0, wpisy: 0, zadania: 0, kamienie: 0, cele: 0 };
   let wDniu = 0;
   const poId = new Map(nawyki.map((n) => [n.id, n]));
   for (const l of logi) {
@@ -178,6 +216,7 @@ export function obliczXP({ wpisy, nawyki, logi, cele, kamienie }, dzien = ymd())
     r.cele += p;
     if (c.done_at && ymd(new Date(c.done_at)) === dzien) wDniu += p;
   }
-  const suma = r.nawyki + r.serie + r.wpisy + r.kamienie + r.cele;
+  for (const z of zadania) if (z.done_at) { r.zadania += XP.zadanie; if (ymd(new Date(z.done_at)) === dzien) wDniu += XP.zadanie; }
+  const suma = r.nawyki + r.serie + r.wpisy + r.zadania + r.kamienie + r.cele;
   return { suma, wDniu, rozbicie: r };
 }

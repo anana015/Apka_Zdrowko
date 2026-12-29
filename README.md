@@ -2,7 +2,7 @@
 
 Prywatna aplikacja PWA do zapisywania snu, nastroju, dolegliwości, leków i wyników badań. Pokazuje wykresy i możliwe zależności w danych. Nie stawia diagnoz i nie zastępuje lekarza.
 
-**Stan: 0.14.0.** Cele roczne z osią czasu, nawyki z seriami i ogrodem roślin, punkty XP i poziomy, wygląd „lawendowe szkło” z animacjami. Logowanie e-mailem i hasłem, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Stan: 0.15.0.** Tydzień z zadaniami i szybkim wpisem („dentysta wt 16:00”), przeglądy tygodnia i kwartału, cele zdrowotne liczone z danych, nawyki w zależnościach. Cele roczne z osią czasu, nawyki z seriami i ogrodem roślin, punkty XP i poziomy, wygląd „lawendowe szkło” z animacjami. Logowanie e-mailem i hasłem, synchronizacja z Supabase (Frankfurt, UE), działanie offline, dolegliwości z listą objawów alarmowych, leki, badania z dokumentami i odczytem wyników z PDF lub zdjęć (na urządzeniu), wykresy, zależności i raport dla lekarza. Historia zmian: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 Hosting: GitHub Pages z publicznego repozytorium. Migracje bazy wgrywa się ręcznie w SQL Editorze Supabase (pliki `supabase/migrations/`, po kolei).
 

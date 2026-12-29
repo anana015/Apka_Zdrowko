@@ -201,9 +201,9 @@ const KIEDY = ['tego samego dnia', 'następnego dnia'];
 
 /**
  * Główna funkcja: lista zależności do pokazania.
- * @param {{ wpisy: import('./obliczenia.js').Wpis[], epizody: import('./obliczenia.js').Epizod[], leki?: import('./obliczenia.js').Lek[], przyjecia?: import('./obliczenia.js').Przyjecie[], opcje?: Partial<typeof PROGI> }} p
+ * @param {{ wpisy: import('./obliczenia.js').Wpis[], epizody: import('./obliczenia.js').Epizod[], leki?: import('./obliczenia.js').Lek[], przyjecia?: import('./obliczenia.js').Przyjecie[], nawyki?: any[], logiNawykow?: any[], opcje?: Partial<typeof PROGI> }} p
  */
-export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], opcje = {} }) {
+export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], nawyki = [], logiNawykow = [], opcje = {} }) {
   const P = { ...PROGI, ...opcje };
   const rng = mulberry32(P.ziarno);
 
@@ -261,6 +261,25 @@ export function analizujZaleznosci({ wpisy, epizody, leki = [], przyjecia = [], 
       czynnik: (d) => (d.jakosc == null ? null : d.jakosc <= 2),
       zdanie: (pa, pb, lag) => `Po nocach ze słabą jakością snu (1–2 z 5) ból głowy wystąpił ${KIEDY[lag]} w ${pa} przypadków, a po lepszych nocach w ${pb}`,
     },
+    // Nawyki (0.15.0): dzień liczy się tylko, gdy nawyk był zaplanowany i już istniał; wykonany = osiągnięty cel dnia.
+    ...nawyki.filter((n) => n.active !== false).map((n) => {
+      /** @type {Map<string, number>} */ const w = new Map();
+      for (const l of logiNawykow) if (l.habit_id === n.id) w.set(l.log_date, Math.max(w.get(l.log_date) ?? 0, Number(l.value)));
+      const cel = Number(n.target ?? 1);
+      const f = n.frequency ?? { type: 'daily' };
+      const dt = (/** @type {string} */ d) => { const [r, m, dz] = d.split('-').map(Number); return ((new Date(r, m - 1, dz).getDay() + 6) % 7) + 1; };
+      return {
+        id: `nawyk:${n.id}`,
+        czynnik: (/** @type {Dzien} */ d) => {
+          if (n.start_date && d.data < n.start_date) return null;
+          if (f.type === 'days' && !(f.days ?? []).includes(dt(d.data))) return null;
+          return (w.get(d.data) ?? 0) >= cel;
+        },
+        zdanie: (/** @type {string} */ pa, /** @type {string} */ pb, /** @type {number} */ lag) => lag === 0
+          ? `W dni z nawykiem „${n.name}” ból głowy wystąpił w ${pa} przypadków, a w dni bez niego w ${pb}`
+          : `Dzień po wykonaniu nawyku „${n.name}” ból głowy wystąpił w ${pa} przypadków, a w pozostałych przypadkach w ${pb}`,
+      };
+    }),
     ...tagi.map((t) => ({
       id: `tag:${t}`,
       czynnik: (/** @type {Dzien} */ d) => d.tagi.includes(t),

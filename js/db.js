@@ -8,10 +8,10 @@
 import { uuid } from './utils.js';
 
 const NAZWA_BAZY = 'dziennik-zdrowia';
-const WERSJA_BAZY = 2;
+const WERSJA_BAZY = 3;
 
 export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents',
-  'goals', 'milestones', 'projects', 'habits', 'habit_logs']);
+  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews']);
 /** @typedef {typeof TABELE[number]} Tabela */
 
 /** Zdarzenie „zmiana” po każdym zapisie lub usunięciu. */
@@ -25,6 +25,11 @@ export function otworz() {
     const req = indexedDB.open(NAZWA_BAZY, WERSJA_BAZY);
     req.onupgradeneeded = (e) => {
       const db = req.result;
+      if (e.oldVersion < 3) {
+        // 0.15.0: zadania i przeglądy.
+        db.createObjectStore('tasks', { keyPath: 'id' }).createIndex('due_date', 'due_date');
+        db.createObjectStore('reviews', { keyPath: 'id' });
+      }
       if (e.oldVersion < 2) {
         // 0.13.0: cele i nawyki. Każdy magazyn tworzony osobno, więc aktualizacja z wersji 1 zachowuje dane zdrowotne.
         db.createObjectStore('goals', { keyPath: 'id' }).createIndex('year', 'year');
@@ -126,7 +131,7 @@ export async function zapisz(tabela, rekord) {
 const POWIAZANIA = /** @type {Record<string, [Tabela, string, 'kasuj'|'odepnij'][]>} */ ({
   medications: [['medication_intakes', 'medication_id', 'kasuj']],
   symptom_episodes: [['medication_intakes', 'episode_id', 'odepnij']],
-  goals: [['milestones', 'goal_id', 'kasuj'], ['habits', 'goal_id', 'odepnij'], ['projects', 'goal_id', 'odepnij']],
+  goals: [['milestones', 'goal_id', 'kasuj'], ['habits', 'goal_id', 'odepnij'], ['projects', 'goal_id', 'odepnij'], ['tasks', 'goal_id', 'odepnij']],
   habits: [['habit_logs', 'habit_id', 'kasuj']],
 });
 
@@ -154,10 +159,11 @@ export async function usun(tabela, id) {
 
 /** Dane celów i nawyków (ekrany Nawyki, Rok, Dziś). */
 export async function wczytajPostepy() {
-  const [wpisy, nawyki, logi, cele, kamienie, projekty] = await Promise.all([
+  const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody] = await Promise.all([
     wszystkie('daily_entries'), wszystkie('habits'), wszystkie('habit_logs'), wszystkie('goals'), wszystkie('milestones'), wszystkie('projects'),
+    wszystkie('tasks'), wszystkie('reviews'), wszystkie('symptom_episodes'),
   ]);
-  return { wpisy, nawyki, logi, cele, kamienie, projekty };
+  return { wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody };
 }
 
 /** Wszystkie dane potrzebne widokom. */

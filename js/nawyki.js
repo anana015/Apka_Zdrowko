@@ -8,7 +8,11 @@ import { ymd } from './obliczenia.js';
 import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
-import { plynnie, dymekXP } from './animacje.js';
+import { plynnie, dymekXP, dzbanek, rozblysk } from './animacje.js';
+
+/** Chwila ostatniego „+ Szklanka”: woda w szklance podnosi się dopiero, gdy dzbanek zacznie lać. */
+let nalanoO = 0;
+const KOLOR_PLATKOW = { lawenda: '#8C86E0', mieta: '#4FA97A', brzoskwinia: '#E0824F', niebo: '#5B97CF', roz: '#D2658F', piasek: '#C9A23E' };
 import { rysujOgrod } from './ogrod.js';
 
 /** Nawyk dotknięty ostatnio: jego kafelek dostaje animację po przerysowaniu. */
@@ -55,7 +59,7 @@ function kafelek(n, w, data) {
   const cel = Number(n.target ?? 1);
   const wartosc = w.get(data) ?? 0;
   const gotowe = wartosc >= cel;
-  const s = seria(n, w, ymd());
+  const dniSerii = seria(n, w, ymd());
   const plan = n.frequency?.type === 'weekly' ? `${wykonaniaWTygodniu(w, n, data)}/${n.frequency.times ?? 1} w tym tygodniu` : null;
   const etykieta = cel === 1
     ? `${n.name}: ${gotowe ? 'zrobione' : 'do zrobienia'}`
@@ -69,6 +73,7 @@ function kafelek(n, w, data) {
       await ustawWartosc(n, data, nowa);
       if (nowa > wartosc) {
         ostatnioDotkniety = n.id;
+        if (nowa >= cel && wartosc < cel) rozblysk(miejsce, /** @type {any} */ (KOLOR_PLATKOW)[n.color ?? 'lawenda']);
         dymekXP(miejsce, nowa >= cel && wartosc < cel ? (wartosc > 0 ? 10 - 3 : 10) : wartosc === 0 ? 3 : 0);
       }
     }, 250) },
@@ -77,7 +82,8 @@ function kafelek(n, w, data) {
   h('span', { class: 'nawyk__nazwa', text: n.name }),
   h('span', { class: 'nawyk__stan', text: cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
   cel > 1 ? pasek(wartosc / cel, 'nawyk__pasek', `nawyk:${n.id}:${data}`) : null,
-  h('span', { class: 'nawyk__seria', text: [s ? `seria ${s}` : null, plan].filter(Boolean).join(' · ') || '\u00a0' }));
+  gotowe ? s('svg', { class: 'nawyk__ptaszek', viewBox: '0 0 26 26', 'aria-hidden': 'true' }, s('circle', { cx: 13, cy: 13, r: 13 }), s('path', { d: 'M7.5 13.5l3.6 3.6 7.4-7.6' })) : null,
+  h('span', { class: 'nawyk__seria', text: [dniSerii ? `seria ${dniSerii}` : null, plan].filter(Boolean).join(' · ') || '\u00a0' }));
   const pop = ostatnioDotkniety === n.id;
   if (pop) ostatnioDotkniety = '';
   return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}` }, glowny,
@@ -101,13 +107,21 @@ function szklanka(n, w, data) {
   const poziomWody = Math.min(1, wartosc / cel);
   const y = (1 - poziomWody) * 92;
   return h('div', { class: 'woda' },
-    h('div', { class: 'woda__szklanka', 'aria-hidden': 'true' }, svgSzklanki(y, `woda:${n.id}:${data}`)),
+    h('div', { class: `woda__szklanka${Date.now() - nalanoO < 1500 ? ' woda__szklanka--nalewanie' : ''}`, 'aria-hidden': 'true' }, svgSzklanki(y, `woda:${n.id}:${data}`)),
     h('div', { class: 'woda__opis' },
       h('p', { class: 'woda__tytul', text: 'Woda' }),
       h('p', { class: 'woda__licznik', text: `${liczba(wartosc)} z ${liczba(cel)} ${n.unit ?? 'szkl.'}` }),
       h('div', { class: 'przyciski' },
         h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: '−', 'aria-label': 'Odejmij szklankę', disabled: wartosc <= 0, on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc - 1), 250) } }),
-        h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: '+ Szklanka', on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc + 1), 250) } }))));
+        h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: '+ Szklanka', on: { click: bezPowtorzen(async (/** @type {Event} */ e) => {
+          const przycisk = /** @type {HTMLElement} */ (e.currentTarget);
+          const miejsce = przycisk.getBoundingClientRect();
+          const szkl = przycisk.closest('.woda')?.querySelector('.woda__szklanka svg');
+          if (szkl) dzbanek(szkl.getBoundingClientRect());
+          nalanoO = Date.now();
+          await ustawWartosc(n, data, wartosc + 1);
+          dymekXP(miejsce, wartosc + 1 === cel ? 10 : wartosc === 0 ? 3 : 0);
+        }, 700) } }))));
 }
 
 /** @param {number} y przesunięcie wody w dół (0 = pełna, 92 = pusta) @param {string} klucz */
@@ -115,7 +129,10 @@ let licznikSzklanek = 0;
 function svgSzklanki(y, klucz) {
   const id = `woda-${++licznikSzklanek}`;
   const ksztalt = 'M10 8h60l-7 104H17z';
-  const ciecz = s('rect', { class: 'woda__ciecz', x: 0, y: 18, width: 80, height: 120 });
+  // Woda z falującą powierzchnią: fala to szerszy kształt przesuwany w poziomie.
+  const ciecz = s('g', { class: 'woda__ciecz' },
+    s('path', { class: 'woda__fala', d: 'M-40 22 q 10 -5 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 V 140 H -40 Z' }),
+    s('rect', { class: 'woda__fala-tlo', x: 0, y: 24, width: 80, height: 120 }));
   plynnie(ciecz, klucz, 'transform', `translateY(${y.toFixed(1)}px)`);
   return s('svg', { viewBox: '0 0 80 120', width: 64, height: 96 },
     s('defs', {}, s('clipPath', { id }, s('path', { d: ksztalt }))),

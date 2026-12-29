@@ -6,7 +6,8 @@
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
 import { $, h, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
-import { OBSZARY, postepCelu, obliczXP } from './postepy.js';
+import { OBSZARY, postepCelu, obliczXP, MIARY, wartoscMiary } from './postepy.js';
+import { otworzPrzeglad } from './tydzien.js';
 import { pasekPoziomu } from './poziom.js';
 import { pasek } from './nawyki.js';
 import { konfetti } from './animacje.js';
@@ -45,6 +46,7 @@ export async function render() {
       on: { click: () => otworzCel(null, { top: true }) },
     })));
   renderOs(dane, cele);
+  renderKwartaly(dane, dzis);
   const wgObszaru = OBSZARY.map((o) => [o, pozostale.filter((c) => c.area === o.id)]).filter(([, l]) => /** @type {any[]} */ (l).length);
   $('#rok-pozostale').replaceChildren(...(wgObszaru.length
     ? wgObszaru.map(([o, l]) => h('div', { class: 'grupa-celow' }, h('h3', { text: /** @type {any} */ (o).nazwa }), h('div', { class: 'siatka-celow' }, /** @type {any[]} */ (l).map(karta))))
@@ -56,7 +58,9 @@ export async function render() {
 
 /** @param {any} c @param {Awaited<ReturnType<typeof db.wczytajPostepy>>} dane @param {string} dzis */
 function kartaCelu(c, dane, dzis) {
-  const p = postepCelu(c, dane.kamienie, dane.nawyki, dane.logi, dzis);
+  const p = postepCelu(c, dane.kamienie, dane.nawyki, dane.logi, dzis, { wpisy: dane.wpisy, epizody: dane.epizody });
+  const miara = c.progress_mode === 'health' && c.metric in MIARY ? /** @type {any} */ (MIARY)[c.metric] : null;
+  const wartosc = miara ? wartoscMiary(c.metric, dane.wpisy, dane.epizody, dzis) : null;
   const kamienie = dane.kamienie.filter((k) => k.goal_id === c.id).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   const nawyki = dane.nawyki.filter((n) => n.goal_id === c.id && n.active !== false);
   const przelacz = (/** @type {any} */ k) => bezPowtorzen(async () => {
@@ -68,13 +72,32 @@ function kartaCelu(c, dane, dzis) {
       h('span', { class: 'karta-celu__obszar', text: nazwaObszaru(c.area) }),
       c.status === 'done' ? h('span', { class: 'karta-celu__znacznik', text: 'Osiągnięty' }) : c.deadline ? h('span', { class: 'drobny', text: `do ${krotko(c.deadline)}` }) : null),
     h('h3', { class: 'karta-celu__tytul', text: c.title }),
-    p == null ? h('p', { class: 'drobny', text: c.progress_mode === 'habits' ? 'Przypnij nawyki, aby liczyć postęp.' : 'Dodaj kamienie milowe, aby widzieć postęp.' })
+    miara ? h('p', { class: 'drobny', text: `${miara.nazwa}: ${wartosc == null ? 'za mało wpisów (min. 7 w 30 dniach)' : `${String(wartosc).replace('.', ',')} ${miara.jednostka}`} · cel ${miara.wiecej ? '≥' : '≤'} ${String(c.metric_target).replace('.', ',')} ${miara.jednostka}` }) : null,
+    p == null ? (miara ? null : h('p', { class: 'drobny', text: c.progress_mode === 'habits' ? 'Przypnij nawyki, aby liczyć postęp.' : 'Dodaj kamienie milowe, aby widzieć postęp.' }))
       : h('div', { class: 'karta-celu__postep' }, pasek(p, 'pasek-celu', `cel:${c.id}`), h('span', { class: 'drobny', text: `${Math.round(p * 100)}%` })),
     kamienie.length ? h('ul', { class: 'kamienie' }, kamienie.map((k) => h('li', {},
       h('label', { class: 'kamien' }, h('input', { type: 'checkbox', checked: Boolean(k.done_at), on: { change: przelacz(k) } }),
         h('span', { text: k.title }), k.due_date ? h('span', { class: 'drobny', text: krotko(k.due_date) }) : null)))) : null,
     nawyki.length ? h('p', { class: 'drobny', text: `Nawyki: ${nawyki.map((n) => `${n.icon ?? ''} ${n.name}`.trim()).join(', ')}` }) : null,
     h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', 'aria-label': `Edytuj cel: ${c.title}`, on: { click: () => otworzCel(c) } }));
+}
+
+/** Przeglądy kwartalne Q1–Q4. @param {Awaited<ReturnType<typeof db.wczytajPostepy>>} dane @param {string} dzis */
+function renderKwartaly(dane, dzis) {
+  const kw = [0, 1, 2, 3].map((i) => {
+    const poczatek = `${rok}-${String(i * 3 + 1).padStart(2, '0')}-01`;
+    const koniec = ymd(new Date(rok, i * 3 + 3, 0));
+    const p = dane.przeglady.filter((x) => x.kind === 'quarter' && x.period_start === poczatek)[0];
+    const teraz = dzis >= poczatek && dzis <= koniec;
+    const zrobioneZad = dane.zadania.filter((z) => z.done_at && z.due_date && z.due_date >= poczatek && z.due_date <= koniec).length;
+    const kamienie = dane.kamienie.filter((k) => k.done_at && ymd(new Date(k.done_at)) >= poczatek && ymd(new Date(k.done_at)) <= koniec).length;
+    return h('div', { class: `kwartal${teraz ? ' kwartal--teraz' : ''}` },
+      h('span', { class: 'kwartal__nazwa', text: `Q${i + 1}` }),
+      h('span', { class: 'drobny', text: `${kamienie} kam. milowych · ${zrobioneZad} zadań` }),
+      dzis >= poczatek ? h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: p ? 'Twój przegląd' : 'Zrób przegląd', on: { click: () => otworzPrzeglad('quarter', poczatek, p) } })
+        : h('span', { class: 'drobny', text: 'jeszcze przed Tobą' }));
+  });
+  $('#rok-kwartaly').replaceChildren(...kw);
 }
 
 /** Oś czasu: 12 miesięcy w 4 kwartałach, projekty jako paski, terminy celów jako znaczniki. @param {any} dane @param {any[]} cele */
@@ -150,12 +173,17 @@ async function otworzCel(c, domyslne = {}) {
   const tryb = /** @type {HTMLSelectElement} */ (h('select', { id: 'cel-tryb' },
     h('option', { value: 'milestones', text: 'Z kamieni milowych', selected: src.progress_mode === 'milestones' }),
     h('option', { value: 'habits', text: 'Z przypiętych nawyków (ostatnie 30 dni)', selected: src.progress_mode === 'habits' }),
+    h('option', { value: 'health', text: 'Z danych o zdrowiu (ostatnie 30 dni)', selected: src.progress_mode === 'health' }),
     h('option', { value: 'manual', text: 'Ustawiam ręcznie', selected: src.progress_mode === 'manual' })));
+  const miara = /** @type {HTMLSelectElement} */ (h('select', { id: 'cel-miara' }, Object.entries(MIARY).map(([k, m]) => h('option', { value: k, text: `${m.nazwa} (${m.wiecej ? 'więcej' : 'mniej'} = lepiej)`, selected: k === (src.metric ?? 'sen') }))));
+  const docelowa = wejscie({ id: 'cel-docelowa', type: 'number', min: 0, max: 31, step: 0.5, inputmode: 'decimal', value: String(src.metric_target ?? MIARY.sen.domyslnie) });
+  miara.addEventListener('change', () => { docelowa.value = String(/** @type {any} */ (MIARY)[miara.value].domyslnie); });
+  const zdrowiePole = h('div', { class: 'pola-2', hidden: src.progress_mode !== 'health' }, pole('cel-miara', 'Miara', miara), pole('cel-docelowa', 'Wartość docelowa', docelowa));
   const reczny = wejscie({ id: 'cel-reczny', type: 'range', min: 0, max: 100, step: 5, value: String(src.progress_manual ?? 0) });
   const recznyOpis = h('output', { for: 'cel-reczny', text: `${src.progress_manual ?? 0}%` });
   reczny.addEventListener('input', () => { recznyOpis.textContent = `${reczny.value}%`; });
   const recznyPole = h('div', { class: 'pole', hidden: src.progress_mode !== 'manual' }, h('label', { for: 'cel-reczny' }, 'Postęp ', recznyOpis), reczny);
-  tryb.addEventListener('change', () => { recznyPole.hidden = tryb.value !== 'manual'; });
+  tryb.addEventListener('change', () => { recznyPole.hidden = tryb.value !== 'manual'; zdrowiePole.hidden = tryb.value !== 'health'; });
   const status = /** @type {HTMLSelectElement} */ (h('select', { id: 'cel-status' },
     h('option', { value: 'active', text: 'W toku', selected: src.status === 'active' }),
     h('option', { value: 'done', text: 'Osiągnięty', selected: src.status === 'done' }),
@@ -187,7 +215,7 @@ async function otworzCel(c, domyslne = {}) {
     pole('cel-opis', 'Po co (opcjonalnie)', opis),
     h('fieldset', { class: 'pole' }, h('legend', { text: 'Kamienie milowe' }), listaK, dodajK),
     h('div', { class: 'pola-2' }, pole('cel-tryb', 'Jak liczyć postęp', tryb), pole('cel-status', 'Stan', status)),
-    recznyPole, blad,
+    recznyPole, zdrowiePole, blad,
   ], async () => {
     const t = tytulP.value.trim();
     if (!t) { pokazBlad(blad, 'Wpisz, jaki to cel.'); tytulP.focus(); return; }
@@ -195,10 +223,13 @@ async function otworzCel(c, domyslne = {}) {
       const ile = (await db.wszystkie('goals')).filter((g) => g.year === src.year && g.top && g.status !== 'dropped' && g.id !== c?.id).length;
       if (ile >= 3) { pokazBlad(blad, 'Masz już 3 najważniejsze cele. Odznacz któryś albo dodaj ten jako zwykły.'); return; }
     }
+    const cel = Number(docelowa.value);
+    if (tryb.value === 'health' && !(docelowa.value !== '' && cel >= 0 && cel <= 31)) { pokazBlad(blad, 'Podaj wartość docelową od 0 do 31.'); docelowa.focus(); return; }
     const nowyStatus = status.value;
     const zapisany = await db.zapisz('goals', {
       ...(c ?? {}), year: src.year, title: t, area: obszar.value, top: glowny.checked, deadline: termin.value || null,
       description: opis.value.trim() || null, progress_mode: tryb.value, progress_manual: tryb.value === 'manual' ? Number(reczny.value) : (c?.progress_manual ?? null),
+      metric: tryb.value === 'health' ? miara.value : null, metric_target: tryb.value === 'health' ? cel : null,
       status: nowyStatus, done_at: nowyStatus === 'done' ? (c?.done_at ?? new Date().toISOString()) : null,
     });
     for (const id of usuniete) await db.usun('milestones', id);

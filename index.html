@@ -39,6 +39,7 @@
     <symbol id="i-alarm" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
     <symbol id="i-tel" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.5a12 12 0 0 0 6.2 6.2l1.5-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></symbol>
     <symbol id="i-nawyki" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="m14.5 17 2 2 3.5-4"/></symbol>
+    <symbol id="i-tydzien" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></symbol>
     <symbol id="i-rok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/></symbol>
     <symbol id="i-zdrowie" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -109,6 +110,14 @@
           <a class="btn btn-drugorzedny btn-maly" href="#nawyki">Wszystkie</a>
         </div>
         <div id="dzis-nawyki"></div>
+      </section>
+
+      <section class="sekcja sekcja--zadania-dnia" aria-labelledby="dzis-zadania-tytul">
+        <div class="sekcja__naglowek">
+          <h2 id="dzis-zadania-tytul">Zadania <span class="licznik-dawek" id="dzis-zadania-postep"></span></h2>
+          <a class="btn btn-drugorzedny btn-maly" href="#tydzien">Tydzień</a>
+        </div>
+        <div id="dzis-zadania"></div>
       </section>
 
       <section class="sekcja sekcja--leki-dnia" aria-labelledby="dzis-leki-tytul">
@@ -233,6 +242,25 @@
       <div id="nawyki-lista"></div>
     </section>
 
+    <section class="ekran" id="ekran-tydzien" data-ekran="tydzien" aria-labelledby="tydz-tytul" hidden>
+      <div class="naglowek-dnia">
+        <button type="button" class="przycisk-ikona" id="tydz-poprzedni" aria-label="Poprzedni tydzień"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wstecz"/></svg></button>
+        <div class="naglowek-dnia__tekst">
+          <h1 id="tydz-tytul" class="tytul-roku" tabindex="-1">Twój <em>tydzień</em></h1>
+          <p class="drobny" id="tydz-zakres"></p>
+        </div>
+        <button type="button" class="przycisk-ikona" id="tydz-nastepny" aria-label="Następny tydzień"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dalej"/></svg></button>
+      </div>
+      <p class="tydz-wroc"><button type="button" class="btn btn-drugorzedny btn-maly" id="tydz-dzis" hidden>Wróć do bieżącego tygodnia</button></p>
+      <div id="tydz-szybki"></div>
+      <div id="tydz-dni" class="tydzien"></div>
+      <section id="tydz-bez-daty" class="sekcja"></section>
+      <section class="sekcja" aria-labelledby="tydz-podsumowanie-tytul">
+        <h2 id="tydz-podsumowanie-tytul">Podsumowanie tygodnia</h2>
+        <div id="tydz-podsumowanie"></div>
+      </section>
+    </section>
+
     <section class="ekran" id="ekran-rok" data-ekran="rok" aria-labelledby="rok-tytul" hidden>
       <div class="naglowek-dnia">
         <button type="button" class="przycisk-ikona" id="rok-poprzedni" aria-label="Poprzedni rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wstecz"/></svg></button>
@@ -258,6 +286,10 @@
         <h2 id="rok-pozostale-tytul">Pozostałe cele</h2>
         <div id="rok-pozostale"></div>
         <div id="rok-porzucone"></div>
+      </section>
+      <section class="sekcja" aria-labelledby="rok-kwartaly-tytul">
+        <h2 id="rok-kwartaly-tytul">Przeglądy kwartalne</h2>
+        <div class="kwartaly" id="rok-kwartaly"></div>
       </section>
     </section>
 
@@ -553,6 +585,7 @@
   <nav class="nawigacja" aria-label="Główna">
     <a href="#dzis" data-cel="dzis"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dzis"/></svg><span>Dziś</span></a>
     <a href="#nawyki" data-cel="nawyki" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-nawyki"/></svg><span>Nawyki</span></a>
+    <a href="#tydzien" data-cel="tydzien" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-tydzien"/></svg><span>Tydzień</span></a>
     <a href="#rok" data-cel="rok" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
     <a href="#historia" data-cel="zdrowie" id="nav-zdrowie" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-zdrowie"/></svg><span>Zdrowie</span></a>
     <a href="#historia" data-cel="historia" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-historia"/></svg><span>Historia</span></a>

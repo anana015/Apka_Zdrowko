@@ -17,13 +17,14 @@ import * as ustawienia from './ustawienia.js';
 import * as wiedza from './wiedza.js';
 import * as nawyki from './nawyki.js';
 import * as rok from './rok.js';
+import * as tydzien from './tydzien.js';
 import { ustawModulPlanu, bezPlanu } from './tryb.js';
 import { zainicjujEpizody } from './dolegliwosci.js';
 import { skonfigurowano, zainicjujLogowanie, zdarzeniaAuth } from './auth.js';
 import { startSynchronizacji, uruchomHarmonogram, synchronizuj } from './synchronizacja.js';
 
 /** @type {Record<string, { init?: () => void, render: (p: URLSearchParams) => Promise<void>|void, odswiez?: () => Promise<void>|void, tytul: string }>} */
-const EKRANY = { dzis, nawyki, rok, historia, wykresy, leki, badania, ustawienia, wiedza };
+const EKRANY = { dzis, nawyki, tydzien, rok, historia, wykresy, leki, badania, ustawienia, wiedza };
 /** Ekrany w zakładce „Zdrowie” (pasek u góry ekranu). */
 const ZDROWIE = [['historia', 'Historia'], ['wykresy', 'Wykresy'], ['leki', 'Leki'], ['badania', 'Badania']];
 const NAZWY_ZDROWIA = [...ZDROWIE.map(([n]) => n), 'wiedza'];
@@ -41,7 +42,7 @@ let aktywny = null;
 
 function parsujHash() {
   const [nazwa, zapytanie] = location.hash.slice(1).split('?');
-  const dostepny = nazwa in EKRANY && !(bezPlanu() && ['nawyki', 'rok'].includes(nazwa));
+  const dostepny = nazwa in EKRANY && !(bezPlanu() && ['nawyki', 'tydzien', 'rok'].includes(nazwa));
   return { nazwa: dostepny ? nazwa : 'dzis', parametry: new URLSearchParams(zapytanie ?? '') };
 }
 

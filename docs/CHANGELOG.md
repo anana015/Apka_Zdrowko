@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 (2026-12-29) — Tydzień, przeglądy, cele zdrowotne, nowe animacje
+**Najpierw migracja:** uruchom `supabase/migrations/0011_tydzien.sql` w SQL Editor (wynik kontrolny: `tabele = 2`, `bez_rls = 0`, `kolumny_celu = 2`), dopiero potem wgraj pliki. Bez migracji synchronizacja pokaże komunikat o brakującej migracji 0011, a dane zostaną na urządzeniu.
+
+### Dodano
+- **Ekran Tydzień** (nowa zakładka w dolnym menu): 7 dni z zadaniami, kropką nastroju, ⚡ przy bólu głowy i licznikiem nawyków; poprzedni/następny tydzień; lista „Kiedyś” (zadania bez daty).
+- **Szybki wpis** z rozpoznawaniem dnia i godziny po polsku: „dentysta wt 16:00”, „basen jutro 7-8”, „urodziny mamy 12.01”, „trening sob o 10 1,5h”, „raport do pt”. Podgląd rozpoznanych elementów pod polem.
+- **Zadania na ekranie Dziś** (z zaległymi), odhaczenie daje **+5 XP**; zadanie można przypiąć do celu.
+- **Przegląd tygodnia** (3 pytania) z podsumowaniem: % nawyków, zadania, średni sen i nastrój, dni z bólem, XP w tygodniu. **Przeglądy kwartalne** Q1–Q4 na ekranie Rok.
+- **Cele zdrowotne liczone z danych** (tryb „Z danych o zdrowiu”): średni sen, nastrój, energia, stres albo liczba dni z bólem głowy w ostatnich 30 dniach (min. 7 wpisów).
+- **Nawyki w Zależnościach:** „W dni z nawykiem „X” ból głowy wystąpił…”. Liczone tylko dni, w których nawyk był zaplanowany.
+- **Animacje:** dzbanek dolewa wodę do szklanki (woda podnosi się, gdy leci strumień, powierzchnia faluje), wybuch płatków i rysowany ptaszek przy ukończeniu nawyku, przekreślenie zadania. Przy „ogranicz ruch” animacje są wyłączone.
+
+### Zmieniono
+- Dolne menu ma 5 pozycji: Dziś · Nawyki · Tydzień · Rok · Zdrowie. Naprawiono menu boczne na szerokim ekranie przy wyłączonym module planu (układało się w 5 kolumn).
+- Lokalna baza w wersji 3 (nowe magazyny `tasks`, `reviews`); kopia JSON obejmuje zadania i przeglądy.
+
 ## 0.14.0 (2026-12-28) — „Mój rok”: nowy wygląd, ogród, animacje
 Bez migracji bazy. Wystarczy wgrać pliki (na 0.13.0 albo wcześniejszą wersję po uruchomieniu migracji 0009 i 0010).
 
