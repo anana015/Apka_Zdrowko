@@ -12,6 +12,7 @@ import { wartosciNawyku } from './postepy.js';
 import { ustawWartosc } from './nawyki.js';
 import { bezRuchu } from './animacje.js';
 import { adresZdjecia } from './tablica.js';
+import { uzupelnijZLinku, linkLubimy } from './lubimyczytac.js';
 
 /** Kolory okładek: [główny, ciemniejszy, akcent]. */
 export const OKLADKI = Object.freeze({
@@ -175,11 +176,35 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     razem && k.status !== 'done' ? h('div', { class: 'ksiega__plusy' }, plus(5), plus(10), plus(25)) : null,
     tempoEl,
     k.description ? h('details', { class: 'ksiega__opis' }, h('summary', { text: 'Opis książki' }), h('p', { text: k.description })) : null,
-    k.url ? h('a', { class: 'ksiega__link', href: k.url, target: '_blank', rel: 'noopener noreferrer', text: 'Lubimyczytać ↗' }) : null,
+    k.url ? h('a', { class: 'ksiega__link', href: k.url, target: '_blank', rel: 'noopener noreferrer', text: 'Lubimyczytać ↗' }) : formularzLinku(),
     h('div', { class: 'ksiega__akcje' }, k.status === 'done' ? null : skonczBtn,
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', on: { click: () => { zamknij(); akcje.onEdytuj(k); } } })),
     // Na wąskim ekranie lewa strona (notatka) pokazuje się tu, pod spodem.
     h('div', { class: 'ksiega__dol-mobilny' }));
+
+  /** Dla książek bez linku: wklej link do Lubimyczytać i pobierz opis, okładkę i liczbę stron (0.19.1). */
+  function formularzLinku() {
+    const pole = /** @type {HTMLInputElement} */ (h('input', { type: 'url', inputmode: 'url', id: 'ksiega-link', placeholder: 'https://lubimyczytac.pl/ksiazka/…', autocomplete: 'off' }));
+    const stan = h('p', { class: 'drobny', role: 'status' });
+    const przycisk = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Pobierz' }));
+    przycisk.addEventListener('click', async () => {
+      if (!linkLubimy(pole.value)) { stan.textContent = 'Wklej link do strony książki z lubimyczytac.pl.'; stan.className = 'blad'; pole.focus(); return; }
+      przycisk.disabled = true; stan.className = 'drobny'; stan.textContent = 'Pobieram dane z Lubimyczytać…';
+      try {
+        const { ksiazka, co, uwaga } = await uzupelnijZLinku(k, pole.value.trim());
+        toast(co.length ? `Dodano: ${co.join(', ')}` : 'Zapisano link');
+        if (uwaga) toast(uwaga);
+        await zamknij(false);
+        otworzKsiege(ksiazka, null, akcje);
+      } catch (e) {
+        stan.className = 'blad'; stan.textContent = /** @type {Error} */ (e).message; przycisk.disabled = false;
+        console.warn('Lubimyczytać:', e);
+      }
+    });
+    return h('details', { class: 'ksiega__lubimy' }, h('summary', { text: '+ Link do Lubimyczytać (opis i okładka)' }),
+      h('label', { for: 'ksiega-link', class: 'sr-only', text: 'Link do książki w Lubimyczytać' }),
+      h('div', { class: 'szybki__wiersz' }, pole, przycisk), stan);
+  }
 
   // --- Okładka (front + odwrót = lewa strona) i rozkładówka.
   const front = okladka(k, 'okladka ksiega__front');

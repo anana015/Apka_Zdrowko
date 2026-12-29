@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.1 (2026-12-29) — Lubimyczytać: poprawki
+Bez migracji. **Wklej ponownie kod funkcji** `ksiazka-z-linku` (panel Supabase → Edge Functions → `ksiazka-z-linku` → zakładka Code → zastąp całość zawartością `supabase/functions/ksiazka-z-linku/index.ts` → Deploy), potem wgraj pliki.
+
+### Naprawiono
+- **Pobieranie danych z Lubimyczytać:** funkcja odczytuje stronę bez bloku JSON-LD (tytuł i autor z „Tytuł | Autor”, autor z linku /autor/…, „Liczba stron”, pełny opis z akapitów pod „Szczegóły”, okładka). Wysyła nagłówki jak zwykła przeglądarka. Gdy Lubimyczytać odrzuci zapytanie albo brakuje opisu, dane bierze z Google Books i mówi o tym.
+- **Komunikat o błędzie** przy pobieraniu jest tuż pod polem linku (wcześniej na dole długiego okna, niewidoczny). Błąd zapisu jest na górze okna.
+- **Nazwisko autora na grzbiecie** nie jest ucinane: czcionka dopasowuje się do szerokości, a przy wąskim grzbiecie nazwisko biegnie pionowo, jak tytuł.
+
+### Dodano
+- **Link do Lubimyczytać w otwartej książce** (dla książek, które już są na półce): „+ Link do Lubimyczytać” → wklej → Pobierz. Dodaje link i opis, a autora, liczbę stron i okładkę tylko wtedy, gdy ich brakuje.
+
 ## 0.19.0 (2026-12-29) — Półka: okładki, Lubimyczytać, czytelne grzbiety, „Chcę przeczytać”
 **Najpierw:** uruchom `supabase/migrations/0016_ksiazki_okladki.sql` w SQL Editor (wynik: `nowe_kolumny = 3`).
 

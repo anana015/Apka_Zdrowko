@@ -5,7 +5,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, s, uuid, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
+import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
 import { XP } from './postepy.js';
 import { pasek } from './nawyki.js';
 import { konfetti, dymekXP, bezRuchu } from './animacje.js';
@@ -13,7 +13,7 @@ import { okno, zamknijOkno, pole } from './okno.js';
 import { otworzCel } from './rok.js';
 import { OKLADKI, NAZWY_KOLOROW, kolor, barwy, okladka, hashuj, otworzKsiege, ustawStrone } from './ksiega.js';
 import { przygotujZdjecie, adresZdjecia } from './tablica.js';
-import { klient, biezacyUzytkownik, skonfigurowano } from './auth.js';
+import { kolorZdjecia, wyslijOkladke, usunOkladke, daneZLinku, linkLubimy, okladkaZDanych } from './lubimyczytac.js';
 
 export const tytul = 'Książki';
 
@@ -165,7 +165,23 @@ function grzbiet(k) {
   const wys = Math.round(Math.min(132, Math.max(96, 92 + (hashuj(k.title) % 5) * 6 + strony / 80 + Math.min(12, L / 2))));
   el.style.width = `${szer}px`;
   el.style.height = `${wys}px`;
-  dopasujTytul(/** @type {HTMLElement} */ (el.querySelector('.grzbiet__tytul')), L, wys - (k.author ? 46 : 30), szer, Math.max(...k.title.split(/\s+/).map((/** @type {string} */ w) => w.length)));
+  // Nazwisko autora: poziomo, jeśli zmieści się w szerokości grzbietu; inaczej pionowo, jak tytuł (0.19.1).
+  const autorEl = /** @type {HTMLElement|null} */ (el.querySelector('.grzbiet__autor'));
+  let miejsceAutora = 0;
+  if (autorEl) {
+    const n = autorEl.textContent?.length ?? 0;
+    const poziomo = (szer - 6) / (n * 0.74);
+    if (poziomo >= 6.5) {
+      autorEl.style.fontSize = `${Math.min(8.5, poziomo).toFixed(1)}px`;
+      miejsceAutora = 16;
+    } else {
+      autorEl.classList.add('grzbiet__autor--pion');
+      const rozmiar = Math.max(6.5, Math.min(8, (szer - 10) / 1.2));
+      autorEl.style.fontSize = `${rozmiar.toFixed(1)}px`;
+      miejsceAutora = Math.min(wys * 0.4, n * rozmiar * 0.68 + 8);
+    }
+  }
+  dopasujTytul(/** @type {HTMLElement} */ (el.querySelector('.grzbiet__tytul')), L, wys - 30 - miejsceAutora, szer, Math.max(...k.title.split(/\s+/).map((/** @type {string} */ w) => w.length)));
   if (nowoOdlozona === k.id) nowoOdlozona = '';
   return el;
 }
@@ -259,60 +275,6 @@ function STARS(start = null) {
   return { el, wartosc: () => { const v = /** @type {HTMLInputElement|null} */ (el.querySelector('input:checked'))?.value; return v ? Number(v) : null; } };
 }
 
-const zalogowany = () => Boolean(skonfigurowano && klient && biezacyUzytkownik());
-
-/** Średni kolor zdjęcia okładki (do grzbietu na półce): #rrggbb. @param {Blob} blob */
-async function kolorZdjecia(blob) {
-  const bmp = await createImageBitmap(blob);
-  const c = document.createElement('canvas');
-  c.width = 24; c.height = 36;
-  const ctx = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
-  ctx.drawImage(bmp, 0, 0, 24, 36);
-  const d = ctx.getImageData(0, 0, 24, 36).data;
-  let r = 0, g = 0, b = 0, n = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const jasn = (d[i] + d[i + 1] + d[i + 2]) / 3;
-    if (jasn > 235 || jasn < 18) continue; // pomijamy białe tło i czerń
-    r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
-  }
-  if (!n) return null;
-  return `#${[r, g, b].map((x) => Math.round(x / n).toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** Wysyła okładkę do prywatnego bucketu (ten sam co tablica marzeń) i zapamiętuje na urządzeniu. @param {Blob} blob */
-async function wyslijOkladke(blob) {
-  const u = biezacyUzytkownik();
-  if (!zalogowany() || !u || !navigator.onLine) throw new Error('Do dodania okładki potrzebne jest połączenie z internetem i zalogowanie.');
-  const sciezka = `${u.id}/okladka-${uuid()}.jpg`;
-  const { error } = await klient.storage.from('tablica').upload(sciezka, blob, { contentType: 'image/jpeg', upsert: false });
-  if (error) throw new Error(/bucket|not found/i.test(error.message) ? 'Brak miejsca na zdjęcia w bazie. Administrator musi uruchomić migrację 0014_storage_tablica.sql.' : `Nie udało się wysłać okładki: ${error.message}`);
-  await db.zapiszObraz(sciezka, blob);
-  return sciezka;
-}
-
-/** Usuwa okładkę z bucketu i z urządzenia (cicho). @param {string|null|undefined} sciezka */
-async function usunOkladke(sciezka) {
-  if (!sciezka) return;
-  if (zalogowany()) await klient.storage.from('tablica').remove([sciezka]).catch(() => {});
-  await db.usunObraz(sciezka).catch(() => {});
-}
-
-/**
- * Dane z linku do Lubimyczytać przez funkcję Supabase „ksiazka-z-linku”.
- * @param {string} url
- * @returns {Promise<{ tytul: string, autor: string|null, strony: number|null, opis: string|null, url: string, okladka: { mime: string, base64: string }|null }>}
- */
-async function daneZLinku(url) {
-  if (!zalogowany() || !navigator.onLine) throw new Error('Do pobrania danych potrzebne jest połączenie z internetem i zalogowanie.');
-  const { data, error } = await klient.functions.invoke('ksiazka-z-linku', { body: { url } });
-  if (error) {
-    const tresc = await error.context?.json?.().catch(() => null);
-    if (tresc?.blad) throw new Error(tresc.blad);
-    throw new Error(/not found|404|Failed to send/i.test(String(error.message)) ? 'Funkcja „ksiazka-z-linku” nie jest jeszcze wdrożona w Supabase (instrukcja w docs/CHANGELOG.md, wersja 0.19.0).' : `Nie udało się pobrać danych: ${error.message}`);
-  }
-  return data;
-}
-
 /**
  * Okno dodawania i edycji książki.
  * @param {any|null} k @param {'want'|'reading'|'done'|'dropped'} [domyslnyStan] przy dodawaniu: gdzie trafi książka
@@ -320,6 +282,7 @@ async function daneZLinku(url) {
 export function otworzKsiazke(k, domyslnyStan = 'want') {
   const blad = h('p', { class: 'blad', role: 'alert', hidden: true });
   const info = h('p', { class: 'drobny', role: 'status' });
+  const bladLinku = h('p', { class: 'blad', role: 'alert', hidden: true });
   const we = (/** @type {Record<string, any>} */ a) => /** @type {HTMLInputElement} */ (h('input', a));
   const stanStartowy = k?.status ?? domyslnyStan;
   // Stan jako duże przełączniki na samej górze: od razu widać, gdzie trafi książka.
@@ -370,20 +333,17 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
 
   pobierz.addEventListener('click', async () => {
     const url = link.value.trim();
-    if (!/^https:\/\/(www\.)?lubimyczytac\.pl\//.test(url)) { pokazBlad(blad, 'Wklej link do książki z lubimyczytac.pl.'); link.focus(); return; }
-    pobierz.disabled = true; pobierz.textContent = 'Pobieram…'; blad.hidden = true;
+    if (!linkLubimy(url)) { pokazBlad(bladLinku, 'Wklej link do strony książki z lubimyczytac.pl (zaczyna się od https://lubimyczytac.pl/ksiazka/).'); link.focus(); return; }
+    pobierz.disabled = true; pobierz.textContent = 'Pobieram…'; bladLinku.hidden = true; info.textContent = 'Pobieram dane z Lubimyczytać…';
     try {
       const d = await daneZLinku(url);
       if (d.tytul) tytulP.value = d.tytul;
       if (d.autor) autor.value = d.autor;
       if (d.strony) stron.value = String(d.strony);
       if (d.opis) opis.value = d.opis;
-      if (d.okladka?.base64) {
-        const bajty = Uint8Array.from(atob(d.okladka.base64), (c) => c.charCodeAt(0));
-        await ustawNowaOkladke(await przygotujZdjecie(new File([bajty], 'okladka', { type: d.okladka.mime })));
-      }
-      info.textContent = `Pobrano: ${[d.tytul && 'tytuł', d.autor && 'autor', d.strony && 'liczba stron', d.opis && 'opis', d.okladka && 'okładka'].filter(Boolean).join(', ')}. Sprawdź i zapisz.`;
-    } catch (e) { pokazBlad(blad, /** @type {Error} */ (e).message); }
+      if (d.okladka?.base64 && !k?.cover_path) await ustawNowaOkladke(await okladkaZDanych(d.okladka));
+      info.textContent = `Pobrano: ${[d.tytul && 'tytuł', d.autor && 'autor', d.strony && 'liczba stron', d.opis && 'opis', d.okladka && !k?.cover_path && 'okładka'].filter(Boolean).join(', ')}.${d.uwaga ? ` ${d.uwaga}` : ''} Sprawdź i zapisz.`;
+    } catch (e) { info.textContent = ''; pokazBlad(bladLinku, /** @type {Error} */ (e).message); console.warn('Lubimyczytać:', e); }
     finally { pobierz.disabled = false; pobierz.textContent = 'Pobierz dane'; }
   });
 
@@ -411,10 +371,10 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
   tytulP.addEventListener('input', () => { if (!nowaOkladka && !k?.cover_path) pokazOkladke(null); });
 
   okno(k ? 'Książka' : 'Nowa książka', [
-    stan,
+    stan, blad,
     h('div', { class: 'pole' }, h('label', { for: 'ks-link', text: 'Link do Lubimyczytać (opcjonalnie)' }),
       h('div', { class: 'szybki__wiersz' }, link, pobierz), h('p', { class: 'drobny', text: 'Wklej link i pobierz: tytuł, autor, liczba stron, opis i okładka uzupełnią się same.' })),
-    info,
+    bladLinku, info,
     h('div', { class: 'ks-okladka-wiersz' }, podgladOkladki,
       h('div', { class: 'ks-okladka-przyciski' }, plikOkl, h('label', { for: 'ks-plik', class: 'btn btn-drugorzedny btn-maly', text: k?.cover_path ? 'Zmień zdjęcie okładki' : 'Dodaj zdjęcie okładki' }), usunOkl)),
     pole('ks-tytul', 'Tytuł', tytulP), pole('ks-autor', 'Autor (opcjonalnie)', autor),
@@ -422,7 +382,7 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
     postep, terminy, ocena,
     pole('ks-opis', 'Opis książki', opis),
     pole('ks-notatka', 'Moje notatki, cytaty, wrażenia', notatka),
-    kolory, blad,
+    kolory,
   ], async () => {
     const t = tytulP.value.trim();
     if (!t) { pokazBlad(blad, 'Wpisz tytuł.'); tytulP.focus(); return; }
@@ -434,7 +394,7 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
     if (url && !/^https:\/\//.test(url)) { pokazBlad(blad, 'Link musi zaczynać się od https://'); link.focus(); return; }
     let sciezka = usunietaOkladka ? null : k?.cover_path ?? null;
     if (nowaOkladka) {
-      try { sciezka = await wyslijOkladke(nowaOkladka); } catch (e) { pokazBlad(blad, /** @type {Error} */ (e).message); return; }
+      try { sciezka = await wyslijOkladke(nowaOkladka); } catch (e) { pokazBlad(blad, /** @type {Error} */ (e).message); blad.scrollIntoView({ block: 'center' }); return; }
     }
     if (k?.cover_path && k.cover_path !== sciezka) await usunOkladke(k.cover_path);
     const st = stanWartosc();
