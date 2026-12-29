@@ -1743,3 +1743,84 @@ button.poziom__odznaka:hover, button.poziom__odznaka:focus-visible { transform: 
 .samouczek__przyciski { display: flex; justify-content: flex-end; gap: 0.5rem; }
 body.samouczek-trwa { overflow: hidden; }
 .ozdoba--roslina-sama { margin-left: 1rem; }
+
+/* ---------- 0.22.0 ---------- */
+/* Nawyki: „Odpuść dziś” */
+.nawyk__odpusc { display: block; width: 100%; margin-top: 0.25rem; background: none; border: 0; padding: 0.25rem; min-height: 32px; font: inherit; font-size: 0.75rem; color: var(--tekst-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nawyk--odpuszczony .nawyk__glowny { opacity: 0.72; background-image: repeating-linear-gradient(135deg, transparent 0 8px, rgb(255 255 255 / 0.25) 8px 12px); }
+.nawyk--odpuszczony .nawyk__stan { font-style: italic; }
+/* Książka: seria, gatunek, cytaty */
+.ksiega__seria { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; margin: -0.25rem 0 0.75rem; font-size: 0.875rem; color: #5A4A70; }
+.ksiega__gatunek { padding: 0.125rem 0.5rem; border-radius: 999px; background: rgb(107 79 158 / 0.12); font-size: 0.75rem; font-weight: 650; }
+.ksiega__cytaty { margin: 0 0 1rem; }
+.ksiega__cytaty > summary { cursor: pointer; font-weight: 650; min-height: 40px; display: flex; align-items: center; }
+.cytaty { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.5rem; }
+.cytat__przycisk { display: grid; gap: 0.25rem; width: 100%; text-align: left; background: rgb(232 199 122 / 0.16); border: 0; border-left: 3px solid #C9A24E; border-radius: 0 10px 10px 0; padding: 0.5rem 0.75rem; font: inherit; color: inherit; cursor: pointer; }
+.cytat__tekst { margin: 0; font-family: var(--font-tytul); font-style: italic; line-height: 1.4; white-space: pre-line; }
+.cytat__strona { font-size: 0.75rem; color: #6B5A80; }
+.cytat__komentarz { font-size: 0.8125rem; color: #4B4060; }
+.pola-seria { grid-template-columns: minmax(0, 1fr) 6rem; }
+.pole--krotkie input { max-width: 8rem; }
+/* Dziś: cytat dnia, koło kwartału, Twój rok */
+.cytat-dnia { display: grid; gap: 0.375rem; padding: 1rem 1.125rem; border-radius: var(--r-sredni); text-decoration: none; color: #3B2A1A; background: linear-gradient(135deg, #F7F0E3, #EADBC2); box-shadow: 0 6px 18px rgb(80 50 20 / 0.12); }
+.cytat-dnia__nad { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8A5A35; }
+.cytat-dnia__tekst { margin: 0; font-family: var(--font-tytul); font-style: italic; font-size: 1.0625rem; line-height: 1.45; }
+.cytat-dnia__zrodlo { font-size: 0.8125rem; color: #6B4E2E; }
+.karta-kola { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; align-items: center; padding: 0.875rem; border-radius: var(--r-sredni); background: var(--powierzchnia); border: 1px solid var(--linia); }
+.karta-kola__kolo svg { width: 100%; height: auto; }
+.karta-kola__nad { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--noc); }
+.karta-kola__tytul { margin: 0.125rem 0; font-weight: 750; font-size: 1.0625rem; }
+.karta-kola .drobny { margin: 0 0 0.5rem; }
+.twoj-rok-wejscie { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center; width: 100%; margin: 0.75rem 0; padding: 0.875rem 1rem; border: 0; border-radius: var(--r-sredni); text-align: left; cursor: pointer; font: inherit;
+  color: #fff; background: linear-gradient(120deg, #2A1E52, #6A4FB6 60%, #C08A2E); box-shadow: 0 10px 24px rgb(42 30 82 / 0.3); }
+.twoj-rok-wejscie > span:nth-child(2) { display: grid; gap: 0.125rem; }
+.twoj-rok-wejscie .drobny { color: rgb(255 255 255 / 0.85); margin: 0; }
+.twoj-rok-wejscie__ikona { font-size: 1.5rem; }
+/* Koło: porównanie */
+.kolo-porownaj { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0; }
+.kolo-porownaj label { font-weight: 650; }
+.kolo-porownaj select { width: auto; min-width: 12rem; }
+/* Półka: regał i statystyki */
+.ks-regal-przelacz { margin: 0.75rem 0 0; }
+.regal__rok + .regal__rok { margin-top: 1rem; }
+.regal__podpis { margin: 0 0 0.375rem; font-size: 1rem; font-weight: 650; }
+.regal__podpis .link { font-family: var(--font-tytul); font-size: 1.25rem; font-weight: 700; }
+.ks-wykres { width: 100%; height: auto; max-width: 36rem; display: block; margin: 0.25rem 0 0.75rem; }
+.ks-wykres__os { stroke: var(--linia); stroke-width: 1; }
+.ks-wykres__slupek { fill: var(--noc); }
+.ks-wykres__slupek--pusty { fill: var(--linia); }
+.ks-wykres__liczba { font-size: 11px; font-weight: 700; fill: var(--tekst); }
+.ks-wykres__miesiac { font-size: 10px; fill: var(--tekst-2); }
+@media (prefers-reduced-motion: no-preference) { .ks-wykres__slupek { transform-box: fill-box; transform-origin: 50% 100%; animation: slupek-rosnie 0.6s cubic-bezier(0.3, 1.2, 0.5, 1) both; } }
+@keyframes slupek-rosnie { from { transform: scaleY(0); } }
+.ks-kafle { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.ks-kafel { display: grid; gap: 0.125rem; align-content: start; padding: 0.625rem 0.75rem; border-radius: 12px; background: var(--powierzchnia); border: 1px solid var(--linia); min-width: 0; }
+.ks-kafel__etykieta { font-size: 0.75rem; color: var(--tekst-2); font-weight: 650; }
+.ks-kafel__wartosc { font-size: 1rem; overflow-wrap: anywhere; }
+.ks-kafel .drobny { margin: 0; }
+/* Twój rok: karty */
+.twoj-rok { border: 0; padding: 0; margin: auto; width: min(30rem, 100vw); height: min(52rem, 100dvh); max-height: 100dvh; max-width: 100vw; border-radius: 22px; overflow: hidden; display: none; background: #140E28; color: #fff; }
+.twoj-rok[open] { display: flex; flex-direction: column; }
+.twoj-rok::backdrop { background: rgb(10 6 24 / 0.75); }
+@media (max-width: 520px) { .twoj-rok { border-radius: 0; height: 100dvh; } }
+.twoj-rok__gora { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.75rem 0.25rem 1rem; padding-top: max(0.5rem, env(safe-area-inset-top)); }
+.twoj-rok__gora .przycisk-ikona { color: #fff; }
+.twoj-rok__tytul { margin: 0; font-size: 1rem; font-family: var(--font-tytul); }
+.rok-karty { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rok-karty::-webkit-scrollbar { display: none; }
+.rok-karta { flex: 0 0 100%; scroll-snap-align: center; box-sizing: border-box; padding: 1.75rem 1.5rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto;
+  background: linear-gradient(160deg, var(--od), var(--do)); color: var(--kolor); }
+.rok-karta__nad { margin: 0; color: var(--akcent); font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.8125rem; }
+.rok-karta__tytul { margin: 0.25rem 0 0; font-family: var(--font-tytul); font-size: 2rem; line-height: 1.15; }
+.rok-karta__cytat { margin: 0.5rem 0; font-family: var(--font-tytul); font-style: italic; font-size: 1.375rem; line-height: 1.45; white-space: pre-line; }
+.rok-karta__duza { margin: 0.5rem 0 0; font-family: var(--font-tytul); font-weight: 800; font-size: clamp(4rem, 22vw, 7rem); line-height: 1; color: var(--akcent); }
+.rok-karta__podpis { font-family: var(--font); font-size: 1.25rem; font-weight: 600; color: var(--kolor); }
+.rok-karta__roslina { width: 9rem; height: auto; align-self: flex-end; }
+.rok-karta__linie { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; font-size: 1.0625rem; line-height: 1.35; }
+.rok-karta__zapisz { margin-top: auto; align-self: flex-start; background: rgb(255 255 255 / 0.85); color: #2A1E52; border-color: transparent; }
+.rok-karta__prywatna { margin-top: auto; font-size: 0.8125rem; opacity: 0.85; }
+.twoj-rok__dol { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.625rem 0.75rem; padding-bottom: max(0.625rem, env(safe-area-inset-bottom)); background: #140E28; }
+.rok-kropki { display: flex; gap: 0.375rem; flex-wrap: wrap; justify-content: center; }
+.rok-kropki span { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 0.3); transition: background 0.2s, transform 0.2s; }
+.rok-kropki span.wl { background: #FFD66B; transform: scale(1.3); }
+@media (prefers-reduced-motion: no-preference) { .rok-karta > * { animation: awans-wejscie 0.5s ease both; } .rok-karta > *:nth-child(2) { animation-delay: 0.1s; } .rok-karta > *:nth-child(3) { animation-delay: 0.2s; } .rok-karta > *:nth-child(4) { animation-delay: 0.3s; } }

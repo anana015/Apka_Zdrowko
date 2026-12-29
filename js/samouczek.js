@@ -27,7 +27,10 @@ const ROZDZIALY = {
   dzis: [
     { ekran: 'dzis', sel: '#ekran-dzis .naglowek-dnia', tytul: 'Twój dzień', tekst: 'Ekran Dziś zbiera wszystko na dziś. Strzałkami cofniesz się do wczoraj, jeśli chcesz coś uzupełnić.' },
     { ekran: 'dzis', sel: '#dzis-poziom', tytul: 'Poziom i roślinka', tekst: 'Za nawyki, zadania, książki i cele dostajesz punkty XP. Dotknij poziomu, żeby zobaczyć swoją roślinkę i jak będzie rosła.', warunek: () => !bezPlanu() },
-    { ekran: 'dzis', sel: '.sekcja--nawyki-dnia', tytul: 'Nawyki na dziś', tekst: 'Dotknij nawyku, żeby go odhaczyć. Nawyki z liczbą (np. strony, szklanki wody) mają przyciski + i −.', warunek: dz('nawyki') },
+    { ekran: 'dzis', sel: '#dzis-twoj-rok .twoj-rok-wejscie', tytul: 'Twój rok', tekst: 'W grudniu tu czeka podsumowanie roku w kartach. Każdą kartę możesz zapisać jako obrazek.' },
+    { ekran: 'dzis', sel: '.sekcja--nawyki-dnia', tytul: 'Nawyki na dziś', tekst: 'Dotknij nawyku, żeby go odhaczyć. Nawyki z liczbą (np. strony, szklanki wody) mają przyciski + i −. Raz w tygodniu możesz „Odpuść dziś” bez utraty serii.', warunek: dz('nawyki') },
+    { ekran: 'dzis', sel: '.sekcja--kolo-karta', tytul: 'Nowy kwartał', tekst: 'Na początku kwartału przypomnę o kole życia. „Później” chowa kartę do następnego kwartału.', warunek: dz('kolo') },
+    { ekran: 'dzis', sel: '.sekcja--cytat', tytul: 'Cytat dnia', tekst: 'Codziennie jeden z cytatów zapisanych w Twoich książkach.', warunek: dz('ksiazki') },
     { ekran: 'dzis', sel: '.sekcja--zadania-dnia', tytul: 'Zadania na dziś', tekst: 'Zadania z planu tygodnia. Zrobione odhaczasz tutaj, a nowe dodajesz w Tygodniu.', warunek: dz('tydzien') },
     { ekran: 'dzis', sel: '.sekcja--leki-dnia', tytul: 'Leki i suplementy', tekst: 'Plan dawek na dziś. Odhaczasz przyjęte, a lek doraźny dodajesz przyciskiem obok. Później zapytam, czy pomógł.', warunek: el('leki') },
     { ekran: 'dzis', sel: '#form-wpis [data-el="sen"]', tytul: 'Sen', tekst: 'Godzina zaśnięcia i pobudki albo sama liczba godzin. Do tego jakość snu i wybudzenia.', warunek: el('sen') },
@@ -47,6 +50,7 @@ const ROZDZIALY = {
   ],
   rok: [
     { ekran: 'rok', sel: '#ekran-rok .podnawigacja', tytul: 'Zakładki Roku', tekst: 'Rok ma kilka zakładek: Cele, Tablica marzeń, Półka z książkami i Koło życia. Widzisz te, które wybrałaś.' },
+    { ekran: 'rok', sel: '#rok-podsumowanie .twoj-rok-wejscie', tytul: 'Twój rok', tekst: 'Podsumowanie roku w kartach. Za poprzednie lata dostępne zawsze: przełącz rok strzałkami u góry.' },
     { ekran: 'rok', sel: '#rok-dodaj-cel', tytul: 'Cele na rok', tekst: 'Wybierz 3 najważniejsze cele. Postęp liczy się sam: z kamieni milowych, nawyków, książek albo danych o zdrowiu.' },
     { ekran: 'rok', sel: '#rok-os', tytul: 'Oś czasu', tekst: 'Projekty i kamienie milowe na tle roku. Osiągnięty kamień zatyka flagę.' },
     { ekran: 'rok', sel: '#rok-kwartaly', tytul: 'Przeglądy kwartalne', tekst: 'Raz na kwartał krótkie podsumowanie: co działa i co zmienić.' },
@@ -58,11 +62,14 @@ const ROZDZIALY = {
   ksiazki: [
     { ekran: 'ksiazki', sel: '#ks-dodaj', tytul: 'Dodaj książkę', tekst: 'Wklej link z Lubimyczytać, a tytuł, autor, opis i okładka uzupełnią się same. Możesz też dodać zdjęcie okładki.' },
     { ekran: 'ksiazki', sel: '#ks-teraz', tytul: 'Czytam teraz', tekst: 'Dopisuj przeczytane strony przyciskiem +10 albo otwórz książkę i przesuń suwak. Strony liczą się też do nawyku czytania.' },
-    { ekran: 'ksiazki', sel: '#ks-polka', tytul: 'Półka', tekst: 'Przeczytane w danym roku. Dotknij grzbietu, a książka wysunie się i otworzy. W środku są notatki, opis i przycisk „Odłóż”.' },
+    { ekran: 'ksiazki', sel: '#ks-polka', tytul: 'Półka', tekst: 'Przeczytane w danym roku. Dotknij grzbietu, a książka wysunie się i otworzy. W środku są notatki, cytaty (także ze zdjęcia strony), opis i przycisk „Odłóż”.' },
+    { ekran: 'ksiazki', sel: '#ks-regal', tytul: 'Regał wszystkich lat', tekst: 'Wszystkie przeczytane książki naraz, półka na każdy rok.' },
+    { ekran: 'ksiazki', sel: '#ks-staty', tytul: 'Statystyki czytania', tekst: 'Strony i książki w miesiącach, ulubiony autor i gatunek, najdłuższa i najszybciej przeczytana, Twoje tempo.' },
     { ekran: 'ksiazki', sel: '#ks-chce', tytul: 'Chcę przeczytać i odłożone', tekst: '„Zaczynam” przenosi książkę do czytanych. Niżej jest zwinięta lista odłożonych z przyciskiem „Wznów czytanie”.' },
   ],
   kolo: [
     { ekran: 'kolo', sel: '.kolo-przyciski', tytul: 'Koło życia', tekst: 'Quiz (ok. 6 minut) albo szybka ocena suwakami. Na końcu możesz poprawić wynik i zapisać przemyślenia.' },
+    { ekran: 'kolo', sel: '#kolo-porownaj', tytul: 'Porównanie', tekst: 'Wybierz, z którym wcześniejszym kołem porównać. Przerywana linia i strzałki pokazują zmianę.' },
     { ekran: 'kolo', sel: '#kolo-wynik', tytul: 'Na czym się skupić', tekst: 'Pod kołem znajdziesz 3 obszary do pracy i małe kroki, które jednym dotknięciem staną się nawykiem, zadaniem albo celem.' },
   ],
   historia: [

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.22.0 (2026-12-29) — książki, koło życia, nawyki, „Twój rok”
+**Kolejność wgrywania:**
+1. Migracja `supabase/migrations/0019_ksiazki_cytaty_odpuszczenie.sql` (SQL Editor → wklej całość → Run; wynik kontrolny: `kolumny_ksiazek = 3`, `tabela_cytatow = 1`, `bez_rls = 0`, `odpuszczenie = 1`).
+2. Funkcja `ksiazka-z-linku`: Edge Functions → `ksiazka-z-linku` → Code → zastąp całość zawartością `supabase/functions/ksiazka-z-linku/index.ts` → Deploy. **Ta sama funkcja, nie nowa** (adres musi zostać `/functions/v1/ksiazka-z-linku`; „Verify JWT” zostaje wyłączone).
+3. Pliki aplikacji.
+
+### Dodano
+- **Seria, tom i gatunek książki:** pola w oknie książki (z podpowiedziami serii i gatunków), odczyt z Lubimyczytać („Cykl: … (tom N)”, „Kategoria: …”). W otwartej książce widać serię i gatunek.
+- **Kolejny tom:** po skończeniu tomu serii podpowiedź następnego: „Zaczynam”, jeśli jest w bibliotece, albo dodanie „Seria, tom N” do „Chcę przeczytać”.
+- **Cytaty z książek:** w otwartej książce lista cytatów i „+ Cytat”: tekst, strona, mój komentarz; „📷 Odczytaj ze zdjęcia strony” rozpoznaje tekst na telefonie (zdjęcie nigdzie nie trafia), przed zapisem można go poprawić.
+- **Cytat dnia** na ekranie Dziś (jeden z zapisanych cytatów, ten sam przez cały dzień).
+- **Regał wszystkich lat:** przycisk pod półką; półka na każdy rok, podpisana rokiem i liczbą książek.
+- **Statystyki czytania:** strony i książki w miesiącach (wykres), średni czas na książkę (bez przerw), tempo w stronach dziennie, ulubiony autor, gatunek i forma, najdłuższa, najszybciej przeczytana, najwyżej oceniona.
+- **Koło życia:** „Porównaj z:” — domyślnie poprzednie koło, można wybrać dowolne starsze albo wyłączyć porównanie. Na początku kwartału karta na ekranie Dziś („Wypełnij” / „Później” do następnego kwartału).
+- **Nawyki z „Na czym się skupić”** otwierają pełne okno nawyku: codziennie, X razy w tygodniu albo wybrane dni.
+- **„Odpuść dziś”** pod nawykiem (raz w tygodniu na nawyk, dla dziennych i w wybrane dni): seria nie przepada, dzień się nie liczy, XP brak. Można cofnąć.
+- **„Twój rok”:** podsumowanie w kartach (książki, cytat roku, nawyki i ogród, cele i zadania, koło życia, XP i poziom z roślinką, zdrowie w skrócie). Dostępne od 1 grudnia na Dziś i w Roku, za poprzednie lata zawsze. Każdą kartę oprócz zdrowia można zapisać jako obrazek PNG (na telefonie przez udostępnianie).
+- Samouczek: kroki dla nowych funkcji.
+
 ## 0.21.0 (2026-12-29) — co śledzę, samouczek, roślinka poziomu
 **Najpierw migracja** `supabase/migrations/0018_co_sledze.sql` (SQL Editor → wklej całość → Run; wynik kontrolny `kolumna_preferences = 1`), potem wgraj pliki. Funkcji Supabase nie trzeba zmieniać.
 

@@ -7,6 +7,8 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
+import { zmienStan, zdarzenia } from './czytanie.js';
+import { sekcjaCytatow, usunCytatyKsiazki } from './cytaty.js';
 import { h, toast, bezPowtorzen, dwaDotkniecia } from './utils.js';
 import { wartosciNawyku } from './postepy.js';
 import { ustawWartosc } from './nawyki.js';
@@ -84,7 +86,9 @@ export async function ustawStrone(k, nowa) {
   nowa = Math.max(0, Math.min(razem, Math.round(nowa)));
   const roznica = nowa - (Number(k.pages_read) || 0);
   if (!roznica) return { nowa, roznica: 0, nawyk: null };
-  const zapisana = await db.zapisz('books', { ...k, pages_read: nowa, status: k.status === 'want' ? 'reading' : k.status, started_on: k.started_on ?? ymd() });
+  // Strony dopisane do książki z „Chcę przeczytać” albo odłożonej = czytanie (wznowione) od dziś.
+  const stan = roznica > 0 && (k.status === 'want' || k.status === 'dropped') ? zmienStan(k, 'reading') : {};
+  const zapisana = await db.zapisz('books', { ...k, pages_read: nowa, started_on: k.started_on ?? ymd(), ...stan });
   Object.assign(k, zapisana);
   let nawyk = null;
   if (roznica > 0) {
@@ -167,21 +171,50 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     on: { click: (/** @type {Event} */ e) => dodaj(n, /** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect()) } });
   const skonczBtn = h('button', { type: 'button', class: 'btn btn-glowny btn-maly', text: k.status === 'done' ? 'Przeczytana ✓' : 'Skończona!', disabled: k.status === 'done',
     on: { click: (/** @type {Event} */ e) => zakoncz(/** @type {HTMLElement} */ (e.currentTarget).getBoundingClientRect()) } });
+  // Cytaty (0.22.0): wczytywane osobno, odświeżane po dodaniu albo zmianie.
+  const cytatyEl = h('div', { class: 'ksiega__cytaty-miejsce' });
+  const odswiezCytaty = () => { sekcjaCytatow(k, odswiezCytaty).then((el) => cytatyEl.replaceChildren(el)).catch(() => {}); };
+  odswiezCytaty();
   const prawa = h('div', { class: 'ksiega__strona ksiega__strona--prawa' },
     kartki,
     h('h2', { class: 'ksiega__tytul', id: 'ksiega-tytul', text: k.title }),
     k.author ? h('p', { class: 'ksiega__autor', text: k.author }) : null,
+    k.series || k.genre ? h('p', { class: 'ksiega__seria' },
+      k.series ? h('span', { text: `${k.series}${k.series_no ? `, tom ${String(k.series_no).replace('.', ',')}` : ''}` }) : null,
+      k.genre ? h('span', { class: 'ksiega__gatunek', text: k.genre }) : null) : null,
     k.status === 'done' ? h('p', { class: 'ksiega__przeczytana', text: `Przeczytana${k.finished_on ? ` ${new Date(`${k.finished_on}T12:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}${k.rating ? ` · ${'★'.repeat(k.rating)}${'☆'.repeat(5 - k.rating)}` : ''}` }) : null,
     h('div', { class: 'ksiega__postep' }, liczbaStron, suwak),
     razem && k.status !== 'done' ? h('div', { class: 'ksiega__plusy' }, plus(5), plus(10), plus(25)) : null,
     tempoEl,
-    k.description ? h('details', { class: 'ksiega__opis' }, h('summary', { text: 'Opis książki' }), h('p', { text: k.description })) : null,
+    k.description ? h('details', { class: 'ksiega__opis rozwin' }, h('summary', { text: 'Opis książki' }), h('p', { text: k.description })) : null,
+    historiaCzytania(),
+    cytatyEl,
     k.url ? h('a', { class: 'ksiega__link', href: k.url, target: '_blank', rel: 'noopener noreferrer', text: 'Lubimyczytać ↗' }) : formularzLinku(),
-    h('div', { class: 'ksiega__akcje' }, k.status === 'done' ? null : skonczBtn,
+    h('div', { class: 'ksiega__akcje' }, k.status === 'done' ? null : skonczBtn, przyciskStanu(),
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', on: { click: () => { zamknij(); akcje.onEdytuj(k); } } }),
       przyciskUsun()),
     // Na wąskim ekranie lewa strona (notatka) pokazuje się tu, pod spodem.
     h('div', { class: 'ksiega__dol-mobilny' }));
+
+  /** Historia czytania (0.20.0): gdy książka była przerywana albo jest odłożona. */
+  function historiaCzytania() {
+    const z = zdarzenia(k);
+    if (z.length < 2 || (z.length === 2 && z[1].rodzaj === 'koniec')) return null;
+    return h('details', { class: 'ksiega__historia rozwin', open: k.status === 'dropped' }, h('summary', { text: 'Historia czytania' }),
+      h('ol', { class: 'historia-czytania' }, ...z.map((x) => h('li', { class: `historia-czytania__${x.rodzaj}` }, h('strong', { text: x.co }), ` ${x.kiedy}`))));
+  }
+
+  /** „⏸ Odłóż” przy czytanej książce, „▶ Wznów czytanie” przy odłożonej (0.20.0). */
+  function przyciskStanu() {
+    if (k.status !== 'reading' && k.status !== 'dropped') return null;
+    const wznow = k.status === 'dropped';
+    return h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: wznow ? '▶ Wznów czytanie' : '⏸ Odłóż',
+      on: { click: async () => {
+        await zamknij(false);
+        await db.zapisz('books', { ...k, ...zmienStan(k, wznow ? 'reading' : 'dropped') });
+        toast(wznow ? `Wracasz do „${k.title}”. Miłego czytania!` : `Odłożona: „${k.title}”. Wznowisz ją z listy „Odłożone”.`);
+      } } });
+  }
 
   /** Usunięcie książki z otwartej książki (0.19.2): dwa dotknięcia, potem książka znika z półki. */
   function przyciskUsun() {
@@ -189,6 +222,7 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     dwaDotkniecia(b, async () => {
       await zamknij(false);
       await usunOkladke(k.cover_path);
+      await usunCytatyKsiazki(k.id);
       await db.usun('books', k.id);
       toast(`Usunięto: ${k.title}`);
     }, 'Na pewno usunąć?');

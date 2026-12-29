@@ -4,6 +4,7 @@
  * okna edycji celu (z kamieniami milowymi) i projektu.
  */
 import * as db from './db.js';
+import { dostepny, otworzTwojRok } from './twoj-rok.js';
 import { ymd } from './obliczenia.js';
 import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
 import { OBSZARY, postepCelu, obliczXP, MIARY, wartoscMiary } from './postepy.js';
@@ -35,6 +36,9 @@ export async function render() {
   const dzis = ymd();
   $('#rok-tytul').replaceChildren('Twój ', h('em', { text: 'rok' }), ` ${rok}`);
   pasekPoziomu($('#rok-poziom'), obliczXP(dane));
+  // W grudniu ekran pokazuje już kolejny rok (planowanie), a podsumowanie dotyczy roku, który się kończy.
+  const doPodsumowania = dostepny(rok) ? rok : dostepny(rok - 1) ? rok - 1 : null;
+  $('#rok-podsumowanie').replaceChildren(doPodsumowania ? przyciskTwojRok(doPodsumowania) : '');
   const cele = dane.cele.filter((c) => c.year === rok && c.status !== 'dropped');
   const glowne = cele.filter((c) => c.top).slice(0, 3);
   const pozostale = cele.filter((c) => !glowne.includes(c));
@@ -300,4 +304,12 @@ async function otworzProjekt(p) {
     dialog?.close();
     toast('Projekt zapisany');
   }, usunBtn);
+}
+
+/** Przycisk „Twój rok” (0.22.0): od 1 grudnia dla bieżącego roku, zawsze dla poprzednich lat. @param {number} r */
+export function przyciskTwojRok(r) {
+  return h('button', { type: 'button', class: 'twoj-rok-wejscie', on: { click: () => otworzTwojRok(r) } },
+    h('span', { class: 'twoj-rok-wejscie__ikona', 'aria-hidden': 'true', text: '✨' }),
+    h('span', {}, h('strong', { text: `Twój rok ${r}` }), h('span', { class: 'drobny', text: 'Podsumowanie w kartach: książki, nawyki, cele, koło życia i więcej' })),
+    h('span', { 'aria-hidden': 'true', text: '›' }));
 }

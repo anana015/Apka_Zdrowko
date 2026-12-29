@@ -104,6 +104,7 @@
       <div class="dzis-kolumny">
       <div class="dzis-kol dzis-kol--plan">
       <div id="dzis-poziom" class="pasek-poziomu"></div>
+      <div id="dzis-twoj-rok"></div>
 
       <div id="dzis-bol" class="strefa-bolu" data-el="dolegliwosci"></div>
 
@@ -118,6 +119,16 @@
       <section data-dzial="tablica" class="sekcja sekcja--inspiracja" aria-labelledby="dzis-inspiracja-tytul" hidden>
         <h2 id="dzis-inspiracja-tytul" class="sr-only">Inspiracja dnia</h2>
         <div id="dzis-inspiracja"></div>
+      </section>
+
+      <section data-dzial="kolo" class="sekcja sekcja--kolo-karta" aria-labelledby="dzis-kolo-tytul" hidden>
+        <h2 id="dzis-kolo-tytul" class="sr-only">Koło życia w tym kwartale</h2>
+        <div id="dzis-kolo"></div>
+      </section>
+
+      <section data-dzial="ksiazki" class="sekcja sekcja--cytat" aria-labelledby="dzis-cytat-tytul" hidden>
+        <h2 id="dzis-cytat-tytul" class="sr-only">Cytat dnia</h2>
+        <div id="dzis-cytat"></div>
       </section>
 
       <section data-dzial="tydzien" class="sekcja sekcja--zadania-dnia" aria-labelledby="dzis-zadania-tytul">
@@ -282,6 +293,7 @@
         <button type="button" class="przycisk-ikona" id="rok-nastepny" aria-label="Następny rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dalej"/></svg></button>
       </div>
       <div id="rok-poziom" class="pasek-poziomu"></div>
+      <div id="rok-podsumowanie"></div>
       <section class="sekcja" aria-labelledby="rok-glowne-tytul">
         <div class="sekcja__naglowek">
           <h2 id="rok-glowne-tytul">3 najważniejsze cele</h2>
@@ -345,6 +357,7 @@
           </div>
           <p class="drobny" id="ks-statystyki"></p>
           <div id="ks-polka"></div>
+          <p class="ks-regal-przelacz"><button type="button" class="btn btn-drugorzedny btn-maly" id="ks-regal" aria-pressed="false">Regał wszystkich lat</button></p>
         </section>
         <section class="sekcja ks-chce" aria-labelledby="ks-chce-tytul">
           <div class="sekcja__naglowek">
@@ -353,6 +366,10 @@
           </div>
           <div id="ks-chce"></div>
           <div id="ks-odlozone"></div>
+        </section>
+        <section class="sekcja ks-statystyki" aria-labelledby="ks-staty-tytul">
+          <h2 id="ks-staty-tytul">Statystyki czytania <span id="ks-staty-rok"></span></h2>
+          <div id="ks-staty"></div>
         </section>
       </div>
     </section>

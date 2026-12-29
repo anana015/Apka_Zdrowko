@@ -17,6 +17,10 @@ import { zdarzeniaAuth } from './auth.js';
 import { renderNawykiDnia } from './nawyki.js';
 import { renderZadaniaDnia } from './tydzien.js';
 import { renderInspiracja } from './tablica.js';
+import { renderCytatDnia } from './cytaty.js';
+import { renderKartaKola } from './kolo.js';
+import { dostepny } from './twoj-rok.js';
+import { przyciskTwojRok } from './rok.js';
 import { bezPlanu } from './tryb.js';
 import { pasekPoziomu } from './poziom.js';
 import { obliczXP } from './postepy.js';
@@ -376,7 +380,11 @@ export async function odswiez() {
   const dane = await db.wczytajWszystko();
   const postepy = await db.wczytajPostepy();
   if (!bezPlanu()) pasekPoziomu($('#dzis-poziom'), obliczXP(postepy, data), { dzienEtykieta: data === ymd() ? 'dziś' : 'tego dnia' });
-  if (!bezPlanu()) await Promise.all([renderNawykiDnia($('#dzis-nawyki'), data), renderZadaniaDnia($('#dzis-zadania'), data), renderInspiracja($('#dzis-inspiracja'), data)]);
+  if (!bezPlanu()) await Promise.all([renderNawykiDnia($('#dzis-nawyki'), data), renderZadaniaDnia($('#dzis-zadania'), data), renderInspiracja($('#dzis-inspiracja'), data),
+    renderCytatDnia($('#dzis-cytat'), data), renderKartaKola($('#dzis-kolo'), data)]);
+  // „Twój rok” na Dziś w grudniu (bieżący rok).
+  const r = Number(ymd().slice(0, 4));
+  $('#dzis-twoj-rok').replaceChildren(data === ymd() && dostepny(r) && Number(ymd().slice(5, 7)) === 12 ? przyciskTwojRok(r) : '');
   renderBol(dane);
   renderLeki(dane);
   renderEpizody(dane);

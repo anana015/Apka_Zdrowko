@@ -18,10 +18,11 @@ export const KOLUMNY = Object.freeze({
   milestones: ['id', 'goal_id', 'title', 'due_date', 'done_at', 'sort', 'created_at', 'updated_at'],
   projects: ['id', 'goal_id', 'title', 'start_date', 'end_date', 'created_at', 'updated_at'],
   habits: ['id', 'name', 'icon', 'color', 'frequency', 'target', 'unit', 'cue', 'goal_id', 'special', 'active', 'sort', 'start_date', 'created_at', 'updated_at'],
-  habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
+  habit_logs: ['id', 'habit_id', 'log_date', 'value', 'skipped', 'created_at', 'updated_at'],
   tasks: ['id', 'title', 'due_date', 'due_time', 'duration_min', 'done_at', 'goal_id', 'note', 'created_at', 'updated_at'],
   vision_items: ['id', 'kind', 'title', 'body', 'author', 'storage_path', 'area', 'goal_id', 'color', 'sort', 'created_at', 'updated_at'],
-  books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'cover_path', 'url', 'description', 'created_at', 'updated_at'],
+  books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'cover_path', 'url', 'description', 'history', 'series', 'series_no', 'genre', 'created_at', 'updated_at'],
+  book_quotes: ['id', 'book_id', 'body', 'page', 'comment', 'created_at', 'updated_at'],
   reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
 
@@ -53,6 +54,7 @@ const WYMAGANE = Object.freeze({
   tasks: { title: /\S/ },
   vision_items: { kind: /^(image|quote|word)$/ },
   books: { title: /\S/, status: /^(want|reading|done|dropped)$/ },
+  book_quotes: { book_id: /\S/, body: /\S/ },
   reviews: { kind: /^(week|quarter|wheel)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
 });
 

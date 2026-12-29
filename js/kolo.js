@@ -11,6 +11,12 @@ import { XP } from './postepy.js';
 import { konfetti, dymekXP, bezRuchu } from './animacje.js';
 import { okno, zamknijOkno } from './okno.js';
 import { otworzCel } from './rok.js';
+import { otworzEdycje } from './nawyki.js';
+
+/** Nazwy nawyków i zadań, które już są (krok „Dodano ✓”). */
+let juzSa = new Set();
+/** Koło, z którym porównujemy (id; '' = bez porównania; null = poprzednie). */
+/** @type {string|null} */ let porownanie = null;
 
 export const tytul = 'Koło życia';
 
@@ -72,10 +78,14 @@ export function init() {
 }
 
 export async function render() {
+  const [nawyki, zadania] = await Promise.all([db.wszystkie('habits'), db.wszystkie('tasks')]);
+  juzSa = new Set([...nawyki.map((n) => n.name), ...zadania.map((z) => z.title)]);
   const kola = (await db.wszystkie('reviews')).filter((r) => r.kind === 'wheel' && r.answers?.wyniki)
     .sort((a, b) => String(b.period_start).localeCompare(String(a.period_start)) || String(b.updated_at).localeCompare(String(a.updated_at)));
   const biezace = kola.find((k) => k.id === pokazane) ?? kola[0];
-  const poprzednie = biezace ? kola[kola.indexOf(biezace) + 1] : undefined;
+  const starsze = biezace ? kola.slice(kola.indexOf(biezace) + 1) : [];
+  // Porównanie (0.22.0): domyślnie z poprzednim kołem, można wybrać dowolne starsze albo wyłączyć.
+  const poprzednie = porownanie === '' ? undefined : (starsze.find((k) => k.id === porownanie) ?? starsze[0]);
   if (!biezace) {
     $('#kolo-wynik').replaceChildren(h('div', { class: 'kolo-start' },
       rysujKolo(Object.fromEntries(OBSZARY_KOLA.map((o) => [o.id, 0])), null, { pusty: true }),
@@ -92,7 +102,8 @@ export async function render() {
   $('#kolo-wynik').replaceChildren(...[
     h('p', { class: 'kolo-data', text: `${dataPl(biezace.period_start)} · ${biezace.answers.tryb === 'quiz' ? 'quiz' : 'szybka ocena'} · średnio ${fmt(srednia)} / 10` }),
     rysujKolo(wyniki, poprzednie?.answers?.wyniki ?? null, { animuj: animowane !== kluczAnimacji }),
-    poprzednie ? h('p', { class: 'drobny kolo-legenda' }, h('span', { class: 'kolo-legenda__linia', 'aria-hidden': 'true' }), ` Przerywana linia: ${dataPl(poprzednie.period_start)}`) : null,
+    starsze.length ? wyborPorownania(starsze, poprzednie) : null,
+    poprzednie ? h('p', { class: 'drobny kolo-legenda' }, h('span', { class: 'kolo-legenda__linia', 'aria-hidden': 'true' }), ` Przerywana linia: ${dataPl(poprzednie.period_start)}. Strzałki pokazują zmianę.`) : null,
     h('ul', { class: 'kolo-lista' }, OBSZARY_KOLA.map((o) => {
       const r = roznica(o.id);
       const kropka = h('span', { class: 'kolo-lista__kropka', 'aria-hidden': 'true' });
@@ -118,7 +129,45 @@ export async function render() {
   $('#kolo-historia').replaceChildren(...(kola.length > 1 ? [h('h2', { text: 'Poprzednie koła' }), h('ul', { class: 'kolo-historia' }, kola.map((k) => h('li', {},
     h('button', { type: 'button', class: `link${k === biezace ? ' kolo-historia--wybrane' : ''}`, 'aria-current': k === biezace ? 'true' : null,
       text: `${dataPl(k.period_start)} · średnio ${fmt(Object.values(/** @type {Record<string, number>} */ (k.answers.wyniki)).reduce((a, b) => a + b, 0) / OBSZARY_KOLA.length)}`,
-      on: { click: () => { pokazane = k.id; render(); } } }))))] : []));
+      on: { click: () => { pokazane = k.id; porownanie = null; render(); } } }))))] : []));
+}
+
+/** Pierwszy dzień kwartału dla daty. @param {string} d */
+const poczatekKwartalu = (d) => `${d.slice(0, 4)}-${String(Math.floor((Number(d.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`;
+
+/**
+ * Karta na ekranie Dziś (0.22.0): w kwartale bez koła życia zachęta do nowego, z porównaniem z poprzednim.
+ * „Później” chowa ją do następnego kwartału.
+ * @param {HTMLElement} kontener @param {string} data
+ */
+export async function renderKartaKola(kontener, data) {
+  const sekcja = /** @type {HTMLElement} */ (kontener.closest('section'));
+  const kwartal = poczatekKwartalu(data);
+  const kola = (await db.wszystkie('reviews')).filter((r) => r.kind === 'wheel' && r.answers?.wyniki).sort((a, b) => String(b.period_start).localeCompare(String(a.period_start)));
+  const ukryte = await db.meta('koloPozniej', null);
+  if (data !== ymd() || kola.some((k) => String(k.period_start) >= kwartal) || ukryte === kwartal) { sekcja.hidden = true; return; }
+  sekcja.hidden = false;
+  const q = Math.floor((Number(data.slice(5, 7)) - 1) / 3) + 1;
+  const ostatnie = kola[0];
+  kontener.replaceChildren(h('div', { class: 'karta-kola' },
+    h('div', { class: 'karta-kola__kolo', 'aria-hidden': 'true' }, rysujKolo(ostatnie?.answers?.wyniki ?? Object.fromEntries(OBSZARY_KOLA.map((o) => [o.id, 5])), null, { animuj: false, pusty: !ostatnie })),
+    h('div', { class: 'karta-kola__tresc' },
+      h('p', { class: 'karta-kola__nad', text: `Nowy kwartał · Q${q} ${data.slice(0, 4)}` }),
+      h('p', { class: 'karta-kola__tytul', text: ostatnie ? 'Czas na koło życia' : 'Zrób swoje pierwsze koło życia' }),
+      h('p', { class: 'drobny', text: ostatnie ? `Ostatnie: ${dataPl(ostatnie.period_start)}. Zobacz, co się zmieniło od tamtej pory.` : '8 obszarów życia w skali 1–10. Wracaj co kwartał i porównuj.' }),
+      h('div', { class: 'przyciski' },
+        h('a', { class: 'btn btn-glowny btn-maly', href: '#kolo', text: 'Wypełnij' }),
+        h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Później', on: { click: async () => { await db.ustawMeta('koloPozniej', kwartal); sekcja.hidden = true; } } })))));
+}
+
+/** Lista „Porównaj z:” (0.22.0). @param {any[]} starsze @param {any} wybrane */
+function wyborPorownania(starsze, wybrane) {
+  const sel = /** @type {HTMLSelectElement} */ (h('select', { id: 'kolo-porownaj' },
+    h('option', { value: '', text: 'bez porównania' }),
+    ...starsze.map((k) => h('option', { value: k.id, text: dataPl(k.period_start) }))));
+  sel.value = wybrane?.id ?? '';
+  sel.addEventListener('change', () => { porownanie = sel.value; render(); });
+  return h('div', { class: 'pole pole--w-linii kolo-porownaj' }, h('label', { for: 'kolo-porownaj', text: 'Porównaj z:' }), sel);
 }
 
 /** @param {string} d */
@@ -169,14 +218,16 @@ function kartaFokusu(o, i, answers) {
     lista.replaceChildren(...wybrane.map(([tekst, typ, ikona]) => {
       const przycisk = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly kroki__akcja',
         text: typ === 'nawyk' ? '+ Nawyk' : typ === 'zadanie' ? '+ Na ten tydzień' : '+ Cel', 'aria-label': `${typ === 'nawyk' ? 'Dodaj jako nawyk' : typ === 'zadanie' ? 'Dodaj jako zadanie na dziś' : 'Dodaj jako cel'}: ${tekst}` }));
+      if (juzSa.has(tekst)) { przycisk.textContent = 'Dodano ✓'; przycisk.disabled = true; }
       przycisk.addEventListener('click', async () => {
         if (typ === 'cel') { otworzCel(null, { area: o.cel, year: Number(ymd().slice(0, 4)), title: tekst }); return; }
-        przycisk.disabled = true;
         if (typ === 'nawyk') {
-          const nawyki = await db.wszystkie('habits');
-          await db.zapisz('habits', { name: tekst, icon: ikona || '✓', frequency: { type: 'daily' }, target: 1, color: KOLOR_NAWYKU[o.id] ?? 'lawenda', active: true, start_date: ymd(), sort: Math.max(0, ...nawyki.map((x) => x.sort ?? 0)) + 1 });
-          toast(`Nowy nawyk: ${tekst}. Znajdziesz go na ekranie Dziś.`);
-        } else {
+          // Pełne okno nawyku (0.22.0): częstotliwość jak w zwykłym nawyku — codziennie, X razy w tygodniu albo wybrane dni.
+          otworzEdycje(null, { name: tekst, icon: ikona || '✓', color: KOLOR_NAWYKU[o.id] ?? 'lawenda' });
+          return;
+        }
+        przycisk.disabled = true;
+        {
           await db.zapisz('tasks', { title: tekst, due_date: ymd() });
           toast(`Dodano do Tygodnia (na dziś): ${tekst}`);
         }

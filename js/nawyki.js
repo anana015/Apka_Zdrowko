@@ -6,7 +6,7 @@
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
 import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, otworzDialog, pokazBlad } from './utils.js';
-import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP } from './postepy.js';
+import { KOLORY, idWpisu, seria, skutecznosc, wartosciNawyku, zaplanowany, wykonaniaWTygodniu, obliczXP, odpuszczone, odpuszczonyWTygodniu } from './postepy.js';
 import { pasekPoziomu } from './poziom.js';
 import { plynnie, dymekXP, dzbanek, rozblysk, konfetti } from './animacje.js';
 
@@ -69,18 +69,29 @@ export async function ustawWartosc(n, data, wartosc) {
   const id = idWpisu(n.id, data);
   if (wartosc <= 0) { if (await db.pobierz('habit_logs', id)) await db.usun('habit_logs', id); return; }
   const istniejacy = await db.pobierz('habit_logs', id);
-  await db.zapisz('habit_logs', { ...(istniejacy ?? {}), id, habit_id: n.id, log_date: data, value: Math.min(1000, wartosc) });
+  await db.zapisz('habit_logs', { ...(istniejacy ?? {}), id, habit_id: n.id, log_date: data, value: Math.min(1000, wartosc), skipped: false });
+}
+
+/** „Dziś odpuszczam” (raz w tygodniu): wpis z wartością 0, który nie przerywa serii. Ponowne wywołanie cofa. @param {any} n @param {string} data @param {boolean} tak */
+export async function odpusc(n, data, tak) {
+  const id = idWpisu(n.id, data);
+  if (!tak) { const l = await db.pobierz('habit_logs', id); if (l?.skipped) await db.usun('habit_logs', id); return; }
+  await db.zapisz('habit_logs', { id, habit_id: n.id, log_date: data, value: 0, skipped: true });
 }
 
 /**
  * Kafelek nawyku: dotknięcie odhacza (cel 1) albo dodaje 1 (licznik). „−1” cofa.
- * @param {any} n @param {Map<string, number>} w @param {string} data
+ * Pod kafelkiem „Odpuść dziś” (raz w tygodniu, dla nawyków dziennych i w wybrane dni; 0.22.0).
+ * @param {any} n @param {Map<string, number>} w @param {string} data @param {Set<string>} [odp]
  */
-function kafelek(n, w, data) {
+function kafelek(n, w, data, odp = new Set()) {
   const cel = Number(n.target ?? 1);
   const wartosc = w.get(data) ?? 0;
   const gotowe = wartosc >= cel;
-  const dniSerii = seria(n, w, ymd());
+  const dniSerii = seria(n, w, ymd(), odp);
+  const odpuszczony = odp.has(data) && !gotowe;
+  const wTygodniu = odpuszczonyWTygodniu(odp, data);
+  const moznaOdpuscic = n.frequency?.type !== 'weekly' && data === ymd() && !gotowe && !wartosc && !odpuszczony && !wTygodniu;
   const rodzaj = rodzajIkony(n);
   const plan = n.frequency?.type === 'weekly' ? `${wykonaniaWTygodniu(w, n, data)}/${n.frequency.times ?? 1} w tym tygodniu` : null;
   const etykieta = cel === 1
@@ -112,7 +123,7 @@ function kafelek(n, w, data) {
   h('span', { class: `nawyk__ikona nawyk__ikona--${rodzaj}`, 'aria-hidden': 'true' }, h('span', { class: 'nawyk__emoji', text: n.icon || '✓' }),
     rodzaj === 'sen' ? h('span', { class: 'nawyk__zzz', text: 'z' }) : null, rodzaj === 'woda' ? h('span', { class: 'nawyk__chlup' }) : null),
   h('span', { class: 'nawyk__nazwa', text: n.name }),
-  h('span', { class: 'nawyk__stan', text: cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
+  h('span', { class: 'nawyk__stan', text: odpuszczony ? 'Odpuszczone, seria trwa' : cel === 1 ? (gotowe ? 'Zrobione' : 'Do zrobienia') : `${liczba(wartosc)} / ${liczba(cel)} ${n.unit ?? ''}` }),
   cel > 1 ? pasek(wartosc / cel, 'nawyk__pasek', `nawyk:${n.id}:${data}`) : null,
   gotowe || cofnietyNawyk === n.id ? s('svg', { class: `nawyk__ptaszek${gotowe ? '' : ' nawyk__ptaszek--znika'}`, viewBox: '0 0 26 26', 'aria-hidden': 'true' }, s('circle', { cx: 13, cy: 13, r: 13 }), s('path', { d: 'M7.5 13.5l3.6 3.6 7.4-7.6' })) : null,
   h('span', { class: 'nawyk__seria' }, dniSerii ? plomien(dniSerii, gotowe && ostatnioDotkniety === n.id && PROGI_SERII.includes(dniSerii)) : null,
@@ -121,11 +132,15 @@ function kafelek(n, w, data) {
   if (pop) ostatnioDotkniety = '';
   const cofniety = cofnietyNawyk === n.id;
   if (cofniety) cofnietyNawyk = '';
-  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}${cofniety ? ' nawyk--cofniety' : ''}` }, glowny,
+  return h('div', { class: `nawyk nawyk--${n.color ?? 'lawenda'}${gotowe ? ' nawyk--gotowe' : ''}${pop ? ' nawyk--pop' : ''}${cofniety ? ' nawyk--cofniety' : ''}${odpuszczony ? ' nawyk--odpuszczony' : ''}` }, glowny,
     cel > 1 && wartosc > 0 ? h('button', {
       type: 'button', class: 'nawyk__minus', 'aria-label': `Odejmij 1: ${n.name}`, text: '−1',
       on: { click: bezPowtorzen(() => ustawWartosc(n, data, wartosc - 1), 250) },
-    }) : null);
+    }) : null,
+    moznaOdpuscic ? h('button', { type: 'button', class: 'nawyk__odpusc', 'aria-label': `Odpuść dziś: ${n.name}. Seria nie przepadnie. Można raz w tygodniu.`, text: 'Odpuść dziś',
+      on: { click: bezPowtorzen(async () => { await odpusc(n, data, true); toast(`Odpuszczone: ${n.name}. Seria trwa, kolejne odpuszczenie od poniedziałku.`); }, 400) } }) : null,
+    odpuszczony && data === ymd() ? h('button', { type: 'button', class: 'nawyk__odpusc', text: 'Cofnij odpuszczenie',
+      on: { click: bezPowtorzen(() => odpusc(n, data, false), 400) } }) : null);
 }
 
 /**
@@ -209,7 +224,7 @@ export async function renderNawykiDnia(kontener, data) {
     woda ? szklanka(woda, wartosciNawyku(logi, woda.id), data) : null,
     reszta.length ? (() => {
       const siatka = h('div', { class: `siatka-nawykow${falaWszystko ? ' siatka-nawykow--fala' : ''}` }, reszta.map((n, i) => {
-        const k = kafelek(n, wartosciNawyku(logi, n.id), data);
+        const k = kafelek(n, wartosciNawyku(logi, n.id), data, odpuszczone(logi, n.id));
         k.style.setProperty('--i', String(i));
         return k;
       }));
@@ -249,7 +264,8 @@ export async function render() {
   }
   const wiersz = (/** @type {any} */ n) => {
     const w = wartosciNawyku(dane.logi, n.id);
-    const sk = skutecznosc(n, w, dzis);
+    const odp = odpuszczone(dane.logi, n.id);
+    const sk = skutecznosc(n, w, dzis, 30, odp);
     const cel = dane.cele.find((c) => c.id === n.goal_id);
     return h('li', { class: `wiersz-nawyku nawyk--${n.color ?? 'lawenda'}` },
       h('span', { class: 'nawyk__ikona', 'aria-hidden': 'true', text: n.icon || '✓' }),
@@ -257,7 +273,7 @@ export async function render() {
         h('p', { class: 'wiersz-nawyku__nazwa', text: n.name }),
         h('p', { class: 'drobny', text: [opisCzestotliwosci(n), Number(n.target ?? 1) > 1 ? `cel ${liczba(Number(n.target))} ${n.unit ?? ''}` : null, cel ? `cel: ${cel.title}` : null].filter(Boolean).join(' · ') }),
         n.cue ? h('p', { class: 'drobny wiersz-nawyku__plan', text: n.cue }) : null,
-        h('p', { class: 'drobny' }, h('strong', { text: `seria ${seria(n, w, dzis)}` }), sk == null ? '' : ` · ${Math.round(sk * 100)}% w 30 dniach`, ` · ${historia14(n, w, dzis)}`),
+        h('p', { class: 'drobny' }, h('strong', { text: `seria ${seria(n, w, dzis, odp)}` }), sk == null ? '' : ` · ${Math.round(sk * 100)}% w 30 dniach`, ` · ${historia14(n, w, dzis)}`),
         dzienAutomatyzmu(n, dzis)),
       h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', 'aria-label': `Edytuj: ${n.name}`, on: { click: () => otworzEdycje(n) } }));
   };
@@ -290,7 +306,7 @@ function dzienAutomatyzmu(n, dzis) {
 /** @type {HTMLDialogElement|null} */ let dialog = null;
 
 /** @param {any|null} n @param {Record<string, any>} [szablon] */
-async function otworzEdycje(n, szablon) {
+export async function otworzEdycje(n, szablon) {
   dialog?.remove();
   const src = n ?? { frequency: { type: 'daily' }, target: 1, color: 'lawenda', ...szablon };
   const rok = Number(ymd().slice(0, 4));

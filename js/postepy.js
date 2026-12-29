@@ -7,7 +7,7 @@
 import { ymd, snuZWpisu, dzienEpizodu, czyBolGlowy } from './obliczenia.js';
 
 /** @typedef {{ id: string, name: string, icon?: string|null, color?: string, frequency?: { type: 'daily'|'days'|'weekly', days?: number[], times?: number }, target?: number, unit?: string|null, cue?: string|null, goal_id?: string|null, special?: string|null, active?: boolean, sort?: number, start_date?: string, created_at?: string }} Nawyk */
-/** @typedef {{ id: string, habit_id: string, log_date: string, value: number }} WpisNawyku */
+/** @typedef {{ id: string, habit_id: string, log_date: string, value: number, skipped?: boolean }} WpisNawyku */
 /** @typedef {{ id: string, year: number, title: string, area: string, top?: boolean, status?: string, progress_mode?: string, progress_manual?: number|null, deadline?: string|null, done_at?: string|null }} Cel */
 /** @typedef {{ id: string, goal_id: string, title: string, due_date?: string|null, done_at?: string|null, sort?: number }} KamienMilowy */
 
@@ -47,6 +47,18 @@ export function wartosciNawyku(logi, habitId) {
   return m;
 }
 
+/** Dni, w które nawyk odpuszczono („dziś odpuszczam”, 0.22.0). @param {any[]} logi @param {string} habitId */
+export function odpuszczone(logi, habitId) {
+  return new Set(logi.filter((l) => l.habit_id === habitId && l.skipped).map((l) => l.log_date));
+}
+
+/** Czy w tygodniu dnia d nawyk był już odpuszczony (limit: raz w tygodniu). @param {Set<string>} odp @param {string} d */
+export function odpuszczonyWTygodniu(odp, d) {
+  const pon = poczatekTygodnia(d);
+  for (let i = 0; i < 7; i++) if (odp.has(przesun(pon, i))) return przesun(pon, i);
+  return null;
+}
+
 /** Czy nawyk jest zaplanowany na dany dzień (dla „X razy w tygodniu” — każdy dzień tygodnia). @param {Nawyk} n @param {string} d */
 export function zaplanowany(n, d) {
   if (d < poczatek(n)) return false;
@@ -66,9 +78,10 @@ export function wykonaniaWTygodniu(w, n, d) {
 /**
  * Łagodna seria: jeden opuszczony zaplanowany dzień nie zeruje serii, dopiero dwa z rzędu.
  * Dzisiejszy dzień bez wykonania nie przerywa serii (dzień jeszcze trwa). Dla „X razy w tygodniu” seria liczy tygodnie.
- * @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis
+ * Dzień odpuszczony („dziś odpuszczam”) jest neutralny: nie liczy się do serii, ale jej nie przerywa.
+ * @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis @param {Set<string>} [odp]
  */
-export function seria(n, w, dzis) {
+export function seria(n, w, dzis, odp = new Set()) {
   const f = n.frequency ?? { type: 'daily' };
   const start = poczatek(n);
   if (f.type === 'weekly') {
@@ -86,21 +99,21 @@ export function seria(n, w, dzis) {
   let s = 0, opuszczone = 0;
   let d = (w.get(dzis) ?? 0) >= cel(n) ? dzis : przesun(dzis, -1);
   for (let i = 0; i < 3660 && d >= start; i++, d = przesun(d, -1)) {
-    if (!zaplanowany(n, d)) continue;
+    if (!zaplanowany(n, d) || odp.has(d)) continue;
     if ((w.get(d) ?? 0) >= cel(n)) { s++; opuszczone = 0; } else if (++opuszczone >= 2) break;
   }
   return s;
 }
 
-/** Odsetek wykonanych zaplanowanych dni w ostatnich `dni` dniach (dla tygodniowych: wykonania / oczekiwane). @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis @param {number} [dni] */
-export function skutecznosc(n, w, dzis, dni = 30) {
+/** Odsetek wykonanych zaplanowanych dni w ostatnich `dni` dniach (dla tygodniowych: wykonania / oczekiwane); odpuszczone dni się nie liczą. @param {Nawyk} n @param {Map<string, number>} w @param {string} dzis @param {number} [dni] @param {Set<string>} [odp] */
+export function skutecznosc(n, w, dzis, dni = 30, odp = new Set()) {
   const f = n.frequency ?? { type: 'daily' };
   let plan = 0, wyk = 0;
   for (let i = 0; i < dni; i++) {
     const d = przesun(dzis, -i);
     if (d < poczatek(n)) break;
     if (f.type === 'weekly') { plan += Math.max(1, f.times ?? 1) / 7; if ((w.get(d) ?? 0) >= cel(n)) wyk++; continue; }
-    if (!zaplanowany(n, d)) continue;
+    if (!zaplanowany(n, d) || odp.has(d)) continue;
     plan++;
     if ((w.get(d) ?? 0) >= cel(n)) wyk++;
   }
@@ -187,7 +200,7 @@ export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ks
   const poId = new Map(nawyki.map((n) => [n.id, n]));
   for (const l of logi) {
     const n = poId.get(l.habit_id);
-    if (!n) continue;
+    if (!n || l.skipped) continue; // „dziś odpuszczam” nie daje XP
     const p = Number(l.value) >= cel(n) ? XP.nawyk : XP.nawykCzesc;
     r.nawyki += p;
     if (l.log_date === dzien) wDniu += p;
@@ -196,11 +209,12 @@ export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ks
   for (const n of nawyki) {
     const w = wartosciNawyku(logi, n.id);
     if (!w.size || (n.frequency?.type ?? 'daily') === 'weekly') continue;
+    const odp = odpuszczone(logi, n.id);
     const daty = [...w.keys()].sort();
     let s = 0, opuszczone = 0, d = poczatek(n) < daty[0] ? daty[0] : poczatek(n);
     const koniec = daty[daty.length - 1];
     for (let i = 0; d <= koniec && i < 3660; i++, d = przesun(d, 1)) {
-      if (!zaplanowany(n, d)) continue;
+      if (!zaplanowany(n, d) || odp.has(d)) continue;
       if ((w.get(d) ?? 0) >= cel(n)) {
         s++; opuszczone = 0;
         const bonus = XP.serie.find(([prog]) => prog === s)?.[1] ?? 0;

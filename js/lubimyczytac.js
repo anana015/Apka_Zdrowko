@@ -102,6 +102,8 @@ export async function uzupelnijZLinku(k, url) {
   if (d.opis) { zmiany.description = d.opis; co.push('opis'); }
   if (!k.author && d.autor) { zmiany.author = d.autor; co.push('autor'); }
   if (!k.pages_total && d.strony) { zmiany.pages_total = d.strony; co.push('liczba stron'); }
+  if (!k.series && d.seria) { zmiany.series = d.seria; zmiany.series_no = d.tom ?? null; co.push('seria'); }
+  if (!k.genre && d.gatunek) { zmiany.genre = d.gatunek; co.push('gatunek'); }
   if (!k.cover_path && d.okladka?.base64) {
     const blob = await okladkaZDanych(d.okladka);
     zmiany.cover_path = await wyslijOkladke(blob);

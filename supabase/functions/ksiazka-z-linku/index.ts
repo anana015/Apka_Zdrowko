@@ -1,4 +1,4 @@
-// Funkcja Supabase „ksiazka-z-linku” (Mój rok 0.19.3).
+// Funkcja Supabase „ksiazka-z-linku” (Mój rok 0.22.0: także seria, tom i gatunek).
 // Dostaje link do książki w Lubimyczytać, pobiera stronę i zwraca: tytuł, autora, liczbę stron, opis i okładkę (base64).
 // Przeglądarka nie może pobrać tej strony sama (CORS), dlatego robi to serwer. Tylko adresy lubimyczytac.pl.
 // Gdy Lubimyczytać odrzuci zapytanie albo strona nie ma opisu, funkcja szuka tej samej książki w Google Books
@@ -93,7 +93,8 @@ Deno.serve(async (req) => {
   if (adres.protocol !== 'https:' || !/(^|\.)lubimyczytac\.pl$/.test(adres.hostname)) {
     return odpowiedz({ blad: 'Obsługiwane są tylko linki do lubimyczytac.pl.' }, 400);
   }
-  const wynik = { tytul: '', autor: null as string | null, strony: null as number | null, opis: null as string | null, url: adres.toString(), okladkaUrl: '', zrodlo: 'lubimyczytac', uwaga: null as string | null };
+  const wynik = { tytul: '', autor: null as string | null, strony: null as number | null, opis: null as string | null, url: adres.toString(), okladkaUrl: '', zrodlo: 'lubimyczytac', uwaga: null as string | null,
+    seria: null as string | null, tom: null as number | null, gatunek: null as string | null };
   try {
     const strona = await fetch(adres, { redirect: 'follow', headers: {
       'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
@@ -113,6 +114,13 @@ Deno.serve(async (req) => {
     const blok = html.match(/<div[^>]+(?:id|class)=["'][^"']*(?:book-description|collapse-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? blokZOpisem(html, meta(html, 'og:description'));
     wynik.opis = tekst(blok ?? ld.description ?? meta(html, 'og:description') ?? meta(html, 'description') ?? '').slice(0, 8000) || null;
     wynik.okladkaUrl = String(ld.image?.url ?? ld.image ?? meta(html, 'og:image') ?? '');
+    // Szczegóły książki: „Cykl: Harry Potter (tom 1)”, „Kategoria: fantasy, science fiction” (tekst po etykiecie, przez znaczniki).
+    const tresc = html.slice(Math.max(0, html.search(/<body[\s>]/i)));
+    const poEtykiecie = (etykieta: string) => tekst(tresc.match(new RegExp(`${etykieta}:\\s*(?:<[^>]+>\\s*)*([^<]{2,200}?)\\s*<`, 'i'))?.[1] ?? '');
+    const cykl = poEtykiecie('Cykl').match(/^(.+?)\s*\(tom\s*([\d.,]+)[^)]*\)\s*$/i);
+    if (cykl) { wynik.seria = cykl[1].trim().slice(0, 160); wynik.tom = Number(cykl[2].replace(',', '.')) || null; }
+    else if (poEtykiecie('Cykl')) wynik.seria = poEtykiecie('Cykl').slice(0, 160);
+    wynik.gatunek = poEtykiecie('Kategoria').slice(0, 60) || (typeof ld.genre === 'string' && !/^https?:/.test(ld.genre) ? ld.genre.slice(0, 60) : null);
   } catch (e) {
     wynik.uwaga = `${(e as Error).message}. Dane z Google Books.`;
   }

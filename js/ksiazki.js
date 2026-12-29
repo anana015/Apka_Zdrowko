@@ -5,7 +5,7 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { $, h, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
+import { $, h, s, toast, bezPowtorzen, dwaDotkniecia, pokazBlad } from './utils.js';
 import { XP } from './postepy.js';
 import { pasek } from './nawyki.js';
 import { konfetti, dymekXP, bezRuchu } from './animacje.js';
@@ -14,15 +14,25 @@ import { otworzCel } from './rok.js';
 import { OKLADKI, NAZWY_KOLOROW, kolor, barwy, okladka, hashuj, otworzKsiege, ustawStrone } from './ksiega.js';
 import { przygotujZdjecie, adresZdjecia } from './tablica.js';
 import { zmienStan, zdarzenia, historia } from './czytanie.js';
+import { usunCytatyKsiazki } from './cytaty.js';
+import { statystykiRoku } from './statystyki-czytania.js';
 import { kolorZdjecia, wyslijOkladke, usunOkladke, daneZLinku, linkLubimy, okladkaZDanych } from './lubimyczytac.js';
 
 export const tytul = 'Książki';
 
 const FORMATY = [['', '—'], ['paper', 'Papier'], ['ebook', 'E-book'], ['audio', 'Audiobook']];
+/** Podpowiedzi gatunku (można wpisać własny); nazwy jak w kategoriach Lubimyczytać. */
+const GATUNKI = ['literatura piękna', 'literatura obyczajowa, romans', 'kryminał, sensacja, thriller', 'fantasy, science fiction', 'horror', 'literatura młodzieżowa',
+  'reportaż', 'biografia, autobiografia, pamiętnik', 'historia', 'poradnik', 'psychologia', 'rozwój osobisty', 'zdrowie, medycyna', 'popularnonaukowa', 'biznes, finanse',
+  'literatura faktu', 'poezja', 'komiks', 'literatura dziecięca', 'kuchnia, kulinaria', 'religia', 'filozofia, etyka'];
+/** Numer tomu do pokazania: „2”, „2,5”. @param {number|null|undefined} x */
+const tom = (x) => (x == null ? '' : String(x).replace('.', ','));
 
 let rok = Number(ymd().slice(0, 4));
 /** Książka, która przed chwilą trafiła na półkę (animacja „wsunięcia”). */
 let nowoOdlozona = '';
+/** Regał wszystkich lat zamiast półki jednego roku (0.22.0). */
+let regal = false;
 
 export function init() {
   $('#ks-dodaj').addEventListener('click', () => otworzKsiazke(null, 'want'));
@@ -30,6 +40,7 @@ export function init() {
   $('#ks-dodaj-chce').addEventListener('click', () => otworzKsiazke(null, 'want'));
   $('#ks-poprzedni').addEventListener('click', () => { rok--; render(); });
   $('#ks-nastepny').addEventListener('click', () => { rok++; render(); });
+  $('#ks-regal').addEventListener('click', () => { regal = !regal; render(); });
 }
 
 export async function render() {
@@ -65,8 +76,28 @@ export async function render() {
     : '';
   const naPolce = [...(rok === Number(dzis.slice(0, 4)) ? teraz : []), ...przeczytane];
   const brakuje = Math.max(0, (cel ? Number(cel.metric_target) : 0) - przeczytane.length);
-  $('#ks-polka').replaceChildren(biblioteka(naPolce, Math.min(brakuje, 18)),
-    naPolce.length ? '' : h('p', { class: 'drobny', text: 'Przeczytane książki staną tu na półce. Dotknij książki, żeby ją otworzyć.' }));
+  const przelacz = $('#ks-regal');
+  przelacz.textContent = regal ? 'Pokaż jeden rok' : 'Regał wszystkich lat';
+  przelacz.setAttribute('aria-pressed', String(regal));
+  $('#ks-polka-tytul').classList.toggle('ks-regal-tytul', regal);
+  /** @type {HTMLElement} */ ($('.ks-polka .przyciski-roku')).hidden = regal;
+  if (regal) {
+    // Regał: półka na każdy rok z przeczytanymi książkami, od najnowszego, podpisana rokiem i liczbą książek.
+    const lata = [...new Set(ksiazki.filter((k) => k.status === 'done' && k.finished_on).map((k) => Number(String(k.finished_on).slice(0, 4))))].sort((a, b) => b - a);
+    $('#ks-rok').textContent = lata.length ? `${lata[lata.length - 1]}–${lata[0]}` : String(rok);
+    $('#ks-statystyki').textContent = `${lata.length} ${lata.length === 1 ? 'rok' : lata.length < 5 && lata.length > 1 ? 'lata' : 'lat'} czytania`;
+    $('#ks-polka').replaceChildren(...(lata.length ? lata.map((r) => {
+      const wRoku = ksiazki.filter((k) => k.status === 'done' && String(k.finished_on ?? '').startsWith(String(r))).sort((a, b) => String(a.finished_on).localeCompare(String(b.finished_on)));
+      return h('div', { class: 'regal__rok' },
+        h('h3', { class: 'regal__podpis' }, h('button', { type: 'button', class: 'link', text: String(r), 'aria-label': `Pokaż półkę ${r}`, on: { click: () => { rok = r; regal = false; render(); } } }),
+          ` · ${wRoku.length} ${odmiana(wRoku.length)}`),
+        biblioteka(wRoku, 0));
+    }) : [h('p', { class: 'drobny', text: 'Na regale staną przeczytane książki ze wszystkich lat.' })]));
+  } else {
+    $('#ks-polka').replaceChildren(biblioteka(naPolce, Math.min(brakuje, 18)),
+      naPolce.length ? '' : h('p', { class: 'drobny', text: 'Przeczytane książki staną tu na półce. Dotknij książki, żeby ją otworzyć.' }));
+  }
+  renderStatystyki(ksiazki);
 
   // Chcę przeczytać.
   $('#ks-chce').replaceChildren(...(chce.length
@@ -114,6 +145,49 @@ function tempo(ile, cel, r, dzis) {
 /** Otwiera książkę z animacją z elementu na półce. @param {any} k @param {HTMLElement|null} zrodlo */
 function otworz(k, zrodlo) {
   otworzKsiege(k, zrodlo, { onEdytuj: (x) => otworzKsiazke(x), onSkonczona: (x, miejsce) => skonczona(x, miejsce) });
+}
+
+const MIESIACE = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const NAZWY_FORMATOW = /** @type {Record<string, string>} */ ({ paper: 'papier', ebook: 'e-book', audio: 'audiobook' });
+
+/** Statystyki czytania w wybranym roku (0.22.0). @param {any[]} ksiazki */
+function renderStatystyki(ksiazki) {
+  const st = statystykiRoku(ksiazki, rok);
+  $('#ks-staty-rok').textContent = String(rok);
+  if (!st.ile) { $('#ks-staty').replaceChildren(h('p', { class: 'drobny', text: `Statystyki pojawią się, gdy skończysz pierwszą książkę w ${rok}.` })); return; }
+  const tys = (/** @type {number} */ x) => x.toLocaleString('pl-PL');
+  const zeStronami = st.miesiace.some((m) => m.strony);
+  const max = Math.max(1, ...st.miesiace.map((m) => (zeStronami ? m.strony : m.ksiazki)));
+  const W = 336, H = 150, dol = 128, krok = W / 12;
+  const wykres = s('svg', { class: 'ks-wykres', viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `${zeStronami ? 'Strony' : 'Książki'} w miesiącach ${rok}: ${st.miesiace.map((m, i) => `${MIESIACE[i]} ${zeStronami ? m.strony : m.ksiazki}`).join(', ')}` },
+    s('line', { class: 'ks-wykres__os', x1: 0, y1: dol, x2: W, y2: dol }),
+    ...st.miesiace.flatMap((m, i) => {
+      const v = zeStronami ? m.strony : m.ksiazki;
+      const wys = Math.round((v / max) * 96);
+      const x = i * krok + krok * 0.2;
+      return [
+        s('rect', { class: `ks-wykres__slupek${v ? '' : ' ks-wykres__slupek--pusty'}`, x: x.toFixed(1), y: dol - Math.max(wys, 2), width: (krok * 0.6).toFixed(1), height: Math.max(wys, 2), rx: 3 }),
+        m.ksiazki ? s('text', { class: 'ks-wykres__liczba', x: (x + krok * 0.3).toFixed(1), y: dol - Math.max(wys, 2) - 5, 'text-anchor': 'middle', text: String(m.ksiazki) }) : null,
+        s('text', { class: 'ks-wykres__miesiac', x: (x + krok * 0.3).toFixed(1), y: H - 6, 'text-anchor': 'middle', text: MIESIACE[i] }),
+      ].filter((e) => e != null);
+    }));
+  const kafel = (/** @type {string} */ etykieta, /** @type {string} */ wartosc, /** @type {string[]} */ [podpis] = []) => h('div', { class: 'ks-kafel' },
+    h('span', { class: 'ks-kafel__etykieta', text: etykieta }), h('strong', { class: 'ks-kafel__wartosc', text: wartosc }), podpis ? h('span', { class: 'drobny', text: podpis }) : null);
+  $('#ks-staty').replaceChildren(
+    h('p', { class: 'drobny', text: zeStronami ? 'Słupki: strony w miesiącu skończenia książki. Liczba nad słupkiem: ile książek.' : 'Słupki: książki skończone w miesiącu.' }),
+    wykres,
+    h('div', { class: 'ks-kafle' },
+      kafel('Przeczytane', `${st.ile} ${odmiana(st.ile)}`, st.strony ? [`${tys(st.strony)} stron`] : []),
+      st.srednioDni != null ? kafel('Średni czas', `${st.srednioDni} ${st.srednioDni === 1 ? 'dzień' : 'dni'}`, ['na książkę, bez przerw']) : null,
+      st.stronDziennie != null ? kafel('Tempo', `${String(st.stronDziennie).replace('.', ',')} str./dzień`, ['w dni czytania']) : null,
+      st.autor ? kafel('Ulubiony autor', st.autor.nazwa, [`${st.autor.ile} ${odmiana(st.autor.ile)}`]) : null,
+      st.gatunek ? kafel('Najczęstszy gatunek', st.gatunek.nazwa, [`${st.gatunek.ile} ${odmiana(st.gatunek.ile)}`]) : null,
+      st.format ? kafel('Najczęstsza forma', NAZWY_FORMATOW[st.format.nazwa] ?? st.format.nazwa, [`${st.format.ile} ${odmiana(st.format.ile)}`]) : null,
+      st.najdluzsza ? kafel('Najdłuższa', st.najdluzsza.title, [`${tys(Number(st.najdluzsza.pages_total))} stron`]) : null,
+      st.najszybsza ? kafel('Najszybciej przeczytana', st.najszybsza.k.title, [`${st.najszybsza.d} ${st.najszybsza.d === 1 ? 'dzień' : 'dni'}`]) : null,
+      st.ulubiona ? kafel('Najwyżej oceniona', st.ulubiona.title, ['★'.repeat(st.ulubiona.rating)]) : null,
+    ));
 }
 
 /**
@@ -320,7 +394,39 @@ async function skonczona(k, miejsce, strona) {
     dymekXP(miejsce, XP.ksiazka);
     if (!bezRuchu()) konfetti(40);
     toast('Na półce! +100 XP');
+    setTimeout(() => kolejnyTom(k), 900);
   }, { przycisk: 'Na półkę' });
+}
+
+/**
+ * Po skończeniu tomu serii (0.22.0): podpowiedź następnego. Jeśli jest już w bibliotece — „Zaczynam”,
+ * jeśli nie — dodanie „Seria, tom N” do „Chcę przeczytać”.
+ * @param {any} k
+ */
+async function kolejnyTom(k) {
+  if (!k?.series) return;
+  const ksiazki = await db.wszystkie('books');
+  const wSerii = ksiazki.filter((x) => x.series && x.series.toLowerCase() === k.series.toLowerCase());
+  const nr = Number(k.series_no) || 0;
+  const nastepna = wSerii.filter((x) => (Number(x.series_no) || 0) > nr && x.status !== 'done').sort((a, b) => (Number(a.series_no) || 0) - (Number(b.series_no) || 0))[0];
+  const nrNastepnego = nr ? Math.floor(nr) + 1 : null;
+  if (!nastepna && wSerii.some((x) => Math.floor(Number(x.series_no) || 0) === nrNastepnego && x.status === 'done')) return;
+  okno('Następny tom?', [
+    h('p', {}, 'Skończona „', h('strong', { text: k.title }), `”${nr ? `, tom ${tom(nr)}` : ''} z serii „${k.series}”.`),
+    nastepna
+      ? h('p', {}, 'Następny w Twojej bibliotece: ', h('strong', { text: nastepna.title }), nastepna.series_no ? ` (tom ${tom(nastepna.series_no)})` : '', '.')
+      : h('p', { text: `Dodać ${nrNastepnego ? `tom ${nrNastepnego}` : 'kolejny tom'} do „Chcę przeczytać”? Tytuł i link uzupełnisz potem.` }),
+  ], async () => {
+    if (nastepna) {
+      await db.zapisz('books', { ...nastepna, ...zmienStan(nastepna, 'reading'), pages_read: nastepna.pages_read ?? 0 });
+      toast(`Miłego czytania: ${nastepna.title}`);
+    } else {
+      await db.zapisz('books', { title: `${k.series}${nrNastepnego ? `, tom ${nrNastepnego}` : ' (kolejny tom)'}`, author: k.author ?? null, status: 'want',
+        series: k.series, series_no: nrNastepnego, genre: k.genre ?? null, format: k.format ?? null, history: [] });
+      toast('Dodano do „Chcę przeczytać”.');
+    }
+    zamknijOkno();
+  }, { przycisk: nastepna ? 'Zaczynam' : 'Dodaj', anuluj: 'Nie teraz' });
 }
 
 /** Pięć gwiazdek jako radio. @param {number|null} [start] */
@@ -361,6 +467,12 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
   const pobierz = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-drugorzedny', text: 'Pobierz dane' }));
   const tytulP = we({ id: 'ks-tytul', type: 'text', maxlength: 200, value: k?.title ?? '' });
   const autor = we({ id: 'ks-autor', type: 'text', maxlength: 160, value: k?.author ?? '', autocomplete: 'off' });
+  const seria = we({ id: 'ks-seria', type: 'text', maxlength: 160, value: k?.series ?? '', autocomplete: 'off', list: 'ks-serie' });
+  const nrTomu = we({ id: 'ks-tom', type: 'text', inputmode: 'decimal', maxlength: 5, value: tom(k?.series_no), placeholder: 'np. 2' });
+  const gatunek = we({ id: 'ks-gatunek', type: 'text', maxlength: 60, value: k?.genre ?? '', autocomplete: 'off', list: 'ks-gatunki' });
+  const listaGatunkow = h('datalist', { id: 'ks-gatunki' }, ...GATUNKI.map((g) => h('option', { value: g })));
+  const listaSerii = h('datalist', { id: 'ks-serie' });
+  db.wszystkie('books').then((ks) => listaSerii.replaceChildren(...[...new Set(ks.map((x) => x.series).filter(Boolean))].map((x) => h('option', { value: x }))));
   const format = /** @type {HTMLSelectElement} */ (h('select', { id: 'ks-format' }, FORMATY.map(([v, t]) => h('option', { value: v, text: t, selected: (k?.format ?? '') === v }))));
   const stron = we({ id: 'ks-stron', type: 'number', min: 1, max: 9999, inputmode: 'numeric', value: k?.pages_total ? String(k.pages_total) : '' });
   const strona = we({ id: 'ks-strona', type: 'number', min: 0, max: 9999, inputmode: 'numeric', value: k?.pages_read != null ? String(k.pages_read) : '' });
@@ -405,8 +517,11 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
       if (d.autor) autor.value = d.autor;
       if (d.strony) stron.value = String(d.strony);
       if (d.opis) opis.value = d.opis;
+      if (d.seria && !seria.value) seria.value = d.seria;
+      if (d.tom && !nrTomu.value) nrTomu.value = tom(d.tom);
+      if (d.gatunek && !gatunek.value) gatunek.value = d.gatunek;
       if (d.okladka?.base64 && !k?.cover_path) await ustawNowaOkladke(await okladkaZDanych(d.okladka));
-      info.textContent = `Pobrano: ${[d.tytul && 'tytuł', d.autor && 'autor', d.strony && 'liczba stron', d.opis && 'opis', d.okladka && !k?.cover_path && 'okładka'].filter(Boolean).join(', ')}.${d.uwaga ? ` ${d.uwaga}` : ''} Sprawdź i zapisz.`;
+      info.textContent = `Pobrano: ${[d.tytul && 'tytuł', d.autor && 'autor', d.strony && 'liczba stron', d.seria && 'seria', d.gatunek && 'gatunek', d.opis && 'opis', d.okladka && !k?.cover_path && 'okładka'].filter(Boolean).join(', ')}.${d.uwaga ? ` ${d.uwaga}` : ''} Sprawdź i zapisz.`;
     } catch (e) { info.textContent = ''; pokazBlad(bladLinku, /** @type {Error} */ (e).message); console.warn('Lubimyczytać:', e); }
     finally { pobierz.disabled = false; pobierz.textContent = 'Pobierz dane'; }
   });
@@ -420,7 +535,7 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
       return h('label', { class: 'kolory__opcja' }, h('input', { type: 'radio', name: nazwaKoloru, value: v, checked: (k?.color ?? obecny ?? 'sliwka') === v }), kropka, h('span', { class: 'sr-only', text: /** @type {any} */ (NAZWY_KOLOROW)[v] }));
     }));
   const usun = k ? /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly', text: 'Usuń' })) : null;
-  if (k && usun) dwaDotkniecia(usun, async () => { await usunOkladke(k.cover_path); await db.usun('books', k.id); zamknijOkno(); toast('Książka usunięta'); });
+  if (k && usun) dwaDotkniecia(usun, async () => { await usunOkladke(k.cover_path); await usunCytatyKsiazki(k.id); await db.usun('books', k.id); zamknijOkno(); toast('Książka usunięta'); });
   const postep = h('div', { class: 'pola-2' }, pole('ks-stron', 'Liczba stron', stron), pole('ks-strona', 'Jestem na stronie', strona));
   const terminy = h('div', { class: 'pola-2' }, pole('ks-od', 'Zaczęta', od), pole('ks-do', 'Skończona', do_));
   const ocena = h('div', { class: 'pole' }, h('span', { class: 'etykieta', text: 'Ocena' }), gw.el);
@@ -442,7 +557,8 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
     h('div', { class: 'ks-okladka-wiersz' }, podgladOkladki,
       h('div', { class: 'ks-okladka-przyciski' }, plikOkl, h('label', { for: 'ks-plik', class: 'btn btn-drugorzedny btn-maly', text: k?.cover_path ? 'Zmień zdjęcie okładki' : 'Dodaj zdjęcie okładki' }), usunOkl)),
     pole('ks-tytul', 'Tytuł', tytulP), pole('ks-autor', 'Autor (opcjonalnie)', autor),
-    h('div', { class: 'pola-2' }, pole('ks-format', 'Forma', format), h('div')),
+    h('div', { class: 'pola-2' }, pole('ks-format', 'Forma', format), pole('ks-gatunek', 'Gatunek', gatunek)), listaGatunkow,
+    h('div', { class: 'pola-2 pola-seria' }, pole('ks-seria', 'Seria (cykl)', seria), pole('ks-tom', 'Tom', nrTomu)), listaSerii,
     postep, terminy, ocena,
     pole('ks-opis', 'Opis książki', opis),
     pole('ks-notatka', 'Moje notatki, cytaty, wrażenia', notatka),
@@ -456,6 +572,8 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
     if (na != null && !(na >= 0 && na <= 9999)) { pokazBlad(blad, 'Strona: od 0 do 9999.'); strona.focus(); return; }
     const url = link.value.trim();
     if (url && !/^https:\/\//.test(url)) { pokazBlad(blad, 'Link musi zaczynać się od https://'); link.focus(); return; }
+    const nrT = nrTomu.value.trim() === '' ? null : Number(nrTomu.value.trim().replace(',', '.'));
+    if (nrT != null && !(nrT > 0 && nrT < 1000)) { pokazBlad(blad, 'Tom: liczba, np. 2 albo 2,5.'); nrTomu.focus(); return; }
     let sciezka = usunietaOkladka ? null : k?.cover_path ?? null;
     if (nowaOkladka) {
       try { sciezka = await wyslijOkladke(nowaOkladka); } catch (e) { pokazBlad(blad, /** @type {Error} */ (e).message); blad.scrollIntoView({ block: 'center' }); return; }
@@ -476,10 +594,11 @@ export function otworzKsiazke(k, domyslnyStan = 'want') {
       rating: gw.wartosc(), color: sciezka ? (kolorOkladki ?? (nowaOkladka ? null : k?.color) ?? wybranyKolor) : wybranyKolor,
       cover_path: sciezka, url: url || null, description: opis.value.trim() || null,
       note: notatka.value.trim() || null,
+      series: seria.value.trim() || null, series_no: seria.value.trim() && nrT != null ? Math.round(nrT * 10) / 10 : null, genre: gatunek.value.trim() || null,
     });
     if (nowoSkonczona) { nowoOdlozona = zapisana.id; rok = Number(String(zapisana.finished_on).slice(0, 4)); }
     zamknijOkno();
-    if (nowoSkonczona) { if (!bezRuchu()) konfetti(40); toast('Na półce! +100 XP'); }
+    if (nowoSkonczona) { if (!bezRuchu()) konfetti(40); toast('Na półce! +100 XP'); setTimeout(() => kolejnyTom(zapisana), 900); }
     else if (!k) toast(st === 'want' ? `Dodano do „Chcę przeczytać”: ${t}` : st === 'reading' ? `Miłego czytania: ${t}` : `Zapisano: ${t}`);
   }, { usun });
   pokazPola();
