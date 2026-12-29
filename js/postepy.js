@@ -19,7 +19,7 @@ export const KOLORY = Object.freeze(['lawenda', 'mieta', 'brzoskwinia', 'niebo',
 
 /** Punkty za poszczególne działania (opis pokazywany w aplikacji). */
 export const XP = Object.freeze({
-  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, zadanie: 5, kamien: 50, cel: 200, celGlowny: 300,
+  nawyk: 10, nawykCzesc: 3, wpisDnia: 15, zadanie: 5, ksiazka: 100, kolo: 30, kamien: 50, cel: 200, celGlowny: 300,
   serie: /** @type {[number, number][]} */ ([[7, 25], [30, 100], [66, 200], [100, 300], [365, 1000]]),
 });
 
@@ -136,7 +136,7 @@ export function wartoscMiary(miara, wpisy, epizody, dzis) {
 /**
  * Postęp celu 0–1 albo null, gdy nie da się policzyć.
  * @param {Cel & { metric?: string|null, metric_target?: number|null }} c @param {KamienMilowy[]} kamienie @param {Nawyk[]} nawyki @param {WpisNawyku[]} logi @param {string} dzis
- * @param {{ wpisy?: any[], epizody?: any[] }} [zdrowie]
+ * @param {{ wpisy?: any[], epizody?: any[], ksiazki?: any[] }} [zdrowie]
  */
 export function postepCelu(c, kamienie, nawyki, logi, dzis, zdrowie = {}) {
   if (c.status === 'done') return 1;
@@ -147,6 +147,10 @@ export function postepCelu(c, kamienie, nawyki, logi, dzis, zdrowie = {}) {
     const cel = Number(c.metric_target);
     if (mi.wiecej) return cel > 0 ? Math.min(1, v / cel) : 1;
     return v <= cel ? 1 : Math.max(0, cel / v);
+  }
+  if (c.progress_mode === 'books' && c.metric_target) {
+    const ile = (zdrowie.ksiazki ?? []).filter((k) => k.status === 'done' && String(k.finished_on ?? '').startsWith(String(c.year))).length;
+    return Math.min(1, ile / Number(c.metric_target));
   }
   if (c.progress_mode === 'manual') return c.progress_manual == null ? null : c.progress_manual / 100;
   if (c.progress_mode === 'habits') {
@@ -173,11 +177,12 @@ export function poziom(xp) {
 
 /**
  * Punkty XP z danych (zadania opcjonalnie: zrobione zadanie +5). Zwraca sumę, punkty z wybranego dnia i rozbicie na źródła.
- * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[], zadania?: any[] }} dane
+ * Książka przeczytana +100, koło życia +30 (najwyżej jedno w miesiącu).
+ * @param {{ wpisy: any[], nawyki: Nawyk[], logi: WpisNawyku[], cele: Cel[], kamienie: KamienMilowy[], zadania?: any[], ksiazki?: any[], przeglady?: any[] }} dane
  * @param {string} [dzien] dzień, dla którego liczymy „dziś +X XP”
  */
-export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [] }, dzien = ymd()) {
-  const r = { nawyki: 0, serie: 0, wpisy: 0, zadania: 0, kamienie: 0, cele: 0 };
+export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [], ksiazki = [], przeglady = [] }, dzien = ymd()) {
+  const r = { nawyki: 0, serie: 0, wpisy: 0, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 0, cele: 0 };
   let wDniu = 0;
   const poId = new Map(nawyki.map((n) => [n.id, n]));
   for (const l of logi) {
@@ -217,6 +222,15 @@ export function obliczXP({ wpisy, nawyki, logi, cele, kamienie, zadania = [] }, 
     if (c.done_at && ymd(new Date(c.done_at)) === dzien) wDniu += p;
   }
   for (const z of zadania) if (z.done_at) { r.zadania += XP.zadanie; if (ymd(new Date(z.done_at)) === dzien) wDniu += XP.zadanie; }
-  const suma = r.nawyki + r.serie + r.wpisy + r.zadania + r.kamienie + r.cele;
+  for (const k of ksiazki) if (k.status === 'done' && k.finished_on) { r.ksiazki += XP.ksiazka; if (k.finished_on === dzien) wDniu += XP.ksiazka; }
+  /** @type {Set<string>} */ const miesiace = new Set();
+  for (const p of [...przeglady].filter((x) => x.kind === 'wheel').sort((a, b) => String(a.period_start).localeCompare(String(b.period_start)))) {
+    const m = String(p.period_start).slice(0, 7);
+    if (miesiace.has(m)) continue;
+    miesiace.add(m);
+    r.kolo += XP.kolo;
+    if (p.period_start === dzien) wDniu += XP.kolo;
+  }
+  const suma = r.nawyki + r.serie + r.wpisy + r.zadania + r.ksiazki + r.kolo + r.kamienie + r.cele;
   return { suma, wDniu, rozbicie: r };
 }

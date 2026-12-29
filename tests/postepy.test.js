@@ -43,7 +43,7 @@ test('XP: nawyki, bonus za 7 dni serii, wpis dnia, kamień, cel; bez punktów za
     cele: [{ id: 'c', year: 2026, title: 'C', area: 'zdrowie', status: 'done', top: true, done_at: '2026-12-07T10:00:00Z' }],
     kamienie: [{ id: 'k', goal_id: 'c', title: 'K', done_at: '2026-12-05T10:00:00Z' }],
   }, '2026-12-07');
-  assert.deepEqual(x.rozbicie, { nawyki: 70, serie: 25, wpisy: 15, zadania: 0, kamienie: 50, cele: 300 });
+  assert.deepEqual(x.rozbicie, { nawyki: 70, serie: 25, wpisy: 15, zadania: 0, ksiazki: 0, kolo: 0, kamienie: 50, cele: 300 });
   assert.equal(x.wDniu, 10 + 25 + 15 + 300);
 });
 

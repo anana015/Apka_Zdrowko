@@ -58,7 +58,7 @@ export async function render() {
 
 /** @param {any} c @param {Awaited<ReturnType<typeof db.wczytajPostepy>>} dane @param {string} dzis */
 function kartaCelu(c, dane, dzis) {
-  const p = postepCelu(c, dane.kamienie, dane.nawyki, dane.logi, dzis, { wpisy: dane.wpisy, epizody: dane.epizody });
+  const p = postepCelu(c, dane.kamienie, dane.nawyki, dane.logi, dzis, { wpisy: dane.wpisy, epizody: dane.epizody, ksiazki: dane.ksiazki });
   const miara = c.progress_mode === 'health' && c.metric in MIARY ? /** @type {any} */ (MIARY)[c.metric] : null;
   const wartosc = miara ? wartoscMiary(c.metric, dane.wpisy, dane.epizody, dzis) : null;
   const kamienie = dane.kamienie.filter((k) => k.goal_id === c.id).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
@@ -72,6 +72,7 @@ function kartaCelu(c, dane, dzis) {
       h('span', { class: 'karta-celu__obszar', text: nazwaObszaru(c.area) }),
       c.status === 'done' ? h('span', { class: 'karta-celu__znacznik', text: 'Osiągnięty' }) : c.deadline ? h('span', { class: 'drobny', text: `do ${krotko(c.deadline)}` }) : null),
     h('h3', { class: 'karta-celu__tytul', text: c.title }),
+    c.progress_mode === 'books' ? h('p', { class: 'drobny', text: `Przeczytane: ${dane.ksiazki.filter((k) => k.status === 'done' && String(k.finished_on ?? '').startsWith(String(c.year))).length} z ${c.metric_target ?? '?'} książek` }) : null,
     miara ? h('p', { class: 'drobny', text: `${miara.nazwa}: ${wartosc == null ? 'za mało wpisów (min. 7 w 30 dniach)' : `${String(wartosc).replace('.', ',')} ${miara.jednostka}`} · cel ${miara.wiecej ? '≥' : '≤'} ${String(c.metric_target).replace('.', ',')} ${miara.jednostka}` }) : null,
     p == null ? (miara ? null : h('p', { class: 'drobny', text: c.progress_mode === 'habits' ? 'Przypnij nawyki, aby liczyć postęp.' : 'Dodaj kamienie milowe, aby widzieć postęp.' }))
       : h('div', { class: 'karta-celu__postep' }, pasek(p, 'pasek-celu', `cel:${c.id}`), h('span', { class: 'drobny', text: `${Math.round(p * 100)}%` })),
@@ -158,7 +159,7 @@ function pokazDialog(tytul, tresc, zapisz, usunBtn) {
 }
 
 /** @param {any|null} c @param {Record<string, any>} [domyslne] */
-async function otworzCel(c, domyslne = {}) {
+export async function otworzCel(c, domyslne = {}) {
   const src = c ?? { year: rok, area: 'zdrowie', progress_mode: 'milestones', status: 'active', ...domyslne };
   const wszystkieKamienie = await db.wszystkie('milestones');
   /** @type {any[]} */ const kamienie = c ? wszystkieKamienie.filter((k) => k.goal_id === c.id).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((k) => ({ ...k })) : [];
@@ -174,7 +175,10 @@ async function otworzCel(c, domyslne = {}) {
     h('option', { value: 'milestones', text: 'Z kamieni milowych', selected: src.progress_mode === 'milestones' }),
     h('option', { value: 'habits', text: 'Z przypiętych nawyków (ostatnie 30 dni)', selected: src.progress_mode === 'habits' }),
     h('option', { value: 'health', text: 'Z danych o zdrowiu (ostatnie 30 dni)', selected: src.progress_mode === 'health' }),
+    h('option', { value: 'books', text: 'Z przeczytanych książek (Półka)', selected: src.progress_mode === 'books' }),
     h('option', { value: 'manual', text: 'Ustawiam ręcznie', selected: src.progress_mode === 'manual' })));
+  const ileKsiazek = wejscie({ id: 'cel-ksiazki', type: 'number', min: 1, max: 999, step: 1, inputmode: 'numeric', value: String(src.progress_mode === 'books' ? src.metric_target ?? 12 : 12) });
+  const ksiazkiPole = h('div', { class: 'pole', hidden: src.progress_mode !== 'books' }, h('label', { for: 'cel-ksiazki', text: `Ile książek w ${src.year} roku` }), ileKsiazek);
   const miara = /** @type {HTMLSelectElement} */ (h('select', { id: 'cel-miara' }, Object.entries(MIARY).map(([k, m]) => h('option', { value: k, text: `${m.nazwa} (${m.wiecej ? 'więcej' : 'mniej'} = lepiej)`, selected: k === (src.metric ?? 'sen') }))));
   const docelowa = wejscie({ id: 'cel-docelowa', type: 'number', min: 0, max: 31, step: 0.5, inputmode: 'decimal', value: String(src.metric_target ?? MIARY.sen.domyslnie) });
   miara.addEventListener('change', () => { docelowa.value = String(/** @type {any} */ (MIARY)[miara.value].domyslnie); });
@@ -183,7 +187,7 @@ async function otworzCel(c, domyslne = {}) {
   const recznyOpis = h('output', { for: 'cel-reczny', text: `${src.progress_manual ?? 0}%` });
   reczny.addEventListener('input', () => { recznyOpis.textContent = `${reczny.value}%`; });
   const recznyPole = h('div', { class: 'pole', hidden: src.progress_mode !== 'manual' }, h('label', { for: 'cel-reczny' }, 'Postęp ', recznyOpis), reczny);
-  tryb.addEventListener('change', () => { recznyPole.hidden = tryb.value !== 'manual'; zdrowiePole.hidden = tryb.value !== 'health'; });
+  tryb.addEventListener('change', () => { recznyPole.hidden = tryb.value !== 'manual'; zdrowiePole.hidden = tryb.value !== 'health'; ksiazkiPole.hidden = tryb.value !== 'books'; });
   const status = /** @type {HTMLSelectElement} */ (h('select', { id: 'cel-status' },
     h('option', { value: 'active', text: 'W toku', selected: src.status === 'active' }),
     h('option', { value: 'done', text: 'Osiągnięty', selected: src.status === 'done' }),
@@ -215,7 +219,7 @@ async function otworzCel(c, domyslne = {}) {
     pole('cel-opis', 'Po co (opcjonalnie)', opis),
     h('fieldset', { class: 'pole' }, h('legend', { text: 'Kamienie milowe' }), listaK, dodajK),
     h('div', { class: 'pola-2' }, pole('cel-tryb', 'Jak liczyć postęp', tryb), pole('cel-status', 'Stan', status)),
-    recznyPole, zdrowiePole, blad,
+    recznyPole, zdrowiePole, ksiazkiPole, blad,
   ], async () => {
     const t = tytulP.value.trim();
     if (!t) { pokazBlad(blad, 'Wpisz, jaki to cel.'); tytulP.focus(); return; }
@@ -225,11 +229,13 @@ async function otworzCel(c, domyslne = {}) {
     }
     const cel = Number(docelowa.value);
     if (tryb.value === 'health' && !(docelowa.value !== '' && cel >= 0 && cel <= 31)) { pokazBlad(blad, 'Podaj wartość docelową od 0 do 31.'); docelowa.focus(); return; }
+    const ileK = Math.round(Number(ileKsiazek.value));
+    if (tryb.value === 'books' && !(ileK >= 1 && ileK <= 999)) { pokazBlad(blad, 'Podaj liczbę książek od 1 do 999.'); ileKsiazek.focus(); return; }
     const nowyStatus = status.value;
     const zapisany = await db.zapisz('goals', {
       ...(c ?? {}), year: src.year, title: t, area: obszar.value, top: glowny.checked, deadline: termin.value || null,
       description: opis.value.trim() || null, progress_mode: tryb.value, progress_manual: tryb.value === 'manual' ? Number(reczny.value) : (c?.progress_manual ?? null),
-      metric: tryb.value === 'health' ? miara.value : null, metric_target: tryb.value === 'health' ? cel : null,
+      metric: tryb.value === 'health' ? miara.value : null, metric_target: tryb.value === 'health' ? cel : tryb.value === 'books' ? ileK : null,
       status: nowyStatus, done_at: nowyStatus === 'done' ? (c?.done_at ?? new Date().toISOString()) : null,
     });
     for (const id of usuniete) await db.usun('milestones', id);

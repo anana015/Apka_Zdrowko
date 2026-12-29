@@ -100,6 +100,8 @@
         </button>
       </div>
 
+      <div class="dzis-kolumny">
+      <div class="dzis-kol dzis-kol--plan">
       <div id="dzis-poziom" class="pasek-poziomu"></div>
 
       <div id="dzis-bol" class="strefa-bolu"></div>
@@ -120,6 +122,8 @@
         <div id="dzis-zadania"></div>
       </section>
 
+      </div>
+      <div class="dzis-kol dzis-kol--zdrowie">
       <section class="sekcja sekcja--leki-dnia" aria-labelledby="dzis-leki-tytul">
         <div class="sekcja__naglowek">
           <h2 id="dzis-leki-tytul">Leki i suplementy <span class="licznik-dawek" id="dzis-leki-postep"></span></h2>
@@ -228,6 +232,8 @@
         <ul class="lista" id="dzis-epizody"></ul>
         <p class="drobny"><a href="#wiedza">Wiedza: co to może być, co pomaga, popularne leki</a></p>
       </section>
+      </div>
+      </div>
     </section>
 
     <!-- ===== HISTORIA ===== -->
@@ -291,6 +297,48 @@
         <h2 id="rok-kwartaly-tytul">Przeglądy kwartalne</h2>
         <div class="kwartaly" id="rok-kwartaly"></div>
       </section>
+    </section>
+
+    <section class="ekran" id="ekran-ksiazki" data-ekran="ksiazki" aria-labelledby="ks-tytul" hidden>
+      <div class="sekcja__naglowek">
+        <h1 id="ks-tytul" class="tytul-roku" tabindex="-1">Twoja <em>półka</em></h1>
+        <button type="button" class="btn btn-glowny btn-maly" id="ks-dodaj">+ Książka</button>
+      </div>
+      <div id="ks-cel"></div>
+      <div class="ks-uklad">
+        <section class="sekcja ks-teraz" aria-labelledby="ks-teraz-tytul">
+          <h2 id="ks-teraz-tytul">Czytam teraz</h2>
+          <div id="ks-teraz"></div>
+        </section>
+        <section class="sekcja ks-polka" aria-labelledby="ks-polka-tytul">
+          <div class="sekcja__naglowek">
+            <h2 id="ks-polka-tytul">Przeczytane w <span id="ks-rok"></span></h2>
+            <div class="przyciski-roku">
+              <button type="button" class="przycisk-ikona" id="ks-poprzedni" aria-label="Poprzedni rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wstecz"/></svg></button>
+              <button type="button" class="przycisk-ikona" id="ks-nastepny" aria-label="Następny rok"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dalej"/></svg></button>
+            </div>
+          </div>
+          <p class="drobny" id="ks-statystyki"></p>
+          <div id="ks-polka"></div>
+        </section>
+        <section class="sekcja ks-chce" aria-labelledby="ks-chce-tytul">
+          <h2 id="ks-chce-tytul">Chcę przeczytać</h2>
+          <div id="ks-chce"></div>
+          <div id="ks-odlozone"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="ekran" id="ekran-kolo" data-ekran="kolo" aria-labelledby="kolo-tytul" hidden>
+      <h1 id="kolo-tytul" class="tytul-roku" tabindex="-1">Twoje <em>koło życia</em></h1>
+      <div class="przyciski kolo-przyciski">
+        <button type="button" class="btn btn-glowny" id="kolo-quiz">Zrób quiz (ok. 5 min)</button>
+        <button type="button" class="btn btn-drugorzedny" id="kolo-szybko">Szybka ocena</button>
+      </div>
+      <div class="kolo-uklad">
+        <div id="kolo-wynik"></div>
+        <div id="kolo-historia"></div>
+      </div>
     </section>
 
     <section class="ekran" id="ekran-historia" data-ekran="historia" aria-labelledby="historia-tytul" hidden>
@@ -586,7 +634,7 @@
     <a href="#dzis" data-cel="dzis"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-dzis"/></svg><span>Dziś</span></a>
     <a href="#nawyki" data-cel="nawyki" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-nawyki"/></svg><span>Nawyki</span></a>
     <a href="#tydzien" data-cel="tydzien" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-tydzien"/></svg><span>Tydzień</span></a>
-    <a href="#rok" data-cel="rok" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
+    <a href="#rok" data-cel="rok" id="nav-rok" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-rok"/></svg><span>Rok</span></a>
     <a href="#historia" data-cel="zdrowie" id="nav-zdrowie" class="nav-plan"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-zdrowie"/></svg><span>Zdrowie</span></a>
     <a href="#historia" data-cel="historia" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-historia"/></svg><span>Historia</span></a>
     <a href="#wykresy" data-cel="wykresy" class="nav-zdrowie"><svg class="ikona" aria-hidden="true" focusable="false"><use href="#i-wykresy"/></svg><span>Wykresy</span></a>

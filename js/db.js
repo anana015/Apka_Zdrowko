@@ -8,10 +8,10 @@
 import { uuid } from './utils.js';
 
 const NAZWA_BAZY = 'dziennik-zdrowia';
-const WERSJA_BAZY = 3;
+const WERSJA_BAZY = 4;
 
 export const TABELE = /** @type {const} */ (['daily_entries', 'symptom_episodes', 'medications', 'medication_intakes', 'lab_results', 'documents',
-  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews']);
+  'goals', 'milestones', 'projects', 'habits', 'habit_logs', 'tasks', 'reviews', 'books']);
 /** @typedef {typeof TABELE[number]} Tabela */
 
 /** Zdarzenie „zmiana” po każdym zapisie lub usunięciu. */
@@ -25,6 +25,10 @@ export function otworz() {
     const req = indexedDB.open(NAZWA_BAZY, WERSJA_BAZY);
     req.onupgradeneeded = (e) => {
       const db = req.result;
+      if (e.oldVersion < 4) {
+        // 0.16.0: półka z książkami (koło życia trafia do reviews).
+        db.createObjectStore('books', { keyPath: 'id' });
+      }
       if (e.oldVersion < 3) {
         // 0.15.0: zadania i przeglądy.
         db.createObjectStore('tasks', { keyPath: 'id' }).createIndex('due_date', 'due_date');
@@ -159,11 +163,11 @@ export async function usun(tabela, id) {
 
 /** Dane celów i nawyków (ekrany Nawyki, Rok, Dziś). */
 export async function wczytajPostepy() {
-  const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody] = await Promise.all([
+  const [wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki] = await Promise.all([
     wszystkie('daily_entries'), wszystkie('habits'), wszystkie('habit_logs'), wszystkie('goals'), wszystkie('milestones'), wszystkie('projects'),
-    wszystkie('tasks'), wszystkie('reviews'), wszystkie('symptom_episodes'),
+    wszystkie('tasks'), wszystkie('reviews'), wszystkie('symptom_episodes'), wszystkie('books'),
   ]);
-  return { wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody };
+  return { wpisy, nawyki, logi, cele, kamienie, projekty, zadania, przeglady, epizody, ksiazki };
 }
 
 /** Wszystkie dane potrzebne widokom. */

@@ -44,7 +44,7 @@ const opisCzestotliwosci = (n) => {
 const liczba = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
 
 /** Zapis wartości nawyku w dniu (0 usuwa wpis). @param {any} n @param {string} data @param {number} wartosc */
-async function ustawWartosc(n, data, wartosc) {
+export async function ustawWartosc(n, data, wartosc) {
   const id = idWpisu(n.id, data);
   if (wartosc <= 0) { if (await db.pobierz('habit_logs', id)) await db.usun('habit_logs', id); return; }
   const istniejacy = await db.pobierz('habit_logs', id);

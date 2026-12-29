@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0 (2026-12-29) — Półka z książkami, koło życia, dopasowanie do ekranu
+**Najpierw migracja:** uruchom `supabase/migrations/0012_ksiazki_i_kolo.sql` w SQL Editor (wynik kontrolny: `tabela_ksiazek = 1`, `bez_rls = 0`, `kolo = 1`), dopiero potem wgraj pliki.
+
+### Dodano
+- **Półka z książkami** (Rok → Półka): „Czytam teraz” z postępem stron (+10 str. albo wpisanie strony), przeczytane w danym roku jako grzbiety na drewnianej półce (wysokość i grubość z liczby stron, ocena gwiazdkami), lista „Chcę przeczytać” z przyciskiem „Zaczynam”, odłożone. Przeczytana książka: ocena, notatka, animacja wsunięcia na półkę, konfetti, **+100 XP**.
+- **Cel czytelniczy:** nowy tryb postępu celu „Z przeczytanych książek”, np. 12 w roku, z informacją o tempie i pustymi miejscami na półce.
+- Strony z „Czytam teraz” dopisują się do nawyku z jednostką „stron” (jeśli taki masz).
+- **Koło życia** (Rok → Koło życia): 8 obszarów w skali 1–10. **Quiz**: 4 stwierdzenia na obszar (jedno odwrócone) + pytanie o ważność, ok. 5 minut. **Szybka ocena** suwakami. Animowane koło, porównanie z poprzednim (linia przerywana), zmiany ▲▼, „Na czym się skupić” (różnica między ważnością a oceną) z przyciskiem „+ Cel w tym obszarze”. **+30 XP** (raz w miesiącu). To narzędzie do refleksji, nie test psychologiczny.
+- Zakładki u góry ekranu Rok: Cele · Półka · Koło życia.
+
+### Zmieniono
+- **Dopasowanie do ekranu.** Telefon: mniejsze nagłówki i odstępy, gęstszy układ, poprawka pól daty i godziny w Safari na iPhonie (potrafiły rozepchnąć stronę, przez co cały widok się pomniejszał), obsługa wycięcia ekranu w poziomie. Komputer (od 1024 px): szersza strona i układy wielokolumnowe — Dziś w dwóch kolumnach (plan dnia | zdrowie), Nawyki (ogród | lista), Tydzień w 7 kolumnach, Historia (kalendarz | szczegóły dnia), Półka, Koło życia, 3 główne cele w rzędzie.
+- Lokalna baza w wersji 4 (magazyn `books`); kopia JSON obejmuje książki.
+
 ## 0.15.0 (2026-12-29) — Tydzień, przeglądy, cele zdrowotne, nowe animacje
 **Najpierw migracja:** uruchom `supabase/migrations/0011_tydzien.sql` w SQL Editor (wynik kontrolny: `tabele = 2`, `bez_rls = 0`, `kolumny_celu = 2`), dopiero potem wgraj pliki. Bez migracji synchronizacja pokaże komunikat o brakującej migracji 0011, a dane zostaną na urządzeniu.
 

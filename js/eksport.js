@@ -20,6 +20,7 @@ export const KOLUMNY = Object.freeze({
   habits: ['id', 'name', 'icon', 'color', 'frequency', 'target', 'unit', 'cue', 'goal_id', 'special', 'active', 'sort', 'start_date', 'created_at', 'updated_at'],
   habit_logs: ['id', 'habit_id', 'log_date', 'value', 'created_at', 'updated_at'],
   tasks: ['id', 'title', 'due_date', 'due_time', 'duration_min', 'done_at', 'goal_id', 'note', 'created_at', 'updated_at'],
+  books: ['id', 'title', 'author', 'status', 'format', 'pages_total', 'pages_read', 'started_on', 'finished_on', 'rating', 'color', 'note', 'created_at', 'updated_at'],
   reviews: ['id', 'kind', 'period_start', 'answers', 'created_at', 'updated_at'],
 });
 
@@ -49,7 +50,8 @@ const WYMAGANE = Object.freeze({
   habits: { name: /\S/ },
   habit_logs: { habit_id: /\S/, log_date: /^\d{4}-\d{2}-\d{2}$/ },
   tasks: { title: /\S/ },
-  reviews: { kind: /^(week|quarter)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
+  books: { title: /\S/, status: /^(want|reading|done|dropped)$/ },
+  reviews: { kind: /^(week|quarter|wheel)$/, period_start: /^\d{4}-\d{2}-\d{2}$/ },
 });
 
 /**
