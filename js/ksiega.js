@@ -7,12 +7,12 @@
  */
 import * as db from './db.js';
 import { ymd } from './obliczenia.js';
-import { h, toast, bezPowtorzen } from './utils.js';
+import { h, toast, bezPowtorzen, dwaDotkniecia } from './utils.js';
 import { wartosciNawyku } from './postepy.js';
 import { ustawWartosc } from './nawyki.js';
 import { bezRuchu } from './animacje.js';
 import { adresZdjecia } from './tablica.js';
-import { uzupelnijZLinku, linkLubimy } from './lubimyczytac.js';
+import { uzupelnijZLinku, linkLubimy, usunOkladke } from './lubimyczytac.js';
 
 /** Kolory okładek: [główny, ciemniejszy, akcent]. */
 export const OKLADKI = Object.freeze({
@@ -178,9 +178,22 @@ export async function otworzKsiege(k, zrodlo, akcje) {
     k.description ? h('details', { class: 'ksiega__opis' }, h('summary', { text: 'Opis książki' }), h('p', { text: k.description })) : null,
     k.url ? h('a', { class: 'ksiega__link', href: k.url, target: '_blank', rel: 'noopener noreferrer', text: 'Lubimyczytać ↗' }) : formularzLinku(),
     h('div', { class: 'ksiega__akcje' }, k.status === 'done' ? null : skonczBtn,
-      h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', on: { click: () => { zamknij(); akcje.onEdytuj(k); } } })),
+      h('button', { type: 'button', class: 'btn btn-drugorzedny btn-maly', text: 'Edytuj', on: { click: () => { zamknij(); akcje.onEdytuj(k); } } }),
+      przyciskUsun()),
     // Na wąskim ekranie lewa strona (notatka) pokazuje się tu, pod spodem.
     h('div', { class: 'ksiega__dol-mobilny' }));
+
+  /** Usunięcie książki z otwartej książki (0.19.2): dwa dotknięcia, potem książka znika z półki. */
+  function przyciskUsun() {
+    const b = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'btn btn-niebezpieczny btn-maly ksiega__usun', 'aria-label': `Usuń książkę: ${k.title}`, text: '🗑 Usuń' }));
+    dwaDotkniecia(b, async () => {
+      await zamknij(false);
+      await usunOkladke(k.cover_path);
+      await db.usun('books', k.id);
+      toast(`Usunięto: ${k.title}`);
+    }, 'Na pewno usunąć?');
+    return b;
+  }
 
   /** Dla książek bez linku: wklej link do Lubimyczytać i pobierz opis, okładkę i liczbę stron (0.19.1). */
   function formularzLinku() {

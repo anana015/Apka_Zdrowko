@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.19.2 (2026-12-29) — koło życia: przemyślenia, korekta i małe kroki
+Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
+
+### Naprawiono
+- **Usuwanie książki:** w otwartej książce jest przycisk „🗑 Usuń” (dwa dotknięcia). Wcześniej usuwanie było tylko na samym dole długiego okna edycji.
+- **Kwiatek na półce na iPhonie:** roślinka jest teraz obrazkiem w CSS. Safari na iOS nie pokazywało wcześniejszej wersji rysowanej w SVG.
+
+### Dodano
+- **Dłuższy quiz koła życia:** 5 stwierdzeń w każdym obszarze (razem 48 pytań, ok. 6 minut).
+- **Własne przemyślenia** przy każdym obszarze (pole opcjonalne).
+- **Podsumowanie przed zapisem:** koło na żywo i suwak przy każdym obszarze. Jeśli wynik testu wydaje się za wysoki albo za niski, możesz go poprawić (co 0,5). Zapisują się oba wyniki, a przy poprawionym widać „(test: X)”.
+- **„Popraw oceny i przemyślenia”** przy zapisanym kole, także przy szybkiej ocenie.
+- **„Na czym się skupić” rozbudowane:** 3 obszary zamiast 2, Twoja notatka przy obszarze, po 9 małych kroków na obszar (pokazywane po 3, „↻ Inne propozycje”). Każdy krok jednym dotknięciem staje się nawykiem, zadaniem na dziś w Tygodniu albo celem.
+
 ## 0.19.1 (2026-12-29) — Lubimyczytać: poprawki
 Bez migracji. **Wklej ponownie kod funkcji** `ksiazka-z-linku` (panel Supabase → Edge Functions → `ksiazka-z-linku` → zakładka Code → zastąp całość zawartością `supabase/functions/ksiazka-z-linku/index.ts` → Deploy), potem wgraj pliki.
 
