@@ -267,7 +267,12 @@ export async function otworzKsiege(k, zrodlo, akcje) {
   // Na telefonie lewa strona trafia pod prawą (rozkładówka byłaby za ciasna).
   const waski = window.matchMedia('(max-width: 640px)').matches;
   if (waski) /** @type {HTMLElement} */ (prawa.querySelector('.ksiega__dol-mobilny')).append(lewa);
+  // Telefon (0.25.0): zamiast przewijania w dół — kartki do przewracania (dotknięcie brzegu, przesunięcie palcem, strzałki).
+  if (waski) stronicuj(prawa, lewa);
   scena.classList.toggle('ksiega-scena--waska', waski);
+  // Do startu lotu książka jest niewidoczna — inaczej na chwilę mignęłaby w pełnym rozmiarze na środku.
+  const lot = Boolean(zrodlo && ruch);
+  if (lot) { ksiega.style.opacity = '0'; tlo.style.opacity = '0'; }
   document.body.append(scena);
   document.body.classList.add('bez-przewijania');
   const powrot = /** @type {HTMLElement|null} */ (document.activeElement);
@@ -276,7 +281,7 @@ export async function otworzKsiege(k, zrodlo, akcje) {
   if (zrodlo && ruch) { zrodlo.classList.add('grzbiet--wysuniety'); await czekaj(220); }
   // 2. Książka leci z miejsca na półce na środek, obracając się okładką (FLIP), 3. okładka się otwiera.
   const cel = ksiega.getBoundingClientRect();
-  if (zrodlo && ruch) {
+  if (zrodlo && lot) {
     const r = zrodlo.getBoundingClientRect();
     const szerZamknietej = cel.width / (waski ? 1 : 2);
     const srodekX = waski ? cel.left + cel.width / 2 : cel.left + cel.width * 0.75;
@@ -287,6 +292,7 @@ export async function otworzKsiege(k, zrodlo, akcje) {
       { transform: `translate(${waski ? 0 : -szerZamknietej / 2}px, 0) scale(1) rotateY(0deg)`, opacity: 1 },
     ], { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)', fill: 'forwards' });
     tlo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: 'forwards' });
+    ksiega.style.opacity = ''; tlo.style.opacity = '';
     await czekaj(540);
     ksiega.getAnimations().forEach((a) => a.cancel());
   }
@@ -351,3 +357,70 @@ export function kartkujKafelek(kafelek) {
   setTimeout(() => el.remove(), 1400);
 }
 
+
+/**
+ * Dzieli prawą stronę otwartej książki na kartki (telefon): 1. tytuł, postęp i przyciski; 2. „Co zostało w Tobie?”
+ * i historia; 3. cytaty; 4. opis i link. Każda kartka mieści się na ekranie; kolejna to przewrócenie kartki.
+ * @param {HTMLElement} prawa @param {HTMLElement} lewa
+ */
+function stronicuj(prawa, lewa) {
+  const wez = (/** @type {string} */ sel) => /** @type {HTMLElement[]} */ ([...prawa.querySelectorAll(`:scope > ${sel}`)]);
+  const opis = wez('.ksiega__opis');
+  opis.forEach((d) => d.setAttribute('open', ''));
+  const tresci = [
+    { nazwa: 'Książka', el: wez('.ksiega__tytul, .ksiega__autor, .ksiega__seria, .ksiega__przeczytana, .ksiega__postep, .ksiega__plusy, .ksiega__tempo, .ksiega__akcje') },
+    { nazwa: 'Co zostało w Tobie', el: [lewa, ...wez('.ksiega__historia')] },
+    { nazwa: 'Cytaty', el: wez('.ksiega__cytaty-miejsce') },
+    { nazwa: 'Opis', el: [...opis, ...wez('.ksiega__link, .ksiega__formularz-linku, form, .ksiega__dol-mobilny ~ *').filter((x) => !x.classList.contains('ksiega__dol-mobilny'))] },
+  ].filter((x) => x.el.length);
+  // Pozostałe elementy (np. formularz linku) dołączają do ostatniej kartki.
+  const uzyte = new Set(tresci.flatMap((x) => x.el));
+  for (const e of /** @type {HTMLElement[]} */ ([...prawa.children])) if (!uzyte.has(e) && !e.matches('.ksiega__kartki, .ksiega__dol-mobilny, h2')) tresci[tresci.length - 1].el.push(e);
+  prawa.querySelector('.ksiega__dol-mobilny')?.remove();
+  const kartki = tresci.map((x, i) => h('section', { class: 'kartka-mobilna', 'aria-label': `Strona ${i + 1} z ${tresci.length}: ${x.nazwa}`, hidden: i > 0 }, ...x.el));
+  const licznik = h('span', { class: 'kartki-nav__licznik', 'aria-live': 'polite' });
+  const wstecz = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'kartki-nav__przycisk', 'aria-label': 'Poprzednia strona', text: '‹' }));
+  const dalej = /** @type {HTMLButtonElement} */ (h('button', { type: 'button', class: 'kartki-nav__przycisk', 'aria-label': 'Następna strona', text: '›' }));
+  const brzegL = h('button', { type: 'button', class: 'kartki-brzeg kartki-brzeg--lewy', 'aria-hidden': 'true', tabindex: -1 });
+  const brzegP = h('button', { type: 'button', class: 'kartki-brzeg kartki-brzeg--prawy', 'aria-hidden': 'true', tabindex: -1 });
+  const stos = h('div', { class: 'kartki-stos' }, ...kartki, brzegL, brzegP);
+  prawa.append(stos, h('nav', { class: 'kartki-nav', 'aria-label': 'Strony książki' }, wstecz, licznik, dalej));
+  prawa.classList.add('ksiega__strona--kartki');
+  let i = 0, trwa = false;
+  const pokaz = () => {
+    licznik.textContent = `${i + 1} / ${kartki.length} · ${tresci[i].nazwa}`;
+    wstecz.disabled = i === 0; dalej.disabled = i === kartki.length - 1;
+    brzegL.hidden = i === 0; brzegP.hidden = i === kartki.length - 1;
+  };
+  const idz = async (/** @type {number} */ kier) => {
+    const nowa = i + kier;
+    if (trwa || nowa < 0 || nowa >= kartki.length) return;
+    trwa = true;
+    const stara = kartki[i], nastepna = kartki[nowa];
+    nastepna.hidden = false;
+    if (!bezRuchu()) {
+      // Dalej: obecna kartka obraca się w lewo jak strona; wstecz: poprzednia wraca na wierzch.
+      const obracana = kier > 0 ? stara : nastepna;
+      obracana.classList.add('kartka-mobilna--obraca');
+      const klatki = [{ transform: 'perspective(1400px) rotateY(0deg)' }, { transform: 'perspective(1400px) rotateY(-100deg)', opacity: 0.4 }];
+      await obracana.animate(kier > 0 ? klatki : [...klatki].reverse(), { duration: 480, easing: 'cubic-bezier(0.45, 0.05, 0.25, 1)' }).finished.catch(() => {});
+      obracana.classList.remove('kartka-mobilna--obraca');
+    }
+    stara.hidden = true;
+    i = nowa; trwa = false;
+    nastepna.scrollTop = 0;
+    pokaz();
+  };
+  wstecz.addEventListener('click', () => idz(-1));
+  dalej.addEventListener('click', () => idz(1));
+  brzegL.addEventListener('click', () => idz(-1));
+  brzegP.addEventListener('click', () => idz(1));
+  let x0 = 0, y0 = 0, t0 = 0;
+  stos.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); });
+  stos.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Date.now() - t0 < 700 && Math.abs(dx) > 50 && Math.abs(dy) < Math.abs(dx) * 0.6 && !/** @type {HTMLElement} */ (e.target).closest('input, textarea, select')) idz(dx < 0 ? 1 : -1);
+  });
+  prawa.addEventListener('keydown', (e) => { if (/** @type {HTMLElement} */ (e.target).closest('input, textarea, select')) return; if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1); });
+  pokaz();
+}
