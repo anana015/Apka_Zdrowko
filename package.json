@@ -1,6 +1,6 @@
 {
   "name": "dziennik-zdrowia",
-  "version": "0.19.2",
+  "version": "0.19.3",
   "private": true,
   "description": "Prywatna aplikacja PWA: sen, nastrój, dolegliwości, leki, badania.",
   "type": "module",

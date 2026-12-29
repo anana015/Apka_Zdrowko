@@ -1,10 +1,12 @@
-// Funkcja Supabase „ksiazka-z-linku” (Mój rok 0.19.1).
+// Funkcja Supabase „ksiazka-z-linku” (Mój rok 0.19.3).
 // Dostaje link do książki w Lubimyczytać, pobiera stronę i zwraca: tytuł, autora, liczbę stron, opis i okładkę (base64).
 // Przeglądarka nie może pobrać tej strony sama (CORS), dlatego robi to serwer. Tylko adresy lubimyczytac.pl.
 // Gdy Lubimyczytać odrzuci zapytanie albo strona nie ma opisu, funkcja szuka tej samej książki w Google Books
 // (po tytule ze strony albo z adresu linku) i zwraca dane stamtąd, z informacją o źródle.
 // Wdrożenie: panel Supabase → Edge Functions → Deploy a new function → Via Editor → nazwa: ksiazka-z-linku → wklej → Deploy.
-// Zostaw włączone „Verify JWT” (domyślnie): funkcję wywołuje tylko zalogowana osoba z aplikacji.
+// Od 0.19.3 funkcja sama sprawdza, czy wywołuje ją zalogowana osoba (pyta serwer logowania Supabase o sesję).
+// Dzięki temu można WYŁĄCZYĆ „Verify JWT” w ustawieniach funkcji. Ten przełącznik odrzuca poprawne sesje
+// w projektach na nowych kluczach podpisu (błąd 401 „Invalid JWT”), a bez niego i tak nikt niezalogowany nic nie pobierze.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -59,9 +61,29 @@ function jsonLd(html: string): Record<string, any> {
   return {};
 }
 
+/** Klucz publiczny projektu do zapytania o sesję (stary anon albo nowy publishable). */
+function kluczPubliczny(): string {
+  const anon = Deno.env.get('SUPABASE_ANON_KEY');
+  if (anon) return anon;
+  try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}'))[0] ?? ''); } catch { return ''; }
+}
+
+/** Czy zapytanie niesie ważną sesję zalogowanej osoby. Sprawdza ją serwer logowania Supabase (działa z każdym rodzajem kluczy). */
+async function zalogowany(req: Request): Promise<boolean> {
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+  if (!token || token.startsWith('sb_') || token.split('.').length !== 3) return false;
+  try {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { Authorization: `Bearer ${token}`, apikey: kluczPubliczny() } });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return odpowiedz({ blad: 'Tylko POST.' }, 405);
+  if (!(await zalogowany(req))) return odpowiedz({ blad: 'Sesja wygasła albo brak zalogowania. Wyloguj się i zaloguj ponownie, potem spróbuj jeszcze raz.' }, 401);
   let adres: URL;
   try {
     adres = new URL(String((await req.json())?.url ?? ''));

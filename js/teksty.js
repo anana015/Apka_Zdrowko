@@ -1,7 +1,7 @@
 // @ts-check
 /** Stałe teksty i konfiguracja aplikacji. */
 
-export const WERSJA_APLIKACJI = '0.19.2';
+export const WERSJA_APLIKACJI = '0.19.3';
 
 /** Zastrzeżenie medyczne (specyfikacja, sekcja 2) — przy pierwszym uruchomieniu i w stopce Wykresów. */
 export const ZASTRZEZENIE = 'Aplikacja służy do prowadzenia własnych notatek i nie jest wyrobem medycznym. ' +

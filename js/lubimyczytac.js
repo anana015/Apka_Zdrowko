@@ -51,14 +51,32 @@ export async function usunOkladke(sciezka) {
  * @param {string} url
  * @returns {Promise<{ tytul: string, autor: string|null, strony: number|null, opis: string|null, url: string, zrodlo?: string, uwaga?: string|null, okladka: { mime: string, base64: string }|null }>}
  */
+/**
+ * Zrozumiały opis błędu funkcji: kod HTTP i treść odpowiedzi zamiast ogólnego „non-2xx status code”.
+ * @param {any} error błąd z klient.functions.invoke
+ */
+async function opisBleduFunkcji(error) {
+  /** @type {Response|undefined} */ const odp = error?.context instanceof Response ? error.context : undefined;
+  if (!odp) {
+    return /Failed to send|fetch/i.test(String(error?.message))
+      ? 'Brak połączenia z funkcją „ksiazka-z-linku”. Sprawdź internet albo czy funkcja jest wdrożona w Supabase.'
+      : `Nie udało się pobrać danych: ${error?.message ?? 'nieznany błąd'}`;
+  }
+  const surowa = await odp.text().catch(() => '');
+  /** @type {any} */ let tresc = null;
+  try { tresc = JSON.parse(surowa); } catch { /* nie JSON */ }
+  if (tresc?.blad) return tresc.blad;
+  const komunikat = String(tresc?.message ?? tresc?.msg ?? tresc?.error ?? surowa).slice(0, 160);
+  if (odp.status === 401) return `Supabase odrzucił zapytanie przed uruchomieniem funkcji (401${komunikat ? `: ${komunikat}` : ''}). Wyłącz „Verify JWT” w ustawieniach funkcji „ksiazka-z-linku” i wklej jej nowy kod (instrukcja w docs/CHANGELOG.md, wersja 0.19.3).`;
+  if (odp.status === 404) return 'Funkcja „ksiazka-z-linku” nie jest wdrożona w Supabase albo ma inną nazwę (404).';
+  if (odp.status >= 500) return `Funkcja „ksiazka-z-linku” zgłosiła błąd (${odp.status}${komunikat ? `: ${komunikat}` : ''}). Wklej ponownie jej kod z wersji 0.19.3 i sprawdź Logs w panelu Supabase.`;
+  return `Nie udało się pobrać danych (${odp.status}${komunikat ? `: ${komunikat}` : ''}).`;
+}
+
 export async function daneZLinku(url) {
   if (!zalogowany() || !navigator.onLine) throw new Error('Do pobrania danych potrzebne jest połączenie z internetem i zalogowanie.');
   const { data, error } = await klient.functions.invoke('ksiazka-z-linku', { body: { url } });
-  if (error) {
-    const tresc = await error.context?.json?.().catch(() => null);
-    if (tresc?.blad) throw new Error(tresc.blad);
-    throw new Error(/not found|404|Failed to send/i.test(String(error.message)) ? 'Funkcja „ksiazka-z-linku” nie jest jeszcze wdrożona w Supabase (instrukcja w docs/CHANGELOG.md, wersja 0.19.0).' : `Nie udało się pobrać danych: ${error.message}`);
-  }
+  if (error) throw new Error(await opisBleduFunkcji(error));
   return data;
 }
 

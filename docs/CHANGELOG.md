@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.3 (2026-12-29) — Lubimyczytać: błąd „non-2xx status code”
+Bez migracji. **Najpierw zaktualizuj funkcję w Supabase**, potem wgraj pliki:
+1. Panel Supabase → **Edge Functions** → `ksiazka-z-linku` → zakładka **Code** → zastąp całość zawartością `supabase/functions/ksiazka-z-linku/index.ts` → **Deploy**.
+2. W tej samej funkcji: zakładka **Details** (Settings) → **wyłącz „Verify JWT”** (Enforce JWT verification) → zapisz.
+
+Funkcja sama sprawdza teraz sesję zalogowanej osoby, więc bez „Verify JWT” nadal nikt niezalogowany nic nie pobierze. Przełącznik „Verify JWT” odrzuca poprawne sesje w projektach na nowych kluczach podpisu JWT (401 „Invalid JWT”).
+
+### Naprawiono
+- **„Edge Function returned a non-2xx status code”:** aplikacja pokazuje teraz konkretną przyczynę z kodem (401 — odrzucona sesja, 404 — funkcja niewdrożona, 5xx — błąd funkcji) i co zrobić.
+- **Funkcja `ksiazka-z-linku`** sprawdza logowanie sama (przez serwer logowania Supabase), działa ze starymi i nowymi kluczami.
+
 ## 0.19.2 (2026-12-29) — koło życia: przemyślenia, korekta i małe kroki
 Bez migracji i bez zmian w funkcji Supabase. Wystarczy wgrać pliki.
 
